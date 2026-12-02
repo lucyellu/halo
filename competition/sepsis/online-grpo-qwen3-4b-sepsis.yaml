@@ -1,8 +1,11 @@
-# Online GRPO (LoRA) for earlier, more specific sepsis alerts on staged ICU charts (PhysioNet/CinC Challenge 2019).
-# Rewards: the points table and a Brier score on P(infection), both from competition/sepsis/reward.py.
-# Build the data first (from the repository root):
-#   python competition/sepsis/build_dataset.py <train.jsonl> data/sepsis/train.jsonl --max-chart-chars 5000
-# Launch: a vLLM server on GPU 0 (docker-compose.vllm.yml, VLLM_MODEL=Qwen/Qwen3-4B-Instruct-2507), then
+# Online GRPO (LoRA) for earlier, more specific sepsis alerts on staged ICU charts (PhysioNet/CinC Challenge 2019),
+# shown as case streams: 0, 2, 4, 6 or 8 earlier patients with known outcomes, then the patient to call now.
+# Rewards: points table v3 and a Brier score on P(infection), both from competition/sepsis/reward.py (the qualia v4
+# reward). Qwen3-4B is the cheap debugging model; the main run uses the same data and rewards on a larger model.
+# Build the data first (from the repository root; balances the queries to 50% septic):
+#   python competition/sepsis/build_dataset.py train <train.jsonl> data/sepsis/streams-train.jsonl
+# Launch: a vLLM server on GPU 0 (docker-compose.vllm.yml, VLLM_MODEL=Qwen/Qwen3-4B-Instruct-2507, max model length
+# at least 18,816 = prompt 18,432 + completion 384), then
 #   CUDA_VISIBLE_DEVICES=1 python scripts/training/grpo/online.py competition/sepsis/online-grpo-qwen3-4b-sepsis.yaml
 
 # --- Model ---
@@ -10,24 +13,24 @@ model_name_or_path: Qwen/Qwen3-4B-Instruct-2507
 attn_implementation: flash_attention_2
 
 # --- Dataset ---
-dataset: ./data/sepsis/train.jsonl
+dataset: ./data/sepsis/streams-train.jsonl
 test_size: 0.01
 prompt_field: prompt
 answer_field: answer
 
-# --- Rewards (weights reproduce the original 1.0 * points/10 + 0.5 * brier) ---
+# --- Rewards (weights reproduce the qualia v4 reward 1.0 * points/10 + 0.5 * brier) ---
 rewards:
   - source: python
     name: points
     function: competition/sepsis/reward.py:points_score
-    weight: 2.0
+    weight: 3.0
   - source: python
     name: brier
     function: competition/sepsis/reward.py:brier_score
     weight: 2.0
 
 # --- GRPO Hyperparameters ---
-beta: 0.0
+beta: 0.04  # KL anchor to the base model: qualia v3 (beta 0) collapsed to always-recheck
 num_iterations: 1
 epsilon: 0.2
 scale_rewards: group
@@ -42,7 +45,7 @@ max_steps: 150
 learning_rate: 2.0e-05
 lr_scheduler_type: constant_with_warmup
 warmup_steps: 5
-max_prompt_length: 5632
+max_prompt_length: 18432  # 8 examples + query: 17.4K tokens at most on the dev streams
 max_completion_length: 384
 gradient_checkpointing: true
 gradient_checkpointing_kwargs:
@@ -63,7 +66,7 @@ vllm_mode: server
 vllm_server_host: 127.0.0.1
 
 # --- Output ---
-output_dir: checkpoints/online-grpo-qwen3-4b-sepsis
+output_dir: checkpoints/online-grpo-qwen3-4b-sepsis-streams
 save_steps: 25
 save_only_model: true
 
