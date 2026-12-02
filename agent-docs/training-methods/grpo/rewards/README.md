@@ -36,6 +36,7 @@ There is no constant-offset knob, failure offset included: a constant cancels in
 | `reward_model` | a [served](reward-model.md) Bradley-Terry or sequence-classification model | both |
 | `whitecircle` | a [White Circle](whitecircle.md) policy check of the completion | both |
 | `accuracy`, `format` | the [RLVR graders](../online.md#rewards) | online |
+| `python` | a function of the user's own, `function: <file>.py:<name>` (relative to the launch directory) or `<module>:<name>`, called with `prompts`, `completions` and `answer`; one score in `[0, 1]` or `None` per completion, and a list of another length raises | online |
 
 ## Common options
 

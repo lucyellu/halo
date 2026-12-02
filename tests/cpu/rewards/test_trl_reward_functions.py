@@ -10,7 +10,13 @@ import pytest
 
 from halo.rewards import composer as composer_module
 from halo.rewards.composer import SCORERS, RewardComposer, build_scorer
-from halo.rewards.graders.verifiable import RLVR_GRADERS, AccuracyTerm, FormatTerm
+from halo.rewards.graders.verifiable import (
+    RLVR_GRADERS,
+    RLVR_REWARD_SOURCES,
+    AccuracyTerm,
+    FormatTerm,
+    PythonTerm,
+)
 from halo.rewards.samples import ScoringSample
 from halo.rewards.scorers.base import Scorer, ScoreResult
 from halo.rewards.scorers.judge import GenerativeJudge
@@ -24,6 +30,7 @@ from halo.rewards.terms import (
     RewardModelTerm,
     RewardTerm,
     WhiteCircleTerm,
+    parse_reward_terms,
     scored_metric_key,
 )
 from halo.rewards.trl_reward_functions import ScorerRewardFunction, TermRewardFunction, build_trl_reward_functions
@@ -313,6 +320,70 @@ def test_a_veto_zeroes_the_objective():
     settlement = priced.settle({"reward/objective": 1.0}, {"gate": ScoreResult(1.0, veto=True)})
     assert settlement.components == {"reward/objective": 0.0, "reward/gate": pytest.approx(-0.2)}
     assert settlement.reward == pytest.approx(-0.2)
+
+
+_PYTHON_REWARD = """
+THRESHOLD = 0.5
+
+def score(completions, answer, **kwargs):
+    return [1.0 if completion == expected else 0.5 for completion, expected in zip(completions, answer)]
+
+
+def short(completions, **kwargs):
+    return [1.0]
+"""
+
+
+@pytest.fixture
+def reward_file(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "my_reward.py").write_text(_PYTHON_REWARD)
+    return "my_reward.py"
+
+
+def test_a_python_term_parses_from_config_and_reads_the_answer(reward_file):
+    (term,) = parse_reward_terms([{"source": "python", "function": f"{reward_file}:score"}], RLVR_REWARD_SOURCES)
+    assert isinstance(term, PythonTerm) and term.name == "python" and term.reads_answer
+
+
+@pytest.mark.parametrize("function", ["score", "my_reward.py:", "my_reward.py:not-a-name", "missing.py:score"])
+def test_a_python_term_refuses_a_malformed_or_missing_target(reward_file, function):
+    with pytest.raises(ValueError, match="python reward term"):
+        PythonTerm(function=function)
+
+
+def test_a_python_term_runs_the_file_function_through_the_term_shape(reward_file):
+    (function,), weights = build_trl_reward_functions(
+        (PythonTerm(name="mine", function=f"{reward_file}:score", exponent=2.0, weight=0.5),),
+        RLVR_GRADERS,
+        reference_column="answer",
+    )
+    assert function.__name__ == "mine" and weights == [0.5]
+    assert function(prompts=["q", "q"], completions=["4", "5"], answer=["4", "4"]) == [1.0, 0.25]
+
+
+def test_a_python_term_imports_a_module_function():
+    (function,), _ = build_trl_reward_functions(
+        (PythonTerm(function="halo.rewards.graders.verifiable:accuracy_reward"),),
+        RLVR_GRADERS,
+        reference_column="answer",
+    )
+    assert function(prompts=["q"] * 2, completions=[r"\boxed{4}", r"\boxed{5}"], answer=["4", "4"]) == [1.0, 0.0]
+
+
+def test_a_python_term_refuses_a_score_count_that_differs_from_the_completions(reward_file):
+    (function,), _ = build_trl_reward_functions(
+        (PythonTerm(function=f"{reward_file}:short"),), RLVR_GRADERS, reference_column="answer"
+    )
+    with pytest.raises(ValueError, match="returned 1 scores for 2 completions"):
+        function(prompts=["q", "q"], completions=["a", "b"], answer=["a", "b"])
+
+
+def test_a_python_term_refuses_a_name_that_is_not_callable(reward_file):
+    with pytest.raises(ValueError, match="names no callable"):
+        build_trl_reward_functions(
+            (PythonTerm(function=f"{reward_file}:THRESHOLD"),), RLVR_GRADERS, reference_column="answer"
+        )
 
 
 if __name__ == "__main__":

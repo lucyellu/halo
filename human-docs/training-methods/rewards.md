@@ -25,6 +25,21 @@ expression in `pattern`. Its default asks for `<think>…</think>` and then `<an
 `pattern` to the shape your prompt asks for. Use a rule whenever one can check the answer: it makes no
 request and never times out.
 
+### Your own function
+
+When the check is code of your own, `source: python` calls it. `function` names it as `<file>.py:<name>`,
+relative to the directory you launch from, or as `<module>:<name>`. Halo calls it like a TRL reward function,
+with `prompts`, `completions` and `answer` as keywords, and it returns one score between 0 and 1 per
+completion, or `None` where it has no verdict. Only those columns reach it, so put whatever else it needs, such
+as a label, into `answer`, for example as JSON. A list longer or shorter than the completions raises.
+
+```yaml
+rewards:
+  - source: python
+    name: points
+    function: rewards/points.py:score
+```
+
 ### The environment's grade
 
 In Async GRPO, `source: environment` turns the environment's own grade into reward: a solved problem, a

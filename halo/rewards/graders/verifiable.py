@@ -1,9 +1,13 @@
 """The RLVR graders (strict ``\\boxed{}`` accuracy and a regex format check), their reward terms, and the reward
 sources the RLVR arm admits."""
 
+import importlib
+import importlib.util
 import re
-from collections.abc import Sequence
+import sys
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, ClassVar
 
 from halo.rewards.graders.matching import extract_last_boxed
@@ -44,6 +48,70 @@ class FormatTerm(RewardTerm):
         object.__setattr__(self, "compiled", compiled)
 
 
+@dataclass(frozen=True, kw_only=True)
+class PythonTerm(RewardTerm):
+    """A function of the user's own, ``<file>.py:<name>`` (relative to the launch directory) or ``<module>:<name>``,
+    called like a TRL reward function (``prompts``, ``completions``, ``answer``) and returning one score in ``[0, 1]``
+    or ``None`` per completion. Imported when the reward functions are built, so a config parses where it cannot."""
+
+    source: ClassVar[str] = "python"
+
+    name: str = "python"
+    function: str
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        target, _, attribute = self.function.rpartition(":")
+        if not target or not attribute.isidentifier():
+            raise ValueError(
+                f"{self.owner}: function must be '<file>.py:<name>' or '<module>:<name>', got {self.function!r}"
+            )
+        if target.endswith(".py") and not Path(target).is_file():
+            raise ValueError(
+                f"{self.owner}: {target!r} is not a file (a relative path reads from the launch directory, "
+                f"{Path.cwd()})"
+            )
+
+    @property
+    def reads_answer(self) -> bool:
+        return True
+
+
+def resolve_python_reward(term: PythonTerm) -> Callable[..., Sequence[float | None]]:
+    """Import the term's function: a ``.py`` target by its path, anything else as a module."""
+    target, _, attribute = term.function.rpartition(":")
+    if target.endswith(".py"):
+        path = Path(target).resolve()
+        module_name = f"halo_python_reward_{path.stem}"
+        spec = importlib.util.spec_from_file_location(module_name, path)
+        if spec is None or spec.loader is None:
+            raise ValueError(f"{term.owner}: cannot load {target!r} as a Python file")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[module_name] = module
+        spec.loader.exec_module(module)
+    else:
+        module = importlib.import_module(target)
+    function = getattr(module, attribute, None)
+    if not callable(function):
+        raise ValueError(f"{term.owner}: {term.function!r} names no callable")
+    return function
+
+
+def _python_grader(term: PythonTerm):
+    function = resolve_python_reward(term)
+
+    def grader(completions: Sequence[Any], **kwargs: Any) -> list[float | None]:
+        scores = list(function(completions=completions, **kwargs))
+        # A short or long list would silently pair scores with the wrong completions.
+        if len(scores) != len(completions):
+            raise ValueError(
+                f"{term.owner}: {term.function!r} returned {len(scores)} scores for {len(completions)} completions"
+            )
+        return scores
+
+    return grader
+
+
 def completion_text(completion: Any) -> str:
     if isinstance(completion, list):
         return completion[-1]["content"] if completion else ""
@@ -80,5 +148,5 @@ def _format_grader(term: FormatTerm):
     return grader
 
 
-RLVR_GRADERS = {AccuracyTerm: lambda term: accuracy_reward, FormatTerm: _format_grader}
-RLVR_REWARD_SOURCES = sources_of(AccuracyTerm, FormatTerm, JudgeTerm, RewardModelTerm, WhiteCircleTerm)
+RLVR_GRADERS = {AccuracyTerm: lambda term: accuracy_reward, FormatTerm: _format_grader, PythonTerm: _python_grader}
+RLVR_REWARD_SOURCES = sources_of(AccuracyTerm, FormatTerm, PythonTerm, JudgeTerm, RewardModelTerm, WhiteCircleTerm)
