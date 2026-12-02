@@ -1,0 +1,74 @@
+# Online GRPO (LoRA) for earlier, more specific sepsis alerts on staged ICU charts (PhysioNet/CinC Challenge 2019).
+# Rewards: the points table and a Brier score on P(infection), both from competition/sepsis/reward.py.
+# Build the data first (from the repository root):
+#   python competition/sepsis/build_dataset.py <train.jsonl> data/sepsis/train.jsonl --max-chart-chars 5000
+# Launch: a vLLM server on GPU 0 (docker-compose.vllm.yml, VLLM_MODEL=Qwen/Qwen3-4B-Instruct-2507), then
+#   CUDA_VISIBLE_DEVICES=1 python scripts/training/grpo/online.py competition/sepsis/online-grpo-qwen3-4b-sepsis.yaml
+
+# --- Model ---
+model_name_or_path: Qwen/Qwen3-4B-Instruct-2507
+attn_implementation: flash_attention_2
+
+# --- Dataset ---
+dataset: ./data/sepsis/train.jsonl
+test_size: 0.01
+prompt_field: prompt
+answer_field: answer
+
+# --- Rewards (weights reproduce the original 1.0 * points/10 + 0.5 * brier) ---
+rewards:
+  - source: python
+    name: points
+    function: competition/sepsis/reward.py:points_score
+    weight: 2.0
+  - source: python
+    name: brier
+    function: competition/sepsis/reward.py:brier_score
+    weight: 2.0
+
+# --- GRPO Hyperparameters ---
+beta: 0.0
+num_iterations: 1
+epsilon: 0.2
+scale_rewards: group
+num_generations: 8
+temperature: 1.0
+loss_type: grpo
+
+# --- Training ---
+per_device_train_batch_size: 8
+gradient_accumulation_steps: 4
+max_steps: 150
+learning_rate: 2.0e-05
+lr_scheduler_type: constant_with_warmup
+warmup_steps: 5
+max_prompt_length: 5632
+max_completion_length: 384
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+bf16: true
+seed: 0
+
+# --- LoRA ---
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+lora_task_type: CAUSAL_LM
+
+# --- vLLM Generation ---
+use_vllm: true
+vllm_mode: server
+vllm_server_host: 127.0.0.1
+
+# --- Output ---
+output_dir: checkpoints/online-grpo-qwen3-4b-sepsis
+save_steps: 25
+save_only_model: true
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+log_completions: true
+report_to: none
