@@ -1,4 +1,4 @@
-"""Zero-shot screen of candidate base models on dev73 charts through OpenAI-compatible APIs, scored with reward v5.
+"""Zero-shot screen of candidate base models on dev73 charts through OpenAI-compatible APIs, scored with reward v6.
 
 Each model answers the k = 0 prompt (build_dataset.messages: the single-chart prompt, which never names sepsis) for
 the same seeded sample of charts. The sample keeps matched case/control pairs together, so it stays 50% septic.
@@ -29,7 +29,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from build_dataset import messages  # noqa: E402
-from reward import PARSE_FAIL, parse, utility  # noqa: E402
+from reward import PARSE_FAIL, balanced_score, parse, utility  # noqa: E402
 
 try:  # the OS certificate store can be stale (seen on Windows); certifi's is current
     import certifi
@@ -131,7 +131,9 @@ def summarize(name, calls):
         "calls": len(calls),
         "errors": len(calls) - len(done),
         "parse_rate": sum(c["ok"] for c in done) / len(done) if done else None,
-        "mean_utility": sum(c["utility"] for c in done) / len(done) if done else None,
+        "score_v6": balanced_score([(c["label"], c["hbo"]) for c in done], [c["utility"] for c in done])
+        if done
+        else None,
         "sensitivity": sum(c["alarm"] for c in septic) / len(septic) if septic else None,
         "false_alarm_rate": sum(c["alarm"] for c in controls) / len(controls) if controls else None,
         "auc_p_inf": auc([c["p_inf"] for c in done], [c["label"] for c in done]),

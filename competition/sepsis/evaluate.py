@@ -22,7 +22,7 @@ from types import SimpleNamespace
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from build_dataset import KS, build_eval  # noqa: E402
-from reward import ACTIONS, PARSE_FAIL, parse, points  # noqa: E402
+from reward import ACTIONS, PARSE_FAIL, balanced_score, parse, points  # noqa: E402
 
 
 def auc(pos, neg):
@@ -82,7 +82,9 @@ def summarize(results):
     return {
         "n": len(results),
         "auc": auc([r["p_inf"] for r in cases], [r["p_inf"] for r in controls]),
-        "points": sum(r["points"] for r in results),
+        "points": balanced_score([(r["label"], r["hbo"]) for r in results], [r["points"] for r in results])
+        if results
+        else float("nan"),
         "parse_rate": sum(r["ok"] for r in results) / (len(results) or 1),
         "alarm_cases": sum(r["alarm"] for r in cases),
         "alarm_controls": sum(r["alarm"] for r in controls),
@@ -161,9 +163,10 @@ def main():
             "6h_before_m06": summarize([r for r in at_k if r["case_id"].endswith("@m06")]),
         }
     scored = [r for r in results if r["k"] == args.ks[0]]
+    truths = [(r["label"], r["hbo"]) for r in scored]
     scores["trivial_points"] = {
-        "never_alarm": sum(points(r["label"], r["hbo"], False) for r in scored),
-        "always_alarm": sum(points(r["label"], r["hbo"], True) for r in scored),
+        "never_alarm": balanced_score(truths, [points(*t, False) for t in truths]),
+        "always_alarm": balanced_score(truths, [points(*t, True) for t in truths]),
     }
     scores["headline"] = {
         "metric": f"AUC(P_inf), all charts, k={max(args.ks)}",
@@ -186,13 +189,13 @@ def main():
         )
         lines.append(
             f"| {k} | {a['n']} | {a['auc']:.3f} | {s['onset_m00']['auc']:.3f} | {s['6h_before_m06']['auc']:.3f} | "
-            f"{a['points']:+.1f} | {a['parse_rate']:.0%} | {a['alarm_cases']} | {a['alarm_controls']} | {acts} |"
+            f"{a['points']:+.3f} | {a['parse_rate']:.0%} | {a['alarm_cases']} | {a['alarm_controls']} | {acts} |"
         )
     t = scores["trivial_points"]
     lines += [
         "",
-        f"Trivial policies (AUC 0.5): never alarm {t['never_alarm']:+.1f} pts, "
-        f"always alarm {t['always_alarm']:+.1f} pts (reward v5 utility).",
+        f"Trivial policies (AUC 0.5): never alarm {t['never_alarm']:+.3f}, "
+        f"always alarm {t['always_alarm']:+.3f} (reward v6, class-balanced mean).",
         f"Unparsable answers score {PARSE_FAIL:+.1f}.",
         f"Headline: {scores['headline']['metric']} = {scores['headline']['value']:.3f}",
     ]

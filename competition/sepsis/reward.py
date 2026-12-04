@@ -1,27 +1,25 @@
-"""Sepsis early-warning rewards for Halo's ``source: python`` term (reward v5).
+"""Sepsis early-warning rewards for Halo's ``source: python`` term (reward v6, class-balanced).
 
 Each completion is the JSON differential + action the prompt asks for. The row's ``answer`` column holds
 ``{"label": 0|1, "hbo": <hours before Sepsis-3 onset>}``; ``hbo`` is negative after onset, and controls and mimics
 carry ``label`` 0.
 
-v5 adapts the PhysioNet/CinC 2019 utility (Reyna et al., 2020) from hourly predictions to one snapshot per case.
-On a septic case an alarm earns, by hours to onset h:
+v6 adapts the PhysioNet/CinC 2019 utility (Reyna et al., 2020) to one snapshot per case. On a septic case an alarm
+earns, by hours to onset h:
 
-    h > 12          FALSE_ALARM (as early as the 2019 utility's false positives: no credit)
+    h > 12          scored as a non-septic chart (alarm FALSE_ALARM, hold HOLD): too early to count as a catch
     12 >= h > 6     rising linearly from 0 to TP_MAX
     6 >= h >= 0     TP_MAX
     0 > h >= -3     shrinking linearly from TP_MAX to 0
     h < -3          MISS (too late to matter)
 
-No alarm on a septic case is a MISS from 6 h before onset on (h <= 6), and 0 before that, as in the 2019 utility,
-where a missed prediction costs nothing until the optimal window opens. On a control or mimic an alarm costs
-FALSE_ALARM and no alarm scores 0.
+No alarm on a septic case is a MISS from 6 h before onset on and 0 between 12 and 6 h. On a control or mimic, holding
+earns HOLD and an alarm costs FALSE_ALARM. An unreadable reply scores PARSE_FAIL on any chart.
 
-FALSE_ALARM = -(TP_MAX - MISS) makes "always alarm" and "never alarm" tie on a 50/50 board, and the mean score
-there is affine in Youden's J (sensitivity - false-alarm rate) for cases inside the full-credit window, so any rule
-with sensitivity above its false-alarm rate beats both lazy strategies. "Recheck" is not an alarm.
-
-``points_score`` and ``brier_score`` return values in [0, 1] for the Halo term; an unparsable reply scores 0.
+The board score is class-balanced: 0.5 x mean over septic charts + 0.5 x mean over non-septic charts, whatever the
+mix (``balanced_score``). Inside the full-credit window "always alarm" scores 0, "never alarm" (MISS + HOLD) / 2 =
+-0.25, and the score is affine in sensitivity and false-alarm rate, so a rule that beats both must separate the
+classes. ``points_score`` gives each completion the weight that makes its batch mean the balanced score.
 """
 
 import json
@@ -34,8 +32,8 @@ INFECTION = re.compile(
 )
 ACTIONS = ("watch", "recheck", "workup", "treat", "escalate")
 ALARM_ACTIONS = ("workup", "treat", "escalate")
-TP_MAX, MISS, FALSE_ALARM = 1.0, -2.0, -3.0
-PARSE_FAIL = -4.0  # below every other outcome
+TP_MAX, MISS, HOLD, FALSE_ALARM = 1.0, -1.5, 1.0, -1.0
+PARSE_FAIL = -1.5  # as bad as a miss: never a way out
 EARLY_H, OPTIMAL_H, LATE_H = 12.0, 6.0, -3.0  # window edges in hours before onset
 
 
@@ -73,14 +71,12 @@ def parse(text):
 
 
 def utility(label, hbo, alarm):
-    """Reward v5 for one snapshot (see the module docstring). ``hbo`` is hours before onset; None counts as 0."""
-    if not label:
-        return FALSE_ALARM if alarm else 0.0
+    """Reward v6 for one readable snapshot (see the module docstring). ``hbo`` is hours before onset; None counts as 0."""
     h = float(hbo or 0)
+    if not label or h > EARLY_H:
+        return FALSE_ALARM if alarm else HOLD
     if not alarm:
         return MISS if h <= OPTIMAL_H else 0.0
-    if h > EARLY_H:
-        return FALSE_ALARM
     if h > OPTIMAL_H:
         return TP_MAX * (EARLY_H - h) / (EARLY_H - OPTIMAL_H)
     if h >= 0:
@@ -95,20 +91,43 @@ def points(label, hbo, alarm, action=None):
     return utility(label, hbo, alarm)
 
 
+def is_septic(label, hbo):
+    """Which half of the balanced board a chart counts in: septic charts more than 12 h before onset count as non-septic."""
+    return bool(label) and float(hbo or 0) <= EARLY_H
+
+
+def class_weights(truths):
+    """Per-chart weights 0.5 / (share of its class) so a plain mean of weight x score is the balanced score.
+
+    ``truths`` is a list of (label, hbo). A batch holding one class only weights every chart 1.
+    """
+    septic = [is_septic(label, hbo) for label, hbo in truths]
+    n, n_pos = len(septic), sum(septic)
+    if n_pos in (0, n):
+        return [1.0] * n
+    return [0.5 * n / n_pos if s else 0.5 * n / (n - n_pos) for s in septic]
+
+
+def balanced_score(truths, scores):
+    """0.5 x mean score over septic charts + 0.5 x mean over the rest; one class alone gives its plain mean."""
+    weights = class_weights(truths)
+    return sum(w * s for w, s in zip(weights, scores, strict=True)) / len(scores)
+
+
 def _truth(answer):
     row = json.loads(answer)
     return int(row["label"]), row.get("hbo")
 
 
 def points_score(completions, answer, **kwargs):
-    """Utility mapped from [PARSE_FAIL, TP_MAX] to [0, 1]; an unparsable reply scores 0."""
+    """Utility mapped from [PARSE_FAIL, TP_MAX] to [0, 1], times the class weight from this batch's septic share."""
+    truths = [_truth(a) for a in answer]
     scores = []
-    for completion, truth in zip(completions, answer, strict=True):
+    for completion, (label, hbo) in zip(completions, truths, strict=True):
         ok, alarm, _, _ = parse(completion_text(completion))
-        label, hbo = _truth(truth)
         u = utility(label, hbo, alarm) if ok else PARSE_FAIL
         scores.append((u - PARSE_FAIL) / (TP_MAX - PARSE_FAIL))
-    return scores
+    return [w * s for w, s in zip(class_weights(truths), scores, strict=True)]
 
 
 def brier_score(completions, answer, **kwargs):
