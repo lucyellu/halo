@@ -1,0 +1,125 @@
+{
+ "model": "gpt-oss-20b",
+ "hf": "unsloth/gpt-oss-20b-BF16",
+ "budget_usd": 7.0,
+ "stages": {
+  "eval_base": {
+   "rc": 0,
+   "seconds": 192.9,
+   "metrics": {
+    "A-test/balanced": {
+     "n": 300,
+     "n_septic": 150,
+     "score_v6": 0.1278,
+     "sensitivity": 0.5,
+     "false_alarm_rate": 0.3333,
+     "parse_rate": 1.0,
+     "tokens_per_answer": 71.2133
+    },
+    "A-test/natural": {
+     "n": 300,
+     "n_septic": 27,
+     "score_v6": 0.0932,
+     "sensitivity": 0.4074,
+     "false_alarm_rate": 0.3297,
+     "parse_rate": 1.0,
+     "tokens_per_answer": 68.69
+    },
+    "B/balanced": {
+     "n": 300,
+     "n_septic": 150,
+     "score_v6": 0.145,
+     "sensitivity": 0.46,
+     "false_alarm_rate": 0.2667,
+     "parse_rate": 1.0,
+     "tokens_per_answer": 66.5267
+    },
+    "B/natural": {
+     "n": 300,
+     "n_septic": 17,
+     "score_v6": 0.0062,
+     "sensitivity": 0.4118,
+     "false_alarm_rate": 0.2438,
+     "parse_rate": 1.0,
+     "tokens_per_answer": 64.2467
+    },
+    "_timing_s": {
+     "load": 152.5,
+     "generate": 15.2,
+     "charts": 856
+    }
+   },
+   "log_tail": [],
+   "billed_estimate_usd": 0.259
+  },
+  "train": {
+   "rc": 0,
+   "seconds": 299.6,
+   "gpu": "NVIDIA H100 80GB HBM3, 81559 MiB",
+   "adapter": "/mnt/halo/d/gpt-oss-20b/ckpt/checkpoint-200",
+   "steps_done": 200,
+   "loss_first": 6.652,
+   "loss_last": 0.07756,
+   "train_runtime_s": 225.5,
+   "log_tail": [],
+   "billed_estimate_usd": 0.396
+  },
+  "merge": {
+   "rc": 0,
+   "seconds": 144.1,
+   "merged": "/mnt/halo/d/gpt-oss-20b/merged",
+   "log_tail": [],
+   "billed_estimate_usd": 0.019
+  },
+  "eval_trained": {
+   "rc": 0,
+   "seconds": 172.6,
+   "metrics": {
+    "A-test/balanced": {
+     "n": 300,
+     "n_septic": 150,
+     "score_v6": 0.2722,
+     "sensitivity": 0.5667,
+     "false_alarm_rate": 0.2133,
+     "parse_rate": 1.0,
+     "tokens_per_answer": 47.89
+    },
+    "A-test/natural": {
+     "n": 300,
+     "n_septic": 27,
+     "score_v6": 0.2463,
+     "sensitivity": 0.5926,
+     "false_alarm_rate": 0.2198,
+     "parse_rate": 1.0,
+     "tokens_per_answer": 47.43
+    },
+    "B/balanced": {
+     "n": 300,
+     "n_septic": 150,
+     "score_v6": 0.235,
+     "sensitivity": 0.5533,
+     "false_alarm_rate": 0.2133,
+     "parse_rate": 1.0,
+     "tokens_per_answer": 47.41
+    },
+    "B/natural": {
+     "n": 300,
+     "n_septic": 17,
+     "score_v6": -0.0355,
+     "sensitivity": 0.3529,
+     "false_alarm_rate": 0.212,
+     "parse_rate": 1.0,
+     "tokens_per_answer": 47.2233
+    },
+    "_timing_s": {
+     "load": 139.0,
+     "generate": 13.8,
+     "charts": 856
+    }
+   },
+   "log_tail": [],
+   "billed_estimate_usd": 0.23
+  }
+ },
+ "spent_estimate_usd": 0.903
+}

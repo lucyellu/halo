@@ -42,7 +42,7 @@ def main():
     rows = [json.loads(line) for f in args.data for line in Path(f).read_text(encoding="utf-8").splitlines() if line]
     extra = {"mamba_ssm_cache_dtype": "float32"} if args.mamba_fp32 else {}
     t0 = time.time()
-    llm = LLM(args.model, max_model_len=args.max_model_len, gpu_memory_utilization=0.9, seed=0,
+    llm = LLM(args.model, max_model_len=args.max_model_len, gpu_memory_utilization=0.9, seed=0, max_num_seqs=256,
               trust_remote_code=args.trust_remote_code, **extra)  # fmt: skip
     tok = llm.get_tokenizer()
     template = Path(args.chat_template).read_text(encoding="utf-8") if args.chat_template else None

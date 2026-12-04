@@ -99,7 +99,11 @@ vllm_image = (
     modal.Image.from_registry("public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0")
     .entrypoint([])
     # Modal finds the interpreter as `python`; the vLLM image ships only python3 on PATH.
-    .run_commands("ln -sf $(command -v python3) /usr/local/bin/python && python --version")
+    .run_commands(
+        "ln -sf $(command -v python3) /usr/local/bin/python",
+        # the Modal runtime imports its client's dependencies (grpclib, ...) from the image's own interpreter
+        "python -m pip install -q 'modal==1.7.0' && python -c 'import vllm, grpclib; print(vllm.__version__)'",
+    )
     .env(HF_ENV | {"HF_HUB_OFFLINE": "1"})
     .add_local_file(
         Path(__file__).resolve().parents[1] / "jinja-templates/gpt-oss/gpt-oss-multiturn.jinja",

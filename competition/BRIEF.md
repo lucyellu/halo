@@ -75,8 +75,30 @@ Secondary coverage (Luma, AGI Hunt, Kongchang) is outdated — ignore its number
 - Not documented: whether `eval_command` can use vLLM. Assume HF generate, and ask in Discord.
 - Don't publish `hindsight/.env` (it contains an API key); revoke that key. Don't publish any MIMIC data.
 
-## Where we are (end of Dec 4): pick up here
-The repo is `halo-private`, branch `work`, pushed to the private `origin`. The Dec 4 work comes first; the Dec 2 handoff below it still holds except where this section says otherwise.
+## Where we are (morning of Dec 5): pick up here
+The repo is `halo-private`, branch `work`, pushed to the private `origin`. The overnight results come first (full tables in [results/SUMMARY.md](results/SUMMARY.md)); the Dec 4 and Dec 2 notes below still hold except where this says otherwise.
+- **Track decision (your call, Dec 4):** Qwen3.6 is reference only (ft-hf). The main model is Nemotron 3.5 Lightning or gpt-oss-20b, decided by test D. Decisions use 300+ charts; the final eval 500+.
+- **D, trainability test: both models train, gpt-oss-20b comes out slightly ahead.** The same LoRA SFT recipe ran on one Modal H100 each (Halo 1.3.0 loaded both at ep1): 200 steps on 2,844 A-train charts (50% septic), target `{"decision": "alarm"|"hold", "reason"}`. Scored with vLLM on 300 A-test and 300 B charts, balanced 150/150 (natural-mix rows are in SUMMARY; with 17–27 septic charts they are too noisy to decide on).
+
+  | Model | A-test v6 base → trained | B v6 base → trained | Trained sens / FAR (A, B) | Tokens/answer trained | Step time |
+  |---|---|---|---|---|---|
+  | gpt-oss-20b | 0.13 → **0.27** | 0.15 → **0.24** | 0.57 / 0.21, 0.55 / 0.21 | 48 | 1.1 s |
+  | Nemotron 3.5 Lightning | −0.05 → 0.18 | 0.07 → **0.24** | 0.77 / 0.50, 0.72 / 0.39 | 51 | 2.5 s |
+  | XGBoost on values (Kaggle a), for scale | 0.39 | 0.28 | 0.71 / 0.20, 0.40 / 0.07 | – | – |
+
+  - Both gain about 0.1–0.2 from 200 SFT steps. On B they tie; on A gpt-oss leads by 0.09 (about 1.5 standard errors) with far fewer false alarms. Base Nemotron alarms on almost everything (FAR 0.85 on A).
+  - gpt-oss trains 2.2× faster per step. Recommendation: **gpt-oss-20b as the main model**, but the margin is thin; a second seed or a 500-chart eval would settle it.
+  - Neither LLM reaches the tabular XGBoost yet. 92% of the values the trained reasons cite equal the chart's latest value.
+  - gpt-oss ran with the no-reasoning template (empty analysis channel) for base and trained alike, from the BF16 mirror.
+- **Kaggle b, shortcut probe:** XGBoost on measurement counts only (no values) reaches AUC 0.77 inside hospital A but 0.64 at B (v6 0.31 / 0.12 balanced). Charting frequency predicts sepsis within a hospital and doesn't transfer, so hospital B is the honest test set.
+- **Kaggle c, general-skills check:** not run. The T4 kernel (gpt-oss only) sat in Kaggle's GPU queue all night; Nemotron's 63 GB can't fit on Kaggle's 2 × 16 GB anyway. Run it on Modal with the vLLM image instead (about $0.30 per model).
+- **Spend overnight:** Modal $4.40 for D (credits; workspace total now $5.07), Kaggle $0. Under the $15 cap.
+- **What failed:** (1) the first two Modal launches never started a GPU stage: the vLLM image lacked `python` and Modal's client libraries (fixed in `modal_trainability.py`); (2) both Nemotron evals hit `max_num_seqs (1024) exceeds available Mamba cache blocks (699)`. `eval_vllm.py` now caps it at 256, and both were rerun.
+- **New code:** `competition/sepsis/stage_2019.py` (A/B splits and charts), `board.py` (metrics), `eval_vllm.py`, `competition/modal_trainability.py`, `competition/kaggle/`. `reward.parse` also reads the plain `decision` format (23 tests pass).
+- Next: confirm the main model, then GRPO with reward v6 on it, starting from the SFT adapter, on Modal.
+
+### Dec 4
+
 - **Deadline:** the plan says Dec 13, 11:59 PM PT, but the `competition` branch README and AGENTS.md still say Dec 10, 11:59 PM CET. Plan for Dec 10 until the organisers confirm.
 - **2019 data columns:** no GCS, PaO2, vasopressors, urine output, antibiotics or cultures; for breathing only SaO2, FiO2 and PaCO2. So no full SOFA and no qSOFA (no GCS).
   - Hospital A: 20,336 patients, 1,790 septic (8.8%). Hospital B: 20,000 patients, 1,142 septic (5.7%). No patient is in both.
@@ -107,7 +129,7 @@ The repo is `halo-private`, branch `work`, pushed to the private `origin`. The D
   - Wall time 3.5 min for the successful run (200 s inside the container). Modal billed $0.58 for both attempts together, all paid from credits.
   - The first attempt died after 2 min on a dropped connection from the Hugging Face Hub (unauthenticated). The script now downloads the model first, with retries. A `huggingface-secret` Modal secret (HF_TOKEN) would avoid the rate limits; none exists yet.
   - Spend cap: the function's 40-minute timeout (about $2.60 of H100) is the hard stop. Modal's CLI can't set a workspace budget; set one in the Modal dashboard (Settings → Usage).
-- Next: base Qwen3-4B and Qwen3.6-35B-A3B on the dev streams with `evaluate.py` (step 3 below), then the 4B GRPO smoke run on Modal with reward v6.
+- Next (as of Dec 4, superseded by the Dec 5 notes): base Qwen3-4B and Qwen3.6-35B-A3B on the dev streams, then a 4B GRPO smoke run.
 
 ### Dec 2 handoff
 - Done:

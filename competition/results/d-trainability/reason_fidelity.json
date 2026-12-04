@@ -1,0 +1,12 @@
+{
+ "gpt-oss-20b": {
+  "cited_values": 3116,
+  "equal_latest": 0.917,
+  "in_chart_not_latest": 0.005
+ },
+ "nemotron-3.5-lightning": {
+  "cited_values": 2879,
+  "equal_latest": 0.917,
+  "in_chart_not_latest": 0.013
+ }
+}

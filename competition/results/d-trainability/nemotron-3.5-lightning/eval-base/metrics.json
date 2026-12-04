@@ -1,0 +1,43 @@
+{
+ "A-test/balanced": {
+  "n": 300,
+  "n_septic": 150,
+  "score_v6": -0.0456,
+  "sensitivity": 0.94,
+  "false_alarm_rate": 0.8467,
+  "parse_rate": 0.9767,
+  "tokens_per_answer": 119.5967
+ },
+ "A-test/natural": {
+  "n": 300,
+  "n_septic": 27,
+  "score_v6": -0.0271,
+  "sensitivity": 0.9259,
+  "false_alarm_rate": 0.8315,
+  "parse_rate": 0.9767,
+  "tokens_per_answer": 118.63
+ },
+ "B/balanced": {
+  "n": 300,
+  "n_septic": 150,
+  "score_v6": 0.0722,
+  "sensitivity": 0.8867,
+  "false_alarm_rate": 0.68,
+  "parse_rate": 0.9633,
+  "tokens_per_answer": 114.5733
+ },
+ "B/natural": {
+  "n": 300,
+  "n_septic": 17,
+  "score_v6": 0.0589,
+  "sensitivity": 0.8235,
+  "false_alarm_rate": 0.6749,
+  "parse_rate": 0.97,
+  "tokens_per_answer": 108.84
+ },
+ "_timing_s": {
+  "load": 149.0,
+  "generate": 47.0,
+  "charts": 856
+ }
+}
