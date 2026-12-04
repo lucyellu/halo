@@ -1,0 +1,124 @@
+# White Circle Halo Competition — Brief
+
+Plan doc: https://claude.ai/artifact/63K47gnaLM6f6iZNXuL6aD · Working across PC and phone: [WORKFLOW.md](WORKFLOW.md)
+
+Gathered 2026-12-01. Official source: https://whitecircle.com/halo/competition (+ `/terms.md`).
+Secondary coverage (Luma, AGI Hunt, Kongchang) is outdated — ignore its numbers.
+
+## Key dates
+- Dec 1: start (today)
+- **Dec 10, 11:59 PM CET: submissions close** (= Dec 10, 2:59 PM US Pacific). No pushes after.
+- Dec 11–17: reruns + judging. Dec 18: winners.
+
+## Prizes
+- Overall: $30k / $15k / $10k
+- Every track: $5k / $3k / $1k + a partner special prize
+- Can enter several tracks; one team per track per person; teams of 1–4.
+
+## Tracks (22)
+**Optimization**: "make Halo faster/leaner on X". X is gpt-oss, Gemma, Mistral, Inkling, Nemotron, Muse, or HF.
+- Scored by White Circle rerunning on its own hardware. Ranked per hardware type: H100/H200/B200/B300/RTX 6000 PRO.
+- Categories: data-processing, tokenization, sft-step-time, async-rl, weight-sync, other.
+- SFT step-time: seq 1k–32k (plus 64k/128k for long-context), batch 1 and max batch, at least 3 repeats, same seed.
+
+**Post-training**: "use Halo to post-train X on a task of your choice". Same model list as optimization.
+- Scored by running your `eval_command` on the base model and on yours, with 3 seeds.
+
+**Best-use** (judged): Modal, Baseten, Nebius Token Factory, Firecrawl, OpenRouter, Lovable, White Circle (RL agent with WC scoring trajectories), AWS best overall.
+
+## Hard constraints
+- Rerun budget: about **30 min total on a single node**, public Halo image, no tokens, no installs during the rerun.
+- Leaderboard is provisional. Final results include **hidden data**, so don't overfit the eval.
+- Ties go to the earlier submission.
+
+## Submission mechanics
+1. `curl -fsSL https://raw.githubusercontent.com/whitecircle/halo/competition/competition/setup.sh -o setup.sh && bash setup.sh`
+   This forks Halo and creates a work branch from the `competition` branch. Every branch must descend from it.
+2. Fill in `competition/submission.yaml` and `SUBMISSION.md`. The last commit on the named branch is judged; set `final_review: true`.
+3. Before the cutoff:
+   - make the fork public
+   - make the HF model and datasets public
+   - publish the writeup (HF Space or Lovable)
+   - for post-training tracks, post on X
+4. PRs don't count as submissions.
+
+## Halo
+- `pip install whitehalo && whitehalo doctor && whitehalo setup`
+- Docker images: `public.ecr.aws/whitecircle/halo:hopper` (H100/H200) and `:blackwell` (B200/B300)
+- Supports SFT, DPO, KTO, GRPO, async multi-turn RL (vLLM/SGLang), and FSDP2/TP/EP/CP/PP.
+- Docs: https://whitecircle.com/halo/docs
+
+## Our status (Dec 1)
+- Accepted, solo. GPUs come from competition credits only.
+- Credits tracker: https://claude.ai/artifact/KMvQgAENGaHQo9CEsSrp1C. **Claim by Dec 4.**
+
+## Proposed entry: Sepsis early-warning GRPO (from ai-research/hindsight)
+- Track: Best Hugging Face post-training (Qwen3, "any HF model"). Gemma is an alternative if we want a less crowded track.
+- Data: PhysioNet Challenge 2019 (open). Already staged in `hindsight/data/derived/sepsis-A`:
+  - 648 train / 73 dev pairs (set A)
+  - 388 test pairs (set B, a different hospital system)
+- Reward: the points table already written in hindsight:
+  - catch +10/+6, miss -10
+  - false workup -3, false treat -6, false escalate -10
+  - recheck-on-septic -5
+- Bars to beat:
+  - untuned Qwen3-4B: pairwise AUC 0.56–0.60
+  - no-LLM regression: AUC 0.71 at onset
+- Eval command: pairwise AUC plus points on a held-out slice. It must fit the 30-min rerun, and the final scoring uses hidden data.
+- Starting code: `ai-research/hindsight/qualia/sepsis-grpo/grpo_sepsis.py`. It uses TRL GRPO with LoRA and colocated vLLM, and has two custom rewards: points and Brier.
+- Halo gaps (from the docs, Dec 2):
+  - Online GRPO has no custom Python reward hook. Its rewards are built-in YAML sources only (accuracy, format, judge, reward_model, whitecircle).
+  - vLLM must run as a separate server on its own GPUs; colocated mode is refused. So we need at least 2 GPUs.
+  - Qwen3-4B-Instruct-2507 is the validated GRPO recipe model; Qwen3-8B isn't named.
+- Plan: add a `python` reward source (`module:function`) to `halo/rewards/terms.py` in our fork. Port the points and Brier rewards to it. Run on 2×H100 (Modal).
+- Fallback: offline GRPO, which takes precomputed rewards and runs on 1 GPU.
+- Not documented: whether `eval_command` can use vLLM. Assume HF generate, and ask in Discord.
+- Don't publish `hindsight/.env` (it contains an API key); revoke that key. Don't publish any MIMIC data.
+
+## Where we are (end of Dec 2): pick up here
+The repo is `halo-private`, branch `work`, last commit `95b78c7e`, pushed to the private `origin`.
+- Done:
+  - The ft-hf track is acknowledged in `competition/SUBMISSION.md`. `submission.yaml` still names Qwen3-4B-Instruct-2507.
+  - A `source: python` reward term was added in `halo/rewards/graders/verifiable.py`, with tests and docs.
+  - `competition/sepsis/reward.py` is the qualia **v4** reward:
+    - points table v3, broken JSON scored -2 / -3
+    - weights 3.0 (points) and 2.0 (Brier)
+    - checked against `grpo_sepsis.py`: identical up to a constant (+3.5)
+  - `competition/sepsis/build_dataset.py` builds **case streams**: 0, 2, 4, 6 or 8 earlier patients with outcomes, then the chart to call.
+    - train: `data/sepsis/streams-train.jsonl` has 1,560 rows, 50% septic
+    - eval: every dev chart at every k, with examples nested (k=4 is the k=2 examples plus 2 more), never the chart's own patient or its matched pair
+    - prompts: 17.4K tokens at most, about 12K median at k=8
+  - `competition/sepsis/evaluate.py` reports AUC, points, actions and collapse per k.
+    - each seed draws different example patients
+    - uses vLLM if installed, Transformers otherwise
+    - only tested with fake answers
+  - `online-grpo-qwen3-4b-sepsis.yaml` is updated for streams: beta 0.04, max_prompt_length 18432.
+  - Rebuild the data:
+    - `python competition/sepsis/build_dataset.py train competition/sepsis/data/train.jsonl data/sepsis/streams-train.jsonl`
+    - copy `competition/sepsis/data/dev73.jsonl` to `data/sepsis/dev73.jsonl`
+    - (source copies of the qualia data, from `L:Projectsi-researchhindsightqualiasepsis-grpodata`, are in the repo so cloud sessions can rebuild)
+- Qualia result (Dec 1): the v3 run (Qwen3-8B, points v2, beta 0) collapsed to "always recheck", AUC 0.51 at checkpoint-125. The v4 fixes are in our port.
+- Model decision: **Qwen3.6-35B-A3B** for the main run (online GRPO recipe at EP2: 1 vLLM GPU plus 2 trainer GPUs), Qwen3-4B for cheap debugging.
+  - The 1M-context models (Inkling, Nemotron Super) can't do online GRPO in Halo, and we only need about 18K tokens anyway.
+  - `submission.yaml` `extra.model` still needs changing once 35B is confirmed working.
+- Next, in order:
+  1. **Claim GPU credits (Modal and Baseten) by Dec 4.** You need to add a card and install the `halo-competition` GitHub App on both repos.
+  2. Run the CPU tests and ruff in the Halo Docker image; they haven't run yet. Check that Halo parses the recipe.
+  3. **Base Qwen3-4B on the dev streams** (`evaluate.py`, 3 seeds). Do examples help with no training? This is the cheapest test of the whole idea.
+  4. 4B GRPO smoke run (5–10 steps): rewards vary within groups (reward_std > 0), parse rate is high, no collapse.
+  5. Port the recipe to Qwen3.6-35B-A3B, starting from `examples/grpo/online/qwen3_5/online-grpo-qwen3.6-35b-a3b-smoke.yaml`. Thinking is on by default, so turn it off.
+  6. Main run, then eval the checkpoints at k=0..8, 3 seeds, base vs. trained.
+  7. Stretch: test-time LoRA updates as outcomes come in (the "updates model weights" part).
+  8. Fill in `submission.yaml`: eval_command must fit the 30-minute rerun, plus the HF checkpoint and dataset. Write `SUBMISSION.md` and the writeup.
+- Caveats to remember:
+  - AUC on 292 charts moves by about ±0.07 from noise. Compare k values only across all 3 seeds.
+  - Examples with outcomes reveal that the target is sepsis; only the k=0 prompts are blinded.
+  - Train charts don't record which hospital (set A or B) they came from, so streams aren't per-hospital.
+- Open questions:
+  - Is vLLM available in the judges' rerun? Ask in Discord.
+  - The same-patient reading of "examples" (one patient's chart growing over time) was set aside. Streams currently use *other* patients.
+
+## Unknowns
+- How compute credits are claimed: via the Discord invite after acceptance.
+- Per-track rules: the terms say they're "on the track page", but none were found.
+- Contact: halo@whitecircle.ai

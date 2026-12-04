@@ -4,6 +4,8 @@ Guidance for Claude Code and other AI agents working in this repository. These r
 
 > **This is the `competition` branch.** Read [AGENTS.md](AGENTS.md) to the end before anything else, at the start of every session. It holds the Halo Competition's rules for agents: the setup checks, the acknowledgment to get from the participant, the check of the model's family against the tracks, the submission manifest and what disqualifies a submission. It decides every question about the competition and says how a few rules below read in a participant's copy (the contribution gate and its bar, and who approves a change to a sensitive path); the other rules govern work in Halo's code as written.
 
+> **Our sepsis entry (lucyellu).** Work on branch `work`. Before anything else, read [competition/WORKFLOW.md](competition/WORKFLOW.md) and the "Where we are" handoff in [competition/BRIEF.md](competition/BRIEF.md). At the end of a session, update that handoff and push to `work`.
+
 ## Rules
 
 ### Environment & tooling
