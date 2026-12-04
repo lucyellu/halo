@@ -75,8 +75,41 @@ Secondary coverage (Luma, AGI Hunt, Kongchang) is outdated — ignore its number
 - Not documented: whether `eval_command` can use vLLM. Assume HF generate, and ask in Discord.
 - Don't publish `hindsight/.env` (it contains an API key); revoke that key. Don't publish any MIMIC data.
 
-## Where we are (end of Dec 2): pick up here
-The repo is `halo-private`, branch `work`, last commit `95b78c7e`, pushed to the private `origin`.
+## Where we are (end of Dec 4): pick up here
+The repo is `halo-private`, branch `work`, pushed to the private `origin`. The Dec 4 work comes first; the Dec 2 handoff below it still holds except where this section says otherwise.
+- **Deadline:** the plan says Dec 13, 11:59 PM PT, but the `competition` branch README and AGENTS.md still say Dec 10, 11:59 PM CET. Plan for Dec 10 until the organisers confirm.
+- **2019 data columns:** no GCS, PaO2, vasopressors, urine output, antibiotics or cultures; for breathing only SaO2, FiO2 and PaCO2. So no full SOFA and no qSOFA (no GCS).
+  - Hospital A: 20,336 patients, 1,790 septic (8.8%). Hospital B: 20,000 patients, 1,142 septic (5.7%). No patient is in both.
+  - `competition/sepsis/data/ch2019-patients.csv` gives each patient's hospital.
+- **Reward v6** (`competition/sepsis/reward.py`) replaces the v4/v5 points; it is class-balanced:
+  - score = 0.5 × mean over septic charts + 0.5 × mean over non-septic charts, whatever the mix (`balanced_score`)
+  - septic: alarm 12–6 h before onset rises 0 → +1, 6–0 h +1, up to 3 h after shrinks to 0; missed (from 6 h before) or later −1.5. An alarm more than 12 h early counts as a non-septic chart.
+  - non-septic or mimic: hold +1, false alarm −1. Unreadable −1.5.
+  - training: `points_score` multiplies each example by 0.5 / (its class's share in the batch). With `scale_rewards: group` that weight is constant within a group, so it mostly rescales the points term against the Brier term rather than changing the ranking.
+  - on dev73 at 7% / 25% / 50% septic: always alarm 0.000 at each mix, never alarm −0.250 at each mix, SIRS ≥ 2 +0.151 / +0.209 / +0.171. Tests: `competition/sepsis/test_reward.py` (22 pass).
+- **Zero-shot screen** (`competition/sepsis/screen.py`; logs in `competition/sepsis/runs/screen-n100`): 100 dev73 charts per model (50 septic, seed 0), k = 0 prompt, thinking off where the model allows. Total cost $0.19.
+
+  | Model | Score v6 | Sensitivity | False alarms | AUC P(inf) | Tokens/answer | Cost |
+  |---|---|---|---|---|---|---|
+  | Gemma 4 26B-A4B | 0.24 | 0.60 | 0.26 | 0.70 | 247 | $0.024 |
+  | gpt-oss-20b (reasoning can't be turned off) | 0.23 | 0.64 | 0.32 | 0.71 | 1,176 | $0.022 |
+  | Qwen3.6-35B-A3B (planned main model) | 0.22 | 0.52 | 0.18 | 0.72 | 300 | $0.049 |
+  | Ministral 3 8B | 0.19 | 0.78 | 0.54 | 0.63 | 450 | $0.036 |
+  | Qwen3-14B (stand-in: no provider serves Qwen3-8B) | 0.10 | 0.50 | 0.28 | 0.65 | 207 | $0.038 |
+  | Nemotron 3.5 Lightning (Nebius, thinking off) | 0.09 | 0.64 | 0.46 | 0.58 | 275 | $0.020 |
+  | SIRS ≥ 2 rule, same charts | 0.23 | 0.54 | 0.20 | – | – | – |
+
+  Every model reads at least 99% of answers. No model beats the SIRS rule zero-shot by more than noise (±0.07 at n = 100), so training has to add the gain.
+- **General-skills check** (`eval/general_check.py`): 200 seeded items (arithmetic and word problems, IFEval-style rules, MMLU sample, function calls), against any OpenAI-compatible endpoint (`--base-url` or `VLLM_SERVER_URL`). A 20-item test on Ministral 3 8B scored 18/20.
+- **Halo on Modal works** (`competition/modal_smoke.py`, one H100, image `halo:hopper-1.3.0` with `whitehalo==1.3.0`):
+  - `whitehalo doctor` passes all checks inside the container.
+  - The Qwen3-4B UltraChat LoRA example ran 10 steps: loss 1.67 → 1.21, eval loss 1.13, train_runtime 103 s. That's about 10 s per step at 16 packed rows of up to 4K tokens, with no errors.
+  - Wall time 3.5 min for the successful run (200 s inside the container). Modal billed $0.58 for both attempts together, all paid from credits.
+  - The first attempt died after 2 min on a dropped connection from the Hugging Face Hub (unauthenticated). The script now downloads the model first, with retries. A `huggingface-secret` Modal secret (HF_TOKEN) would avoid the rate limits; none exists yet.
+  - Spend cap: the function's 40-minute timeout (about $2.60 of H100) is the hard stop. Modal's CLI can't set a workspace budget; set one in the Modal dashboard (Settings → Usage).
+- Next: base Qwen3-4B and Qwen3.6-35B-A3B on the dev streams with `evaluate.py` (step 3 below), then the 4B GRPO smoke run on Modal with reward v6.
+
+### Dec 2 handoff
 - Done:
   - The ft-hf track is acknowledged in `competition/SUBMISSION.md`. `submission.yaml` still names Qwen3-4B-Instruct-2507.
   - A `source: python` reward term was added in `halo/rewards/graders/verifiable.py`, with tests and docs.
