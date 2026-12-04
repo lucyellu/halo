@@ -1,0 +1,85 @@
+{
+  "n": 100,
+  "seed": 0,
+  "total_cost_usd": 0.18802853291999985,
+  "models": [
+    {
+      "model": "gpt-oss-20b",
+      "calls": 100,
+      "errors": 0,
+      "parse_rate": 0.99,
+      "score_v6": 0.23,
+      "sensitivity": 0.64,
+      "false_alarm_rate": 0.32,
+      "auc_p_inf": 0.7058,
+      "cost_usd": 0.021480056000000008,
+      "mean_latency_s": 11.174100000000003,
+      "mean_completion_tokens": 1176.45
+    },
+    {
+      "model": "nemotron-3.5-lightning",
+      "calls": 100,
+      "errors": 0,
+      "parse_rate": 0.99,
+      "score_v6": 0.09,
+      "sensitivity": 0.64,
+      "false_alarm_rate": 0.46,
+      "auc_p_inf": 0.5822,
+      "cost_usd": 0.019615799999999992,
+      "mean_latency_s": 2.1941,
+      "mean_completion_tokens": 274.98
+    },
+    {
+      "model": "gemma-4-26b-a4b",
+      "calls": 100,
+      "errors": 0,
+      "parse_rate": 1.0,
+      "score_v6": 0.24,
+      "sensitivity": 0.6,
+      "false_alarm_rate": 0.26,
+      "auc_p_inf": 0.6954,
+      "cost_usd": 0.024308117919999987,
+      "mean_latency_s": 2.0822999999999996,
+      "mean_completion_tokens": 246.84
+    },
+    {
+      "model": "ministral-3-8b",
+      "calls": 100,
+      "errors": 0,
+      "parse_rate": 1.0,
+      "score_v6": 0.185,
+      "sensitivity": 0.78,
+      "false_alarm_rate": 0.54,
+      "auc_p_inf": 0.6288,
+      "cost_usd": 0.03590907,
+      "mean_latency_s": 3.347799999999999,
+      "mean_completion_tokens": 449.83
+    },
+    {
+      "model": "qwen3-14b",
+      "calls": 100,
+      "errors": 0,
+      "parse_rate": 1.0,
+      "score_v6": 0.095,
+      "sensitivity": 0.5,
+      "false_alarm_rate": 0.28,
+      "auc_p_inf": 0.6502,
+      "cost_usd": 0.03814965000000001,
+      "mean_latency_s": 4.435700000000001,
+      "mean_completion_tokens": 207.01
+    },
+    {
+      "model": "qwen3.6-35b-a3b",
+      "calls": 100,
+      "errors": 0,
+      "parse_rate": 1.0,
+      "score_v6": 0.22,
+      "sensitivity": 0.52,
+      "false_alarm_rate": 0.18,
+      "auc_p_inf": 0.7176,
+      "cost_usd": 0.048565839,
+      "mean_latency_s": 1.5686000000000004,
+      "mean_completion_tokens": 299.84
+    }
+  ]
+}
