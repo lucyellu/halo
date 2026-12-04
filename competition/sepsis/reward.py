@@ -51,6 +51,10 @@ def parse(text):
         return False, False, 0.0, ""
     if not isinstance(reply, dict):
         return False, False, 0.0, ""
+    if "decision" in reply:  # the plain alarm/hold format of the trainability test (stage_2019.py)
+        decision = str(reply["decision"]).lower().strip()
+        alarm = decision == "alarm"
+        return decision in ("alarm", "hold"), alarm, float(alarm), "workup" if alarm else "watch"
     differential = reply.get("differential") or []
     names, probs = [], []
     for item in differential if isinstance(differential, list) else [differential]:

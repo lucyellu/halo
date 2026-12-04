@@ -1,0 +1,4 @@
+{"id": "lucyellu/halo-general-check-vllm", "title": "halo-general-check-vllm", "code_file": "general_vllm.py",
+ "language": "python", "kernel_type": "script", "is_private": true, "enable_gpu": true, "enable_tpu": false,
+ "machine_shape": "NvidiaTeslaT4", "enable_internet": true, "dataset_sources": ["lucyellu/halo-general-check"],
+ "competition_sources": [], "kernel_sources": [], "model_sources": []}

@@ -1,0 +1,264 @@
+"""Trainability test (task D): the same LoRA SFT recipe on gpt-oss-20b and Nemotron 3.5 Lightning, one Modal H100 each.
+
+Per model, in parallel: vLLM eval of the base -> Halo 1.3.0 LoRA SFT (200 steps on A-train) -> streaming merge
+(CPU) -> vLLM eval of the merged model. Every stage's timeout comes from a per-model budget, so the whole run stays
+under BUDGET_USD whatever fails; a failed stage is recorded and the pipeline moves on. Results go to the Volume at
+/d/results.json (plus logs and per-chart outputs under /d/<model>/).
+
+    modal volume put halo-runs data/d-trainability /d/data
+    MODAL_IMAGE_BUILDER_VERSION=2025.06 python -m modal run --detach competition/modal_trainability.py
+"""
+
+import json
+import re
+import subprocess
+import time
+from pathlib import Path
+
+import modal
+
+BUDGET_USD = 14.0  # both models together; the task's hard stop is $15
+GPU_USD_H = 3.95 + 4 * 0.047 + 64 * 0.008  # H100 + 4 cores + 64 GiB (Modal list prices, Dec 2026)
+CPU_USD_H = 4 * 0.047 + 32 * 0.008
+EVAL_MAX_S, MERGE_MAX_S, TRAIN_MAX_S = 20 * 60, 30 * 60, 90 * 60
+ROOT = Path("/mnt/halo/d")
+HF_ENV = {
+    "HF_HOME": "/mnt/halo/hf",
+    "HF_DATASETS_CACHE": "/mnt/halo/hf/datasets",
+    "TMPDIR": "/mnt/halo/tmp",
+    "HALO_DATA_ROOT": "/mnt/halo",
+    "HF_HUB_ETAG_TIMEOUT": "60",
+    "HF_HUB_DOWNLOAD_TIMEOUT": "120",
+}
+MODELS = {
+    "gpt-oss-20b": {
+        # The BF16 mirror: the same weights as the MXFP4 release decoded, so base, trained and merged all serve as bf16.
+        "hf": "unsloth/gpt-oss-20b-BF16",
+        "targets": ["q_proj", "k_proj", "v_proj", "o_proj"],
+        "yaml": {
+            "chat_template": "jinja-templates/gpt-oss/gpt-oss-multiturn.jinja",
+            "force_chat_template": True,
+            "assistant_message_template": "<|start|>assistant<|channel|>final<|message|>",
+        },
+        "eval_args": ["--chat-template", "/workspace/jinja-templates/gpt-oss/gpt-oss-multiturn.jinja"],
+    },
+    "nemotron-3.5-lightning": {
+        "hf": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+        "targets": ["q_proj", "k_proj", "v_proj", "o_proj", "in_proj", "out_proj"],  # 6 attention + 23 Mamba layers
+        "yaml": {"pad_token": "<unk>", "assistant_message_template": "<|im_start|>assistant\n"},
+        "eval_args": ["--trust-remote-code", "--mamba-fp32"],
+    },
+}
+RECIPE = {  # identical for both models: LoRA r=32 on the non-expert projections, experts and router frozen
+    "dataset": [str(ROOT / "data" / "sft-train.jsonl")],
+    "conversation_field": "messages",
+    "test_size": 0.02,
+    "use_peft": True,
+    "lora_r": 32,
+    "lora_alpha": 64,
+    "moe_balancing": "none",
+    "packing": True,
+    "max_length": 4096,
+    "per_device_train_batch_size": 1,
+    "per_device_eval_batch_size": 1,
+    "gradient_accumulation_steps": 4,
+    "gradient_checkpointing": True,
+    "max_steps": 200,
+    "learning_rate": 1.0e-4,
+    "lr_scheduler_type": "cosine",
+    "warmup_steps": 10,
+    "save_strategy": "steps",
+    "save_steps": 50,
+    "save_total_limit": 1,
+    "save_only_model": True,
+    "eval_strategy": "steps",
+    "eval_steps": 100,
+    "logging_steps": 5,
+    "logging_first_step": True,
+    "report_to": "none",
+    "remove_unused_columns": False,
+    "seed": 0,
+}
+
+app = modal.App("halo-trainability")
+sepsis = Path(__file__).resolve().parent / "sepsis"
+train_image = (
+    modal.Image.from_registry("public.ecr.aws/whitecircle/halo:hopper-1.3.0")
+    .entrypoint([])
+    .env(
+        HF_ENV
+        | {
+            "PYTHONPATH": "/workspace",
+            "HALO_IN_CONTAINER": "1",
+            "CUDA_DEVICE_MAX_CONNECTIONS": "1",
+            "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+        }
+    )  # fmt: skip
+)
+vllm_image = (
+    modal.Image.from_registry("public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0")
+    .entrypoint([])
+    # Modal finds the interpreter as `python`; the vLLM image ships only python3 on PATH.
+    .run_commands("ln -sf $(command -v python3) /usr/local/bin/python && python --version")
+    .env(HF_ENV | {"HF_HUB_OFFLINE": "1"})
+    .add_local_file(
+        Path(__file__).resolve().parents[1] / "jinja-templates/gpt-oss/gpt-oss-multiturn.jinja",
+        "/workspace/jinja-templates/gpt-oss/gpt-oss-multiturn.jinja",
+    )  # fmt: skip
+    .add_local_file(sepsis / "reward.py", "/opt/sepsis/reward.py")
+    .add_local_file(sepsis / "board.py", "/opt/sepsis/board.py")
+    .add_local_file(sepsis / "eval_vllm.py", "/opt/sepsis/eval_vllm.py")
+)
+volume = modal.Volume.from_name("halo-runs", create_if_missing=True, version=2)
+VOL = {"/mnt/halo": volume}
+
+
+def run(cmd, log, deadline_s, cwd="/workspace"):
+    """Run cmd, appending output to log; kill it at the deadline. -> (returncode or 'timeout', seconds)."""
+    log.parent.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    with open(log, "a", encoding="utf-8") as f:
+        f.write(f"$ {' '.join(map(str, cmd))}\n")
+        f.flush()
+        proc = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT, cwd=cwd)
+        try:
+            rc = proc.wait(timeout=deadline_s)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+            rc = "timeout"
+    return rc, round(time.time() - t0, 1)
+
+
+def tail(path, n=40):
+    return path.read_text(encoding="utf-8", errors="replace").splitlines()[-n:] if path.exists() else []
+
+
+@app.function(image=train_image, cpu=2, memory=8192, volumes=VOL, timeout=60 * 60)
+def fetch(hf_id: str) -> dict:
+    from huggingface_hub import snapshot_download  # noqa: PLC0415 (installed in the Halo image only)
+
+    (Path("/mnt/halo") / "tmp").mkdir(parents=True, exist_ok=True)
+    error = None
+    for attempt in range(6):  # unauthenticated Hub downloads drop connections
+        try:
+            snapshot_download(hf_id, ignore_patterns=["original/*", "metal/*", "*.gguf", "*.pth"])
+            error = None
+            break
+        except Exception as e:  # noqa: BLE001
+            error = f"attempt {attempt + 1}: {e}"
+            print(error, flush=True)
+            time.sleep(15 * (attempt + 1))
+    volume.commit()
+    return {"model": hf_id, "error": error}
+
+
+@app.function(image=vllm_image, gpu="H100", cpu=4, memory=65536, volumes=VOL, timeout=EVAL_MAX_S)
+def evaluate(name: str, model_path: str, tag: str, deadline_s: float) -> dict:
+    out = ROOT / name / f"eval-{tag}"
+    log = ROOT / name / f"eval-{tag}.log"
+    cmd = ["python", "/opt/sepsis/eval_vllm.py", "--model", model_path, "--out", str(out),
+           "--data", str(ROOT / "data" / "eval-A.jsonl"), str(ROOT / "data" / "eval-B.jsonl"),
+           *MODELS[name]["eval_args"]]  # fmt: skip
+    rc, secs = run(cmd, log, deadline_s, cwd="/opt/sepsis")
+    volume.commit()
+    metrics = json.loads((out / "metrics.json").read_text()) if (out / "metrics.json").exists() else None
+    return {"rc": rc, "seconds": secs, "metrics": metrics, "log_tail": [] if metrics else tail(log)}
+
+
+@app.function(image=train_image, gpu="H100", cpu=4, memory=65536, volumes=VOL, timeout=TRAIN_MAX_S)
+def train(name: str, deadline_s: float) -> dict:
+    import yaml  # noqa: PLC0415 (installed in the Halo image only)
+
+    spec = MODELS[name]
+    work = ROOT / name
+    out_dir = work / "ckpt"
+    config = {"model_name_or_path": spec["hf"], **RECIPE, **spec["yaml"], "lora_target_modules": spec["targets"],
+              "output_dir": str(out_dir)}  # fmt: skip
+    work.mkdir(parents=True, exist_ok=True)
+    (work / "sft.yaml").write_text(yaml.safe_dump(config, sort_keys=False))
+    log = work / "train.log"
+    rc, secs = run(["python", "scripts/training/sft.py", str(work / "sft.yaml")], log, deadline_s)
+    text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+    losses = [float(x) for x in re.findall(r"'loss': '?([\d.]+)", text)]
+    steps = [int(x) for x in re.findall(r"\b(\d+)/200 \[", text)]
+    runtime = re.findall(r"'train_runtime': '?([\d.]+)", text)
+    adapters = sorted(out_dir.glob("checkpoint-*/adapter_model.safetensors"), key=lambda p: int(p.parent.name[11:]))
+    adapter = str(out_dir) if (out_dir / "adapter_model.safetensors").exists() else (
+        str(adapters[-1].parent) if adapters else None)  # fmt: skip
+    gpu = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"],
+                         capture_output=True, text=True, check=False).stdout.strip()  # fmt: skip
+    volume.commit()
+    return {"rc": rc, "seconds": secs, "gpu": gpu, "adapter": adapter, "steps_done": max(steps, default=0),
+            "loss_first": losses[0] if losses else None, "loss_last": losses[-1] if losses else None,
+            "train_runtime_s": float(runtime[-1]) if runtime else None,
+            "log_tail": [] if rc == 0 else tail(log)}  # fmt: skip
+
+
+@app.function(image=train_image, cpu=4, memory=32768, volumes=VOL, timeout=MERGE_MAX_S)
+def merge(name: str, adapter: str, deadline_s: float) -> dict:
+    out = ROOT / name / "merged"
+    log = ROOT / name / "merge.log"
+    cmd = ["python", "scripts/after_training/merge_peft_adapters.py", "--adapter_dir", adapter, "--output_dir",
+           str(out), "--streaming"]  # fmt: skip
+    rc, secs = run(cmd, log, deadline_s)
+    volume.commit()
+    return {
+        "rc": rc,
+        "seconds": secs,
+        "merged": str(out) if rc == 0 else None,
+        "log_tail": [] if rc == 0 else tail(log),
+    }
+
+
+@app.function(image=train_image, cpu=1, memory=2048, volumes=VOL, timeout=6 * 60 * 60)
+def pipeline(name: str, budget: float) -> dict:
+    """eval base -> train -> merge -> eval trained, each stage's timeout cut to what the budget has left."""
+    spent, report = 0.0, {"model": name, "hf": MODELS[name]["hf"], "budget_usd": budget, "stages": {}}
+
+    def stage(key, fn, rate, max_s, reserve, *args):
+        nonlocal spent
+        allowed = min(max_s, (budget - spent - reserve) / rate * 3600)
+        if allowed < 5 * 60:
+            report["stages"][key] = {"skipped": f"budget: ${budget - spent:.2f} left, ${reserve:.2f} reserved"}
+            return None
+        t0 = time.time()
+        try:
+            result = fn.with_options(timeout=int(allowed)).remote(name, *args, allowed - 240)
+        except Exception as e:  # noqa: BLE001 (a timeout or crash is recorded, the pipeline goes on)
+            result = {"error": f"{type(e).__name__}: {e}"}
+        secs = time.time() - t0
+        spent += secs / 3600 * rate
+        result["billed_estimate_usd"] = round(secs / 3600 * rate, 3)
+        report["stages"][key] = result
+        report["spent_estimate_usd"] = round(spent, 3)
+        (ROOT / name).mkdir(parents=True, exist_ok=True)
+        (ROOT / name / "report.json").write_text(json.dumps(report, indent=1))
+        volume.commit()
+        return result
+
+    eval_reserve = EVAL_MAX_S / 3600 * GPU_USD_H
+    stage("eval_base", evaluate, GPU_USD_H, EVAL_MAX_S, 0.0, MODELS[name]["hf"], "base")
+    trained = stage("train", train, GPU_USD_H, TRAIN_MAX_S, MERGE_MAX_S / 3600 * CPU_USD_H + eval_reserve)
+    if trained and trained.get("adapter"):
+        merged = stage("merge", merge, CPU_USD_H, MERGE_MAX_S, eval_reserve, trained["adapter"])
+        if merged and merged.get("merged"):
+            stage("eval_trained", evaluate, GPU_USD_H, EVAL_MAX_S, 0.0, merged["merged"], "trained")
+    return report
+
+
+@app.function(image=train_image, cpu=1, memory=2048, volumes=VOL, timeout=7 * 60 * 60)
+def run_all() -> dict:
+    fetched = [c.get() for c in [fetch.spawn(spec["hf"]) for spec in MODELS.values()]]
+    calls = [pipeline.spawn(name, BUDGET_USD / len(MODELS)) for name in MODELS]
+    reports = [c.get() for c in calls]
+    results = {"fetch": fetched, "models": reports, "finished": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
+               "spent_estimate_usd": round(sum(r.get("spent_estimate_usd", 0) for r in reports), 3)}  # fmt: skip
+    (ROOT / "results.json").write_text(json.dumps(results, indent=1))
+    volume.commit()
+    return results
+
+
+@app.local_entrypoint()
+def main() -> None:
+    print(json.dumps(run_all.remote(), indent=1))

@@ -15,6 +15,7 @@ from reward import (
     balanced_score,
     brier_score,
     class_weights,
+    parse,
     points_score,
     utility,
 )
@@ -107,3 +108,9 @@ def test_lazy_strategies_lose_to_sirs_at_every_mix(share):
     assert s["always"] == pytest.approx(0.0)
     assert s["never"] == pytest.approx(-0.25)
     assert s["sirs"] > 0
+
+
+def test_plain_decision_format():
+    assert parse('{"decision": "alarm", "reason": "HR 120"}')[:2] == (True, True)
+    assert parse('{"decision": "Hold", "reason": "normal"}')[:2] == (True, False)
+    assert parse('{"decision": "maybe"}')[0] is False
