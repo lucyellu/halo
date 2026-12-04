@@ -24,7 +24,7 @@ Three places hold the project. Each has one job.
 ## Data in the repo
 
 - `competition/sepsis/data/train.jsonl` and `dev73.jsonl`: rendered PhysioNet 2019 charts (CC BY 4.0), copied from the qualia pilot so cloud sessions can rebuild everything.
-- `competition/sepsis/data/ch2019-all.parquet`: every hourly row of the 2019 challenge (40,336 patients, sets A and B, CC BY 4.0). PhysioNet has no bulk download for it, so it is committed.
+- `competition/sepsis/data/ch2019-setA.parquet` and `ch2019-setB.parquet`: every hourly row of the 2019 challenge, one file per hospital (40,336 patients, CC BY 4.0). PhysioNet has no bulk download for it, so it is committed. `ch2019-patients.csv` indexes each patient: hospital, length of stay, septic, first labelled hour. No git file may exceed 10 MB (the App drops it).
 - Raw downloads go to `data/raw/` (git-ignored). Fetch them on any machine:
   ```bash
   python competition/sepsis/fetch_data.py            # 2012 challenge, eICU demo, MIMIC-IV demo, PMC-Patients

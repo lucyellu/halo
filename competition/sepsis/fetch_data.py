@@ -8,8 +8,9 @@ Usage:
 
 Sources (licence):
     challenge-2019   PhysioNet 2019 sepsis challenge, CC BY 4.0. Already committed in
-                     compact form as competition/sepsis/data/ch2019-all.parquet; this
-                     step fetches the 40,336 raw .psv files (slow) and rebuilds it.
+                     compact form as competition/sepsis/data/ch2019-set{A,B}.parquet
+                     (one per hospital, each under 10 MB); this step fetches the 40,336
+                     raw .psv files (slow) and rebuilds them in data/raw/.
     challenge-2012   PhysioNet 2012 mortality challenge, ODC-By 1.0.
     eicu-demo        eICU-CRD demo 2.0.1, ODbL 1.0.
     mimic-iv-demo    MIMIC-IV demo 2.2, ODbL 1.0. Local only: never commit anything
@@ -55,7 +56,10 @@ def get(url: str, dest: Path, tries: int = 6) -> Path:
     tmp = dest.with_suffix(dest.suffix + ".part")
     for i in range(tries):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120, context=SSL_CTX) as r, open(tmp, "wb") as f:
+            with (
+                urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120, context=SSL_CTX) as r,
+                open(tmp, "wb") as f,
+            ):
                 shutil.copyfileobj(r, f, 1 << 20)
             tmp.replace(dest)
             return dest
@@ -107,10 +111,9 @@ def challenge_2019(mirror: Path | None) -> None:
 
 
 def build_2019_parquet(raw: Path) -> None:
-    """One parquet of all hourly rows; columns pid, set, then the .psv columns."""
+    """One parquet per hospital of all hourly rows; columns pid, set, then the .psv columns."""
     import pandas as pd
 
-    out = RAW / "ch2019-all.parquet"
     frames = []
     for s in ("A", "B"):
         for p in sorted((raw / "training" / f"training_set{s}").glob("*.psv")) or sorted(
@@ -123,8 +126,11 @@ def build_2019_parquet(raw: Path) -> None:
     if not frames:
         print("  no .psv files found; parquet not rebuilt")
         return
-    pd.concat(frames, ignore_index=True).to_parquet(out, index=False)
-    print(f"  wrote {out} ({len(frames)} patients)")
+    df = pd.concat(frames, ignore_index=True)
+    for s, part in df.groupby("set"):
+        out = RAW / f"ch2019-set{s}.parquet"
+        part.to_parquet(out, index=False, compression="zstd", compression_level=19)
+        print(f"  wrote {out} ({part.pid.nunique()} patients)")
 
 
 def challenge_2012(mirror: Path | None) -> None:
@@ -166,7 +172,9 @@ SOURCES = {
     "challenge-2019": challenge_2019,
     "challenge-2012": challenge_2012,
     "eicu-demo": zipped_physionet(
-        "eicu-demo", f"{STATIC}/eicu-crd-demo/eicu-collaborative-research-database-demo-2.0.1.zip", "eicu-crd-demo-2.0.1"
+        "eicu-demo",
+        f"{STATIC}/eicu-crd-demo/eicu-collaborative-research-database-demo-2.0.1.zip",
+        "eicu-crd-demo-2.0.1",
     ),
     "mimic-iv-demo": zipped_physionet(
         "mimic-iv-demo", f"{STATIC}/mimic-iv-demo/mimic-iv-clinical-database-demo-2.2.zip", "mimic-iv-demo-2.2"
