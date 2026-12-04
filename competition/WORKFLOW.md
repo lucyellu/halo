@@ -24,6 +24,14 @@ Three places hold the project. Each has one job.
 ## Data in the repo
 
 - `competition/sepsis/data/train.jsonl` and `dev73.jsonl`: rendered PhysioNet 2019 charts (CC BY 4.0), copied from the qualia pilot so cloud sessions can rebuild everything.
+- `competition/sepsis/data/ch2019-all.parquet`: every hourly row of the 2019 challenge (40,336 patients, sets A and B, CC BY 4.0). PhysioNet has no bulk download for it, so it is committed.
+- Raw downloads go to `data/raw/` (git-ignored). Fetch them on any machine:
+  ```bash
+  python competition/sepsis/fetch_data.py            # 2012 challenge, eICU demo, MIMIC-IV demo, PMC-Patients
+  python competition/sepsis/fetch_data.py --mirror L:/Projects/ai-research/hindsight/data   # PC: copy what's already on disk
+  ```
+  MIMIC-IV demo stays local: nothing made from it goes in the repo or to an API. PMC-Patients is CC BY-NC-SA, so anything made from it inherits that licence.
+- Guidelines (Surviving Sepsis 2021, Sepsis-3, the 2019 challenge paper) are pulled with Firecrawl into `data/guidelines/`. They are copyrighted: cite and quote sparingly, never commit.
 - Rebuild the streams (they are git-ignored under `/data/`):
   ```bash
   python competition/sepsis/build_dataset.py train competition/sepsis/data/train.jsonl data/sepsis/streams-train.jsonl

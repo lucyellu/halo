@@ -97,6 +97,13 @@ The repo is `halo-private`, branch `work`, last commit `95b78c7e`, pushed to the
     - `python competition/sepsis/build_dataset.py train competition/sepsis/data/train.jsonl data/sepsis/streams-train.jsonl`
     - copy `competition/sepsis/data/dev73.jsonl` to `data/sepsis/dev73.jsonl`
     - (source copies of the qualia data, from `ai-research/hindsight/qualia/sepsis-grpo/data`, are in the repo so cloud sessions can rebuild)
+- Data gathered (Dec 3), see the "Data in the repo" section of [WORKFLOW.md](WORKFLOW.md):
+  - `competition/sepsis/fetch_data.py` fetches everything into `data/raw/` (git-ignored), with retries for PhysioNet's 502s. It uses certifi because Python's certificate store on the PC is stale.
+  - On the PC now: `data/raw/challenge-2012` (12,000 stays, sets a/b/c with outcomes), `eicu-demo` (31 tables, including `note`, `microLab`, `infusiondrug`), `mimic-iv-demo` (local only), `pmc-patients` (V2 JSON).
+  - Committed: `competition/sepsis/data/ch2019-all.parquet`, all 40,336 patients of the 2019 challenge (17 MB).
+  - `data/guidelines/` (Firecrawl, not committed): Surviving Sepsis 2021, Sepsis-3, the 2019 challenge paper.
+  - The 2019 organisers' infection window, from their paper: antibiotics first, then cultures within 24 h; cultures first, then antibiotics within 72 h; antibiotics given for at least 72 consecutive hours. Onset is the earlier of suspicion and the SOFA rise (2 or more), provided the SOFA rise falls between 24 h before and 12 h after suspicion. Reuse this for eICU.
+  - Not fetched: Synthea (optional in the plan).
 - Qualia result (Dec 1): the v3 run (Qwen3-8B, points v2, beta 0) collapsed to "always recheck", AUC 0.51 at checkpoint-125. The v4 fixes are in our port.
 - Model decision: **Qwen3.6-35B-A3B** for the main run (online GRPO recipe at EP2: 1 vLLM GPU plus 2 trainer GPUs), Qwen3-4B for cheap debugging.
   - The 1M-context models (Inkling, Nemotron Super) can't do online GRPO in Halo, and we only need about 18K tokens anyway.
