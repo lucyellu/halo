@@ -1,0 +1,46 @@
+{
+  "n": 5,
+  "seed": 0,
+  "total_cost_usd": 0.005745669999999999,
+  "models": [
+    {
+      "model": "nemotron-3.5-lightning",
+      "calls": 5,
+      "errors": 0,
+      "parse_rate": 1.0,
+      "mean_utility": -1.8,
+      "sensitivity": 0.0,
+      "false_alarm_rate": 0.5,
+      "auc_p_inf": 0.3333333333333333,
+      "cost_usd": 0.00110052,
+      "mean_latency_s": 2.1979999999999995,
+      "mean_completion_tokens": 326.0
+    },
+    {
+      "model": "qwen3-14b",
+      "calls": 5,
+      "errors": 0,
+      "parse_rate": 1.0,
+      "mean_utility": -0.6,
+      "sensitivity": 0.3333333333333333,
+      "false_alarm_rate": 0.0,
+      "auc_p_inf": 0.8333333333333334,
+      "cost_usd": 0.00210167,
+      "mean_latency_s": 3.586,
+      "mean_completion_tokens": 218.0
+    },
+    {
+      "model": "qwen3.6-35b-a3b",
+      "calls": 5,
+      "errors": 0,
+      "parse_rate": 0.8,
+      "mean_utility": -0.2,
+      "sensitivity": 1.0,
+      "false_alarm_rate": 0.0,
+      "auc_p_inf": 1.0,
+      "cost_usd": 0.00254348,
+      "mean_latency_s": 1.608,
+      "mean_completion_tokens": 292.0
+    }
+  ]
+}
