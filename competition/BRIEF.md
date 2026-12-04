@@ -96,7 +96,7 @@ The repo is `halo-private`, branch `work`, last commit `95b78c7e`, pushed to the
   - Rebuild the data:
     - `python competition/sepsis/build_dataset.py train competition/sepsis/data/train.jsonl data/sepsis/streams-train.jsonl`
     - copy `competition/sepsis/data/dev73.jsonl` to `data/sepsis/dev73.jsonl`
-    - (source copies of the qualia data, from `L:Projectsi-researchhindsightqualiasepsis-grpodata`, are in the repo so cloud sessions can rebuild)
+    - (source copies of the qualia data, from `ai-research/hindsight/qualia/sepsis-grpo/data`, are in the repo so cloud sessions can rebuild)
 - Qualia result (Dec 1): the v3 run (Qwen3-8B, points v2, beta 0) collapsed to "always recheck", AUC 0.51 at checkpoint-125. The v4 fixes are in our port.
 - Model decision: **Qwen3.6-35B-A3B** for the main run (online GRPO recipe at EP2: 1 vLLM GPU plus 2 trainer GPUs), Qwen3-4B for cheap debugging.
   - The 1M-context models (Inkling, Nemotron Super) can't do online GRPO in Halo, and we only need about 18K tokens anyway.
