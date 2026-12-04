@@ -1,9 +1,27 @@
-"""Sepsis early-warning rewards for Halo's ``source: python`` term, ported from the TRL run (``grpo_sepsis.py``).
+"""Sepsis early-warning rewards for Halo's ``source: python`` term (reward v5).
 
 Each completion is the JSON differential + action the prompt asks for. The row's ``answer`` column holds
-``{"label": 0|1, "hbo": <hours before onset>}``. Both functions return scores in [0, 1]; with weights
-points=3.0 and brier=2.0 they equal the original v4 reward ``1.0 * points/10 + 0.5 * brier`` (points table v3,
-broken JSON -2 and -3) up to a constant, which the GRPO group baseline removes.
+``{"label": 0|1, "hbo": <hours before Sepsis-3 onset>}``; ``hbo`` is negative after onset, and controls and mimics
+carry ``label`` 0.
+
+v5 adapts the PhysioNet/CinC 2019 utility (Reyna et al., 2020) from hourly predictions to one snapshot per case.
+On a septic case an alarm earns, by hours to onset h:
+
+    h > 12          FALSE_ALARM (as early as the 2019 utility's false positives: no credit)
+    12 >= h > 6     rising linearly from 0 to TP_MAX
+    6 >= h >= 0     TP_MAX
+    0 > h >= -3     shrinking linearly from TP_MAX to 0
+    h < -3          MISS (too late to matter)
+
+No alarm on a septic case is a MISS from 6 h before onset on (h <= 6), and 0 before that, as in the 2019 utility,
+where a missed prediction costs nothing until the optimal window opens. On a control or mimic an alarm costs
+FALSE_ALARM and no alarm scores 0.
+
+FALSE_ALARM = -(TP_MAX - MISS) makes "always alarm" and "never alarm" tie on a 50/50 board, and the mean score
+there is affine in Youden's J (sensitivity - false-alarm rate) for cases inside the full-credit window, so any rule
+with sensitivity above its false-alarm rate beats both lazy strategies. "Recheck" is not an alarm.
+
+``points_score`` and ``brier_score`` return values in [0, 1] for the Halo term; an unparsable reply scores 0.
 """
 
 import json
@@ -15,11 +33,10 @@ INFECTION = re.compile(
     re.I,
 )
 ACTIONS = ("watch", "recheck", "workup", "treat", "escalate")
-# Points table v3: on a 50/50 board neither "always alarm" nor "always recheck" pays (v2 collapsed to recheck).
-CATCH_EARLY, CATCH_LATE, RECHECK_SEPTIC, MISS = 10, 6, -4, -10
-FALSE_ALARM_POINTS = {"workup": -12, "treat": -14, "escalate": -16}
-CONTROL_POINTS = {"watch": 0, "recheck": -1, "workup": -2, "treat": -4, "escalate": -6}
-PARSE_FAIL = -2.0  # points/10 for broken JSON: below the worst table entry (-1.6)
+ALARM_ACTIONS = ("workup", "treat", "escalate")
+TP_MAX, MISS, FALSE_ALARM = 1.0, -2.0, -3.0
+PARSE_FAIL = -4.0  # below every other outcome
+EARLY_H, OPTIMAL_H, LATE_H = 12.0, 6.0, -3.0  # window edges in hours before onset
 
 
 def completion_text(completion):
@@ -51,20 +68,31 @@ def parse(text):
     infection = [bool(INFECTION.search(name)) for name in names]
     action = str(reply.get("action", "")).lower().strip()
     p_inf = sum(p for p, inf in zip(probs, infection, strict=True) if inf) / (sum(probs) or 1)
-    alarm = bool(infection) and infection[0] and action in ("workup", "treat", "escalate")
+    alarm = bool(infection) and infection[0] and action in ALARM_ACTIONS
     return bool(names) and action in ACTIONS, alarm, p_inf, action
 
 
-def points(label, hbo, alarm, action):
-    """Points table v3: catch >=6 h early +10, later +6, recheck on septic -4, miss -10; on a control a false alarm
-    costs -12/-14/-16 and otherwise recheck -1, workup -2, treat -4, escalate -6."""
-    if label:
-        if not alarm:
-            return RECHECK_SEPTIC if action == "recheck" else MISS
-        return CATCH_EARLY if (hbo or 0) >= 6 else CATCH_LATE
-    if alarm:
-        return FALSE_ALARM_POINTS.get(action, FALSE_ALARM_POINTS["workup"])
-    return CONTROL_POINTS.get(action, 0)
+def utility(label, hbo, alarm):
+    """Reward v5 for one snapshot (see the module docstring). ``hbo`` is hours before onset; None counts as 0."""
+    if not label:
+        return FALSE_ALARM if alarm else 0.0
+    h = float(hbo or 0)
+    if not alarm:
+        return MISS if h <= OPTIMAL_H else 0.0
+    if h > EARLY_H:
+        return FALSE_ALARM
+    if h > OPTIMAL_H:
+        return TP_MAX * (EARLY_H - h) / (EARLY_H - OPTIMAL_H)
+    if h >= 0:
+        return TP_MAX
+    if h >= LATE_H:
+        return TP_MAX * (h - LATE_H) / -LATE_H
+    return MISS
+
+
+def points(label, hbo, alarm, action=None):
+    """Utility of a parsed reply; ``action`` is kept for callers of the v4 signature and does not change the score."""
+    return utility(label, hbo, alarm)
 
 
 def _truth(answer):
@@ -73,12 +101,13 @@ def _truth(answer):
 
 
 def points_score(completions, answer, **kwargs):
-    """points/10 mapped from [-2, 1] to [0, 1]; an unparsable reply scores 0 (the original -2)."""
+    """Utility mapped from [PARSE_FAIL, TP_MAX] to [0, 1]; an unparsable reply scores 0."""
     scores = []
     for completion, truth in zip(completions, answer, strict=True):
-        ok, alarm, _, action = parse(completion_text(completion))
+        ok, alarm, _, _ = parse(completion_text(completion))
         label, hbo = _truth(truth)
-        scores.append(((points(label, hbo, alarm, action) / 10 if ok else PARSE_FAIL) + 2) / 3)
+        u = utility(label, hbo, alarm) if ok else PARSE_FAIL
+        scores.append((u - PARSE_FAIL) / (TP_MAX - PARSE_FAIL))
     return scores
 
 

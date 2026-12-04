@@ -22,7 +22,7 @@ from types import SimpleNamespace
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from build_dataset import KS, build_eval  # noqa: E402
-from reward import ACTIONS, parse, points  # noqa: E402
+from reward import ACTIONS, PARSE_FAIL, parse, points  # noqa: E402
 
 
 def auc(pos, neg):
@@ -146,7 +146,7 @@ def main():
                 "alarm": alarm,
                 "p_inf": p_inf,
                 "action": action,
-                "points": points(truth["label"], truth["hbo"], alarm, action) if ok else -20,
+                "points": points(truth["label"], truth["hbo"], alarm, action) if ok else PARSE_FAIL,
                 "text": text,
             }
             results.append(result)
@@ -162,8 +162,8 @@ def main():
         }
     scored = [r for r in results if r["k"] == args.ks[0]]
     scores["trivial_points"] = {
-        "always_recheck": sum(points(r["label"], r["hbo"], False, "recheck") for r in scored),
-        "always_alarm_workup": sum(points(r["label"], r["hbo"], True, "workup") for r in scored),
+        "never_alarm": sum(points(r["label"], r["hbo"], False) for r in scored),
+        "always_alarm": sum(points(r["label"], r["hbo"], True) for r in scored),
     }
     scores["headline"] = {
         "metric": f"AUC(P_inf), all charts, k={max(args.ks)}",
@@ -186,14 +186,14 @@ def main():
         )
         lines.append(
             f"| {k} | {a['n']} | {a['auc']:.3f} | {s['onset_m00']['auc']:.3f} | {s['6h_before_m06']['auc']:.3f} | "
-            f"{a['points']:+d} | {a['parse_rate']:.0%} | {a['alarm_cases']} | {a['alarm_controls']} | {acts} |"
+            f"{a['points']:+.1f} | {a['parse_rate']:.0%} | {a['alarm_cases']} | {a['alarm_controls']} | {acts} |"
         )
     t = scores["trivial_points"]
     lines += [
         "",
-        f"Trivial policies (AUC 0.5): always recheck {t['always_recheck']:+d} pts, "
-        f"always infection + workup {t['always_alarm_workup']:+d} pts.",
-        "Unparsable answers score -20 points (the reward's -2.0 after /10).",
+        f"Trivial policies (AUC 0.5): never alarm {t['never_alarm']:+.1f} pts, "
+        f"always alarm {t['always_alarm']:+.1f} pts (reward v5 utility).",
+        f"Unparsable answers score {PARSE_FAIL:+.1f}.",
         f"Headline: {scores['headline']['metric']} = {scores['headline']['value']:.3f}",
     ]
     with open(os.path.join(args.out, "score.md"), "w", encoding="utf-8") as f:

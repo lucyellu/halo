@@ -1,7 +1,7 @@
 # Online GRPO (LoRA) for earlier, more specific sepsis alerts on staged ICU charts (PhysioNet/CinC Challenge 2019),
 # shown as case streams: 0, 2, 4, 6 or 8 earlier patients with known outcomes, then the patient to call now.
-# Rewards: points table v3 and a Brier score on P(infection), both from competition/sepsis/reward.py (the qualia v4
-# reward). Qwen3-4B is the cheap debugging model; the main run uses the same data and rewards on a larger model.
+# Rewards: reward v5 (the 2019 challenge utility adapted to one snapshot per case) and a Brier score on P(infection),
+# both from competition/sepsis/reward.py. Qwen3-4B is the cheap debugging model; the main run uses the same data and rewards on a larger model.
 # Build the data first (from the repository root; balances the queries to 50% septic):
 #   python competition/sepsis/build_dataset.py train <train.jsonl> data/sepsis/streams-train.jsonl
 # Launch: a vLLM server on GPU 0 (docker-compose.vllm.yml, VLLM_MODEL=Qwen/Qwen3-4B-Instruct-2507, max model length
@@ -18,7 +18,7 @@ test_size: 0.01
 prompt_field: prompt
 answer_field: answer
 
-# --- Rewards (weights reproduce the qualia v4 reward 1.0 * points/10 + 0.5 * brier) ---
+# --- Rewards (both terms in [0, 1]; utility 3.0, Brier 2.0, as in the qualia v4 run) ---
 rewards:
   - source: python
     name: points
