@@ -528,6 +528,9 @@ M_RUNS = {  # tag: (model, prompt set, hard stop in s)
     "d": ("/mnt/halo/d/gpt-oss-20b/merged", "llm", 45 * 60),
     "sft": (REPLAY_MODELS["sft"], "veto", 20 * 60),
     "grpo": (REPLAY_MODELS["grpo"], "veto", 20 * 60),
+    # units: LLM alone with "this unit's usual sepsis rate is about X%" (X = 3, 6, 12) on a 600-patient subset
+    "base-rate": (MODELS["gpt-oss-20b"]["hf"], "rate", 30 * 60),
+    "d-rate": ("/mnt/halo/d/gpt-oss-20b/merged", "rate", 30 * 60),
 }
 
 
@@ -553,23 +556,23 @@ def m_scores(tag: str) -> dict:
 
 
 @app.function(image=train_image, cpu=1, memory=2048, volumes=VOL, timeout=2 * 60 * 60)
-def m_all() -> list:
-    calls = [m_scores.spawn(tag) for tag in M_RUNS]
+def m_all(tags: list) -> list:
+    calls = [m_scores.spawn(tag) for tag in tags]
     results = []
     for c in calls:
         try:
             results.append(c.get())
         except Exception as e:  # noqa: BLE001 (chunks written before a stop stay on the volume)
             results.append({"error": f"{type(e).__name__}: {e}"})
-    (ROOT / "m" / "results.json").write_text(json.dumps(results, indent=1))
+    (ROOT / "m" / f"results-{'+'.join(tags)}.json").write_text(json.dumps(results, indent=1))
     volume.commit()
     return results
 
 
 @app.local_entrypoint()
-def official() -> None:
-    """Task M: modal run --detach competition/modal_trainability.py::official"""
-    print(json.dumps(m_all.remote(), indent=1))
+def official(tags: str = "base,d,sft,grpo") -> None:
+    """Task M: modal run --detach competition/modal_trainability.py::official [--tags base-rate,d-rate]"""
+    print(json.dumps(m_all.remote(tags.split(",")), indent=1))
 
 
 @app.local_entrypoint()

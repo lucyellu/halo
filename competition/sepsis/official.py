@@ -197,13 +197,13 @@ def report_row(hours, prob, pred):
     return official(hours, prob, pred) | {"utility_B_mix": round(float(b_mix), 4)} | replay_metrics(hours, pred)
 
 
-def score(args):
-    out = Path(args.out)
-    hours = pd.read_csv(out / "hours.csv")
+def predictions(hours, runs):
+    """{system: (probability, decision)} per hour for XGBoost alone and each "llm:<name>=<replies>" or
+    "veto:<name>=<replies>" run; the veto rows also carry their veto count."""
     keys = (hours.pid + "@h" + hours.cut.astype(str)).to_numpy()
     alarm = hours.alarm.to_numpy()
-    report = {"xgb_alone": report_row(hours, hours.score.to_numpy(), alarm)}
-    for spec in args.runs:
+    systems = {"xgb_alone": (hours.score.to_numpy(), alarm, {})}
+    for spec in runs:
         kind, rest = spec.split(":", 1)
         name, path = rest.split("=", 1)
         replies = read_replies(path)
@@ -214,7 +214,7 @@ def score(args):
             if missing:
                 raise ValueError(f"{name}: {missing} asked hours have no reply or no P(veto)")
             p = p.groupby(hours.pid).ffill().to_numpy()
-            report[f"{name}_alone"] = report_row(hours, p, p >= 0.5)
+            systems[f"{name}_alone"] = (p, p >= 0.5, {})
         else:
             missing = [k for k, a in zip(keys, alarm, strict=True) if a and k not in replies]
             if missing:
@@ -224,7 +224,16 @@ def score(args):
             kept = alarm & ~veto
             # ranked by (kept, XGBoost score): consistent with the binary decision, as the scorer expects
             prob = np.where(kept, 0.5 + hours.score / 2, hours.score / 2)
-            report[f"{name}_veto"] = report_row(hours, prob, kept) | {"vetoes": int(veto.sum())}
+            systems[f"{name}_veto"] = (prob, kept, {"vetoes": int(veto.sum())})
+    return systems
+
+
+def score(args):
+    hours = pd.read_csv(Path(args.out) / "hours.csv")
+    report = {
+        name: report_row(hours, prob, pred) | extra
+        for name, (prob, pred, extra) in predictions(hours, args.runs).items()
+    }
     Path(args.results).parent.mkdir(parents=True, exist_ok=True)
     Path(args.results).write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=1))
