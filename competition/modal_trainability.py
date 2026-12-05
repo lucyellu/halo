@@ -82,6 +82,9 @@ RECIPE = {  # identical for both models: LoRA r=32 on the non-expert projections
     "seed": 0,
 }
 
+# task I: the veto SFT, gentler than RECIPE (lower lr, about one epoch at most), stopped on its validation split
+VETO_RECIPE = {"learning_rate": 3.0e-5, "max_steps": 300, "eval_steps": 20, "warmup_steps": 10}
+
 app = modal.App("halo-trainability")
 sepsis = Path(__file__).resolve().parent / "sepsis"
 train_image = (
@@ -172,33 +175,88 @@ def evaluate(exp: str, name: str, model_path: str, tag: str, deadline_s: float) 
     return {"rc": rc, "seconds": secs, "metrics": metrics, "log_tail": [] if metrics else tail(log)}
 
 
+def eval_losses(text, eval_steps):
+    """[(step, eval_loss)] from a training log; the i-th eval ran at step eval_steps * (i + 1)."""
+    return [(eval_steps * (i + 1), float(x)) for i, x in enumerate(re.findall(r"'eval_loss': '?([\d.]+)", text))]
+
+
+def run_until_plateau(cmd, log, deadline_s, patience, eval_steps, cwd="/workspace"):
+    """run() that also stops the job once eval_loss has not improved for `patience` evals in a row."""
+    log.parent.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    with open(log, "a", encoding="utf-8") as f:
+        f.write(f"$ {' '.join(map(str, cmd))}\n")
+        f.flush()
+        proc = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT, cwd=cwd)
+        rc = None
+        while rc is None:
+            try:
+                rc = proc.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                if time.time() - t0 > deadline_s:
+                    proc.kill()
+                    proc.wait()
+                    rc = "timeout"
+                    break
+                text = log.read_text(encoding="utf-8", errors="replace")
+                losses = [x for _, x in eval_losses(text, eval_steps)]
+                if len(losses) > patience and min(losses[-patience:]) >= min(losses[:-patience]):
+                    time.sleep(20)  # let the checkpoint of the last eval step finish writing
+                    proc.kill()
+                    proc.wait()
+                    rc = "early_stop"
+    return rc, round(time.time() - t0, 1)
+
+
 @app.function(image=train_image, gpu="H100", cpu=4, memory=65536, volumes=VOL, timeout=TRAIN_MAX_S)
-def train(exp: str, name: str, deadline_s: float) -> dict:
+def train(exp: str, name: str, deadline_s: float, recipe: dict | None = None, patience: int = 3) -> dict:
+    """LoRA SFT on /<exp>/data/sft-train.jsonl. With an sft-val.jsonl beside it, that is the eval split, training stops
+    once eval_loss plateaus for `patience` evals and the adapter returned is the checkpoint with the lowest eval_loss."""
     import yaml  # noqa: PLC0415 (installed in the Halo image only)
+    from datasets import DatasetDict, load_dataset  # noqa: PLC0415 (installed in the Halo image only)
 
     spec = MODELS[name]
     work = ROOT / exp / name
     out_dir = work / "ckpt"
-    config = {"model_name_or_path": spec["hf"], "dataset": [str(ROOT / exp / "data" / "sft-train.jsonl")], **RECIPE,
+    data = ROOT / exp / "data"
+    recipe = RECIPE | (recipe or {})
+    dataset = str(data / "sft-train.jsonl")
+    validated = (data / "sft-val.jsonl").exists()
+    if validated:
+        files = {"train": str(data / "sft-train.jsonl"), "test": str(data / "sft-val.jsonl")}
+        DatasetDict(load_dataset("json", data_files=files)).save_to_disk(str(data / "sft-dd"))
+        dataset = str(data / "sft-dd")
+        recipe |= {"test_size": None, "save_steps": recipe["eval_steps"], "save_total_limit": None}
+    config = {"model_name_or_path": spec["hf"], "dataset": [dataset], **recipe,
               **spec["yaml"], "lora_target_modules": spec["targets"], "output_dir": str(out_dir)}  # fmt: skip
     work.mkdir(parents=True, exist_ok=True)
     (work / "sft.yaml").write_text(yaml.safe_dump(config, sort_keys=False))
     log = work / "train.log"
-    rc, secs = run(["python", "scripts/training/sft.py", str(work / "sft.yaml")], log, deadline_s)
+    cmd = ["python", "scripts/training/sft.py", str(work / "sft.yaml")]
+    if validated:
+        rc, secs = run_until_plateau(cmd, log, deadline_s, patience, recipe["eval_steps"])
+    else:
+        rc, secs = run(cmd, log, deadline_s)
     text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
     losses = [float(x) for x in re.findall(r"'loss': '?([\d.]+)", text)]
-    steps = [int(x) for x in re.findall(r"\b(\d+)/200 \[", text)]
+    steps = [int(x) for x in re.findall(rf"\b(\d+)/{recipe['max_steps']} \[", text)]
     runtime = re.findall(r"'train_runtime': '?([\d.]+)", text)
     adapters = sorted(out_dir.glob("checkpoint-*/adapter_model.safetensors"), key=lambda p: int(p.parent.name[11:]))
     adapter = str(out_dir) if (out_dir / "adapter_model.safetensors").exists() else (
         str(adapters[-1].parent) if adapters else None)  # fmt: skip
+    evals = eval_losses(text, recipe["eval_steps"])
+    if validated and evals:
+        saved = {int(p.parent.name[11:]): str(p.parent) for p in adapters}
+        scored = [(loss, step) for step, loss in evals if step in saved]
+        adapter = saved[min(scored)[1]] if scored else adapter
     gpu = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"],
                          capture_output=True, text=True, check=False).stdout.strip()  # fmt: skip
     volume.commit()
+    ok = rc in (0, "early_stop")
     return {"rc": rc, "seconds": secs, "gpu": gpu, "adapter": adapter, "steps_done": max(steps, default=0),
             "loss_first": losses[0] if losses else None, "loss_last": losses[-1] if losses else None,
-            "train_runtime_s": float(runtime[-1]) if runtime else None,
-            "log_tail": [] if rc == 0 else tail(log)}  # fmt: skip
+            "eval_losses": evals, "train_runtime_s": float(runtime[-1]) if runtime else None,
+            "log_tail": [] if ok else tail(log)}  # fmt: skip
 
 
 @app.function(image=train_image, cpu=4, memory=32768, volumes=VOL, timeout=MERGE_MAX_S)
@@ -218,11 +276,11 @@ def merge(exp: str, name: str, adapter: str, deadline_s: float) -> dict:
 
 
 @app.function(image=train_image, cpu=1, memory=2048, volumes=VOL, timeout=6 * 60 * 60)
-def pipeline(exp: str, name: str, budget: float) -> dict:
+def pipeline(exp: str, name: str, budget: float, eval_base: bool = True, recipe: dict | None = None) -> dict:
     """eval base -> train -> merge -> eval trained, each stage's timeout cut to what the budget has left."""
     spent, report = 0.0, {"model": name, "hf": MODELS[name]["hf"], "budget_usd": budget, "stages": {}}
 
-    def stage(key, fn, rate, max_s, reserve, *args):
+    def stage(key, fn, rate, max_s, reserve, *args, **kwargs):
         nonlocal spent
         allowed = min(max_s, (budget - spent - reserve) / rate * 3600)
         if allowed < 5 * 60:
@@ -230,7 +288,7 @@ def pipeline(exp: str, name: str, budget: float) -> dict:
             return None
         t0 = time.time()
         try:
-            result = fn.with_options(timeout=int(allowed)).remote(exp, name, *args, allowed - 240)
+            result = fn.with_options(timeout=int(allowed)).remote(exp, name, *args, allowed - 240, **kwargs)
         except Exception as e:  # noqa: BLE001 (a timeout or crash is recorded, the pipeline goes on)
             result = {"error": f"{type(e).__name__}: {e}"}
         secs = time.time() - t0
@@ -244,8 +302,10 @@ def pipeline(exp: str, name: str, budget: float) -> dict:
         return result
 
     eval_reserve = EVAL_MAX_S / 3600 * GPU_USD_H
-    stage("eval_base", evaluate, GPU_USD_H, EVAL_MAX_S, 0.0, MODELS[name]["hf"], "base")
-    trained = stage("train", train, GPU_USD_H, TRAIN_MAX_S, MERGE_MAX_S / 3600 * CPU_USD_H + eval_reserve)
+    if eval_base:
+        stage("eval_base", evaluate, GPU_USD_H, EVAL_MAX_S, 0.0, MODELS[name]["hf"], "base")
+    reserve = MERGE_MAX_S / 3600 * CPU_USD_H + eval_reserve
+    trained = stage("train", train, GPU_USD_H, TRAIN_MAX_S, reserve, recipe=recipe)
     if trained and trained.get("adapter"):
         merged = stage("merge", merge, CPU_USD_H, MERGE_MAX_S, eval_reserve, trained["adapter"])
         if merged and merged.get("merged"):
@@ -263,6 +323,35 @@ def run_all(exp: str, models: list[str], budget: float) -> dict:
     (ROOT / exp / "results.json").write_text(json.dumps(results, indent=1))
     volume.commit()
     return results
+
+
+@app.function(image=train_image, cpu=1, memory=2048, volumes=VOL, timeout=7 * 60 * 60)
+def veto_all(budget: float) -> dict:
+    """Tasks H and I. H: the veto prompt (/h/data/eval-veto-B.jsonl) on gpt-oss base and the task-F SFT model.
+    I: SFT for the veto task (/i/data, validation split, early stop), merged, scored on the same prompts."""
+    name = "gpt-oss-20b"
+    deadline = EVAL_MAX_S - 240
+    h_calls = {tag: evaluate.spawn("h", name, path, tag, deadline)
+               for tag, path in (("base", MODELS[name]["hf"]), ("f-trained", str(ROOT / "f" / name / "merged")))}
+    i_report = pipeline.remote("i", name, budget - 2 * EVAL_MAX_S / 3600 * GPU_USD_H, eval_base=False, recipe=VETO_RECIPE)
+    h = {}
+    for tag, call in h_calls.items():
+        try:
+            h[tag] = call.get()
+        except Exception as e:  # noqa: BLE001 (a failed eval is recorded)
+            h[tag] = {"error": f"{type(e).__name__}: {e}"}
+    finished = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
+    results = {"h": h, "i": i_report, "finished": finished}
+    for exp, part in (("h", {"evals": h}), ("i", i_report)):
+        (ROOT / exp / "results.json").write_text(json.dumps(part | {"finished": finished}, indent=1))
+    volume.commit()
+    return results
+
+
+@app.local_entrypoint()
+def veto(budget: float = 6.0) -> None:
+    """Tasks H + I (SFT): modal run --detach competition/modal_trainability.py::veto --budget 6"""
+    print(json.dumps(veto_all.remote(budget), indent=1))
 
 
 @app.local_entrypoint()
