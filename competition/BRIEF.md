@@ -75,7 +75,17 @@ Secondary coverage (Luma, AGI Hunt, Kongchang) is outdated — ignore its number
 - Not documented: whether `eval_command` can use vLLM. Assume HF generate, and ask in Discord.
 - Don't publish `hindsight/.env` (it contains an API key); revoke that key. Don't publish any MIMIC data.
 
-## Where we are (Dec 5, 05:00 UTC): pick up here
+## Where we are (Dec 5, 09:00 UTC): pick up here
+Everything is now scored with the **official 2019 utility** (`sepsis/official.py`, Challenge scorer vendored unchanged). Full tables: [results/SUMMARY.md](results/SUMMARY.md), sections L, M and "Simulated units".
+- **L:** hourly XGBoost on A-train, values only, no ICULOS/HospAdmTime (`sepsis/models/xgb-hourly`): OOF utility 0.258, AUROC 0.726, threshold 0.44.
+- **M, one B sample (1,142 septic + 2,000 controls), utility at B's real mix:** XGBoost **0.075**, base gpt-oss alone 0.038, D-trained alone −0.040, veto GRPO 0.071 (−27% false alarms), veto SFT 0.001 (vetoes everything: trained behind the old XGBoost). The sample's own official utility (36% septic) ranks by alarm rate and is misleading. Reference: 2019 winner 0.43 on seen hospitals, −0.12 on unseen C.
+- **Simulated units** (`sepsis/units.py`; plan "Evaluation design"): typical B, older, younger, surgical-/medical-heavy, flu season; 200 paired draws of 500 patients. Age and unit type do not change B's septic rate (5.6–6.1%); only flu season does (10.8%). No system beats XGBoost in a typical unit. Base wins on medical-heavy units (67% of draws), D only in flu season. Veto GRPO ties XGBoost everywhere but flu season with 25% fewer alerts per nurse per shift (2.4 vs 3.2 at 1:2 nursing).
+- **Rate line in the prompt** ("this unit's usual sepsis rate is about X%"): makes both models alarm less (helps utility), but base adjusts only 2.3 points of alarm share from 3% to 12%, and D not at all. Not a usable threshold knob.
+- **Spend:** Modal about $22.7 total (M $4.9, rate test $2.0), of the $25.8 allowed.
+- **Not done:** N (port of Morrill et al., the 2019 winner) — plan in the repo root `state.md`; local, $0.
+- **Next options:** veto GRPO is the only LLM setup that holds up across units; retrain it behind the new hourly XGBoost, or make the sampler the judges' fresh-item generator (`units.sample_unit` on all of B draws distinct patients).
+
+## Earlier handoff (Dec 5, 05:00 UTC)
 Main model gpt-oss-20b. All F/H/I/J/K numbers are on hospital B with vLLM greedy; full tables in [results/SUMMARY.md](results/SUMMARY.md) (sections F, H, I, J, K).
 - **Headline: no LLM setup beats XGBoost alone on B yet.** XGBoost (values only) scores v6 0.295 on B natural-large (2,000 charts, 114 septic).
 - **F, XGBoost score in the prompt:** base 0.287, SFT 0.311 (not significant). The trained model's holds against XGBoost are mostly right; its extra alarms are mostly wrong.
