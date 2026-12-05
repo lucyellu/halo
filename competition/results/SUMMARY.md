@@ -367,3 +367,78 @@ Simulated units (same 200 paired draws, mean utility and share beating XGBoost):
 
 - Dropping the 8 h measurement counts actually *improves* hospital B transfer (0.117 → 0.130) while lowering A-train OOF (0.313 → 0.296): those counts overfit hospital A's ordering cadence.
 - Removing all missingness splitting too (`port_clean`) still scores **0.105** at B's mix (+0.030 over XGBoost's 0.075), with 4.84 false alarms/pt-day (5.43 alerts/nurse/shift) — clean of time, count and missingness shortcuts, and adopted as the pinned screener (`models/signature-clean`, 1.46 MB). Cost: $0 (local CPU).
+
+# Dec 5: Veto behind the clean signature screener (O), calibrated D alone (P), judges' eval (Q), and general skills (R)
+
+## O. Hourly veto SFT + GRPO behind `signature-clean` (`port-veto/`, `score-live-v6-r1b.json`)
+
+Training data (`sepsis/veto_port_data.py`, `port-veto/data-stats.json`): 5-fold GroupKFold OOF alarms of `signature-clean` on A-train (167,193 alarm rows across 9,410 patients; 7.29% true alarms inside `t_sepsis - 12 .. t_sepsis + 3`). Taking every 3rd alarm hour per patient gives 53,091 train rows (8,469 patients; 3,735 true / 49,356 false, 7.04%) and 6,036 held-out validation rows (941 patients); zero overlap with hospital B (47,979 alarm hours across 1,950 M-sample patients). Balanced warm-start `sft-train-bal.jsonl` uses all 3,735 true + 3,735 random false train alarms.
+
+Two load-bearing findings:
+1. **Attention sinks (critical):** Halo 1.3.0's `sft.py` defaults to `reset_sinks: true` on `gpt-oss-20b`, writing `dtype.min` into all 24 layers' attention sinks during training and merge (`"gpt_oss_attention_sinks": "neutralized"`). Served in vLLM, those checkpoints collapse on `eval/general_check.py` (0.895 → 0.065–0.100, 0% math/tools) and lose clinical discrimination (A-val AUROC 0.48–0.51). Switching to `halo:blackwell-1.3.0` (1× B200) with **`reset_sinks: false` + `attn_implementation: flash_attention_4`** keeps pretrained sinks live and frozen: `general_check` recovers to **0.815–0.840** (tools 1.00, IFEval 0.94–0.98, MMLU 0.68–0.70) and veto utility jumps sharply.
+2. **Operating point via GRPO class balance:** Real-mix SFT (7% true) learns the base rate and vetoes 100% of alarms. Starting from live-sinks balanced SFT (`sft-live`, 300 steps, lr 3e-5) and running 1 round of Halo 1.3.0 offline GRPO with reward v6 (DAPO, `kl_beta=0.08`, `min_log_prob=-1.0`, `reset_sinks=false`, FA4):
+   - `grpo-live-v6-r1` (60/40 true/false, 300 groups, lr 3e-6): beats `signature-clean` in **all 6 simulated units** (including flu season), raising sensitivity (0.3161 vs 0.3152) with 6% fewer alerts.
+   - `grpo-live-v6-r1b` (50/50 true/false, 240 groups, lr 2e-6): reaches **`+0.1275` utility at B's mix** (+0.0222 over `signature-clean`) while cutting false alarms by **60.3%** and alerts per nurse per shift by **58.2%** (2.27 vs 5.43), beating `signature-clean` across all 5 normal hospital B units.
+
+| System (behind `signature-clean`, M sample 3,142 B pts) | Utility at B's mix | Sensitivity | FA / pt-day | Alerts / nurse / shift (typical B) | Paired wins vs screener | SIRS look-alike FA red. | Parse / cites # | General check |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Screener alone (`signature-clean`) | +0.1053 | 0.3152 | 4.84 | 5.43 | – | 0.0% | – | – |
+| Base `gpt-oss-20b` veto (49 vetoes) | +0.1052 | 0.3144 | 4.83 | 5.42 | 83.5%* | −0.1% | 85.7% / 96.2% | **0.895** |
+| Real-mix SFT (Hopper, sinks off) | +0.0000 | 0.0000 | 0.00 | 0.00 | 17.5% | −100% | 100% / 100% | 0.065 |
+| `grpo-v6-r1` (Hopper, sinks off) | +0.1092 | 0.3109 | 4.30 | 4.86 | 59.5% | −10.9% | 98.7% / 100% | 0.085 |
+| `sft-live` (Blackwell FA4, sinks live) | +0.1158 | 0.2513 | 1.40 | 1.68 | 61.0% | −68.7% | 100% / 100% | 0.840 |
+| `grpo-live-v6-r1` (Blackwell, 60/40) | +0.1163 | **0.3161** | 4.54 | 5.11 | **83.5%** | −5.1% | 100% / 100% | 0.815 |
+| **`grpo-live-v6-r1b` (Blackwell, 50/50)** | **+0.1275** | 0.2750 | **1.92** | **2.27** | **67.0%** | **−57.5%** | **100% / 100%** | **0.830** |
+
+*\*Base vetoes 0.1% of alarms, so draws differ by ~0.0001.*
+
+Simulated units (200 paired draws of 500 patients, mean utility and share beating `signature-clean`, alerts/nurse/shift):
+
+| Unit | `signature-clean` | `grpo-live-v6-r1` (wins) | `grpo-live-v6-r1b` (wins) | Alerts / nurse / shift: scr, r1, r1b |
+|---|---|---|---|---|
+| Typical B (5.7%) | +0.0900 | +0.1017 (83.5%) | **+0.1227 (67.0%)** | 5.43, 5.11, **2.27** |
+| Older, >75 (5.7%) | +0.1057 | +0.1173 (84.0%) | **+0.1325 (65.5%)** | 5.21, 4.91, **2.12** |
+| Younger, <50 (5.8%) | +0.0813 | +0.0918 (83.0%) | **+0.1000 (59.0%)** | 5.82, 5.49, **2.52** |
+| Surgical-heavy (5.9%) | +0.0353 | +0.0543 (95.0%) | **+0.1183 (88.5%)** | 6.52, 6.17, **2.87** |
+| Medical-heavy (5.7%) | +0.1135 | **+0.1220 (77.0%)** | +0.1216 (50.0%) | 5.19, 4.90, **2.19** |
+| Flu season (10.8%) | +0.2932 | **+0.2933 (54.5%)** | +0.2067 (2.0%) | 5.88, 5.56, **2.56** |
+
+- SIRS look-alike slice (non-septic B patients meeting SIRS ≥ 2): `signature-clean` 5.82 FA/pt-day (60.6% ever alarmed); `grpo-live-v6-r1b` **2.47 FA/pt-day (−57.5%)**, 48.3% ever alarmed, SIRS-hour false alarms −45.3%.
+- White Circle policy term GRPO rounds (`grpo-live-wc-r1/r2`) are wired (`whitecircle_policies.json`, `score_wc_groups.py` at ≤4.5 checks/s, rollout candidates staged on `halo-runs`) and pending a valid `WHITECIRCLE_API_KEY` + `environment_id`.
+
+## P. Calibrated D-trained gpt-oss alone (`cal-d/cal-d.json`, `sepsis/calibrate_d.py`)
+
+`d/gpt-oss-20b/merged` (from Task D, trained 50/50 on A-train) scored every 2nd hour on 968 held-out A-test stays (368 septic + 600 controls, 22,319 prompts, $0.71 Modal). Tuning `P(alarm)` threshold on A-test utility at A's real 9.05% mix gives **`tau = 0.66`** (A-test utility 0.136 → 0.265). Applied unchanged to hospital B:
+
+| System (B sample, 3,142 pts) | Utility at B's mix | Typical B utility (beats XGB) | Sensitivity | FA / pt-day | Alerts / nurse / shift | Cost |
+|---|---:|---:|---:|---:|---:|---:|
+| D-trained alone, uncalibrated (0.50) | −0.0401 | −0.0678 (13.5%) | 0.2671 | 7.43 | 8.17 | – |
+| **D-trained alone, A-test calibrated (0.66)** | **+0.1898** | **+0.1914 (92.0%)** | 0.1576 | **2.11** | **2.86** | **$0.71** |
+
+- Confirmed on exact `evaluate_sepsis_score()` (typical B seed 0: utility 0.1951, AUROC 0.717).
+- **Caveats:** (1) `d` was trained with neutralized sinks (`reset_sinks: true`, not suitable for general-skills scoring) and sees `up to hour {cut}` in the chart header, alarming on 78% of non-septic hours past hour 100 — though it still leads every tabular baseline on `cut <= 48h` (−0.047 vs −0.115 XGB / −0.162 `signature-clean`) and `cut <= 72h` (+0.016 vs −0.057 / −0.073); (2) strict first-alarm sensitivity is lower (0.158) due to 42.3% early alarms (>12 h).
+
+## Q. Judges' eval command verification (`sepsis/judge_eval.py`, `judge-eval/`)
+
+Single command (`python competition/sepsis/judge_eval.py --model <MODEL> --seed <S> --out /tmp/sepsis-eval`): draws 3,000 fresh distinct hospital B patients via `sample_unit`, runs pinned `models/signature-clean` (pure-NumPy LightGBM evaluator `lgbm_numpy.py`, bit-identical `max_abs_diff = 0.0`, zero extra installs), consults `--model` via vLLM (or `--base-url`), and runs vendored `evaluate_sepsis_score()`. Verified on 1× H100 (seed 0, 24,361 alarms, $2.19 Modal for both):
+
+| Model (seed 0, 3,000 fresh B pts) | Official utility | Δ vs screener | Sensitivity | FA / pt-day | Alerts / nurse / shift | Vetoes (prec) | Parse | Runtime (1× H100) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Screener alone (`signature-clean`) | +0.1033 | – | 0.3353 | 4.68 | 5.23 | 0 | – | 7.8 s |
+| Base `gpt-oss-20b` veto | +0.1028 | −0.0005 | 0.3294 | 4.68 | 5.22 | 33 (93.9%) | 85.3% | 13.1 min |
+| **`grpo-live-v6-r1` veto** | **+0.1138** | **+0.0105** | **0.3353** | **4.41 (−5.8%)** | **4.95 (−5.4%)** | **1,307 (97.6%)** | **100%** | **12.2 min** |
+
+## R. General-skills regression check (`eval/general_check.py`, `general/`)
+
+200 seeded items (seed 0: 50 arithmetic, 50 IFEval, 50 MMLU, 50 tool calls) served via `vllm serve` on 1× H100 (~3 min, ~$0.22/model):
+
+| Model | Sinks policy | Arithmetic | IFEval | Knowledge (MMLU) | Tools (valid JSON) | **Overall** |
+|---|---|---:|---:|---:|---:|---:|
+| Base `gpt-oss-20b` | live | 1.00 | 0.96 | 0.62 | 1.00 (1.00) | **0.895** |
+| Real-mix SFT (Hopper) | neutralized | 0.00 | 0.24* | 0.10* | 0.00 (0.00) | 0.065 |
+| `grpo-v6-r1` (Hopper) | neutralized | 0.00 | 0.24 | 0.10 | 0.00 (0.00) | 0.085 |
+| `sft-live` (Blackwell FA4) | **live** | 0.68 | **0.98** | **0.70** | **1.00 (1.00)** | **0.840** |
+| `grpo-live-v6-r1` (Blackwell FA4) | **live** | 0.64 | 0.94 | 0.68 | **1.00 (1.00)** | **0.815** |
+| **`grpo-live-v6-r1b` (Blackwell FA4)** | **live** | **0.66** | **0.96** | **0.70** | **1.00 (1.00)** | **0.830** |
+
+Total Modal spend for all Dec 5 port-veto runs (Tasks 2, 4, 5, 6): **$32.23** ($28.75 Task 2, $0.89 Task 4, $2.19 Task 5, $0.58 Task 6).
