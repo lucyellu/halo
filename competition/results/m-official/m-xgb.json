@@ -1,0 +1,21 @@
+{
+ "xgb_alone": {
+  "utility": 0.2791,
+  "auroc": 0.6069,
+  "auprc": 0.1201,
+  "accuracy": 0.771,
+  "f_measure": 0.1842,
+  "utility_B_mix": 0.0753,
+  "septic": 1142,
+  "non_septic": 2000,
+  "sensitivity": 0.2285,
+  "early_alarm_share": 0.4335,
+  "any_alarm_by_onset+3": 0.662,
+  "median_lead_h": 5.0,
+  "false_alarm_hours_per_non_septic_patient": 4.38,
+  "false_alarms_per_patient_day": 2.812,
+  "non_septic_ever_alarmed": 0.361,
+  "alerts_per_true_case_B_mix": 375.19,
+  "kept_alarm_hours": 29147
+ }
+}
