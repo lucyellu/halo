@@ -75,7 +75,22 @@ Secondary coverage (Luma, AGI Hunt, Kongchang) is outdated — ignore its number
 - Not documented: whether `eval_command` can use vLLM. Assume HF generate, and ask in Discord.
 - Don't publish `hindsight/.env` (it contains an API key); revoke that key. Don't publish any MIMIC data.
 
-## Where we are (morning of Dec 5): pick up here
+## Where we are (Dec 5, 05:00 UTC): pick up here
+Main model gpt-oss-20b. All F/H/I numbers are on hospital B with vLLM greedy; full tables in [results/SUMMARY.md](results/SUMMARY.md) (sections F, H, I).
+- **Headline: no LLM setup beats XGBoost alone on B yet.** XGBoost (values only) scores v6 0.295 on B natural-large (2,000 charts, 114 septic).
+- **F, XGBoost score in the prompt:** base 0.287, SFT 0.311 (not significant). The trained model's holds against XGBoost are mostly right; its extra alarms are mostly wrong.
+- **H, veto design** (XGBoost decides, the LLM may only veto its alarms; `sepsis/veto.py`). At B's mix a veto pays only above about 95% precision, because v6 weighs one septic chart 16.5× a non-septic one. Every model so far vetoes at 79–92% precision, so every one loses v6. The base model under the veto prompt never vetoes.
+- **I, veto training:**
+  - SFT at the real mix (28% true alarms, lr 3e-5, 300 steps, validation loss still falling) learned the base rate. It vetoes 75% of B's alarms: v6 0.195.
+  - GRPO with v6 on the veto task. Run 1 collapsed (unparseable output). With KL 0.05, floor −1 and lr 5e-6 it is stable, 237 steps. It recovers to **0.268 on B natural-large** (62 vetoes, 90% right) and **0.377 vs XGBoost's 0.363 on the SIRS mimic slice** (within noise).
+- **Spend:** Modal $13.09 total since Dec 1 (credits), of the $25 cap. A GRPO run with eval costs about $2.2.
+- **Lessons:** never wrap `modal run --detach` in `timeout`, because killing the client cancelled the app. Halo refuses a non-empty `output_dir`, so use a fresh `variant` name per GRPO run (`veto_grpo --variant ...`).
+- **Next options:**
+  1. A second GRPO epoch, or a higher-veto-cost reward that pushes precision past 95%.
+  2. Let the LLM veto only above a confidence, or restrict vetoes to the SIRS slice, where it already ties or wins.
+  3. Accept XGBoost + LLM reason (no veto) as the entry and spend the rest on the writeup.
+
+### Morning of Dec 5
 The repo is `halo-private`, branch `work`, pushed to the private `origin`. The overnight results come first (full tables in [results/SUMMARY.md](results/SUMMARY.md)); the Dec 4 and Dec 2 notes below still hold except where this says otherwise.
 - **Track decision (your call, Dec 4):** Qwen3.6 is reference only (ft-hf). The main model is Nemotron 3.5 Lightning or gpt-oss-20b, decided by test D. Decisions use 300+ charts; the final eval 500+.
 - **D, trainability test: both models train, gpt-oss-20b comes out slightly ahead.** The same LoRA SFT recipe ran on one Modal H100 each (Halo 1.3.0 loaded both at ep1): 200 steps on 2,844 A-train charts (50% septic), target `{"decision": "alarm"|"hold", "reason"}`. Scored with vLLM on 300 A-test and 300 B charts, balanced 150/150 (natural-mix rows are in SUMMARY; with 17–27 septic charts they are too noisy to decide on).

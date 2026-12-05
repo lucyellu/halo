@@ -407,7 +407,8 @@ def grpo_train(exp: str, name: str, base: str, groups: str, deadline_s: float, v
     text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
     losses = [float(x) for x in re.findall(r"'loss': '?(-?[\d.e-]+)", text)]
     runtime = re.findall(r"'train_runtime': '?([\d.]+)", text)
-    adapter = latest_adapter(find_adapters(out_dir))
+    # a failed run hands nothing on: a checkpoint left in out_dir by an earlier run is not this run's adapter
+    adapter = latest_adapter(find_adapters(out_dir)) if rc == 0 else None
     volume.commit()
     return {"rc": rc, "seconds": secs, "adapter": adapter, "losses": losses,
             "train_runtime_s": float(runtime[-1]) if runtime else None,

@@ -133,3 +133,41 @@ LoRA r32 as in D, lr 3e-5, at most 300 steps, eval every 20 steps, stop after 3 
 - Validation loss kept falling (3.42 at step 20 → 0.083 at 300), so no early stop; the step-300 adapter is the best.
 - On the veto prompt it vetoes 75% of B's alarms, 87% of them right: it learned the 72% base rate of false alarms, not the v6 trade-off. v6
   0.195 vs XGBoost's 0.295 on B natural-large. Training at the real mix pushes toward vetoing, which v6 punishes; GRPO is meant to undo that.
+
+## I. Veto GRPO (`i-veto/gpt-oss-20b/grpo*`, scored in `i-veto/veto-grpo.json`)
+
+Halo offline GRPO from the veto SFT model on the 2,856 veto train prompts (8 sampled replies each, scored with reward v6: keep a true alarm +1,
+veto it −1.5, veto a false alarm +1, keep it −1, unreadable −1.5), DAPO loss, one epoch (237 steps), LoRA r32 on the merged SFT model.
+
+- Run 1 (`grpo/`, lr 2e-5, no KL, negative-token log-prob floor −3) collapsed: parse rate 0.006, so every alarm stood and it scored exactly
+  XGBoost. Fix: KL 0.05 to the SFT model, floor −1, lr 5e-6.
+- `grpo2-step50/` is checkpoint 50 of the fixed recipe (that run was cancelled at step 62 when its launching client was killed); `grpo3/` is the
+  full fixed run (rc 0, 1,258 s, parse rate 1.0, about 50 tokens per answer).
+
+| B natural-large (2,000, 114 septic) | v6 | Sensitivity | FAR | Vetoes | right / wrong |
+|---|---|---|---|---|---|
+| XGBoost alone | **0.295** | 0.41 | 0.068 | – | – |
+| I veto SFT | 0.195 | 0.25 | 0.003 | 142 | 123 / 19 |
+| GRPO run 1 (collapsed) | 0.295 | 0.41 | 0.068 | 0 | – |
+| GRPO + KL, step 50 | 0.236 | 0.32 | 0.034 | 74 | 64 / 10 |
+| GRPO + KL, step 237 | 0.268 | 0.36 | 0.038 | 62 | 56 / 6 |
+
+| SIRS slice (436, 55 septic) | v6 | Sensitivity | FAR | Vetoes | right / wrong |
+|---|---|---|---|---|---|
+| XGBoost alone | 0.363 | 0.62 | 0.205 | – | – |
+| I veto SFT | 0.296 | 0.35 | 0.005 | 91 | 76 / 15 |
+| GRPO + KL, step 50 | 0.312 | 0.47 | 0.095 | 50 | 42 / 8 |
+| GRPO + KL, step 237 | **0.377** | 0.53 | 0.097 | 46 | 41 / 5 |
+
+| B balanced (150/150) | v6 | Sensitivity | FAR | Vetoes | right / wrong |
+|---|---|---|---|---|---|
+| XGBoost alone | **0.298** | 0.41 | 0.060 | – | – |
+| I veto SFT | 0.205 | 0.25 | 0.000 | 34 | 9 / 25 |
+| GRPO + KL, step 237 | 0.273 | 0.37 | 0.033 | 11 | 4 / 7 |
+
+- GRPO moves the right way: from SFT to step 237 the vetoes fall 142 → 62 and their precision rises 87% → 90%, and v6 climbs 0.195 → 0.268.
+  It still sits below the ~95% break-even, so on B as a whole it loses 0.027 to XGBoost alone (about half a standard error at n = 2,000 with
+  114 septic). On the SIRS mimic slice it beats XGBoost by 0.014, on 46 vetoes; that is within noise.
+- On B balanced most of its few vetoes are still wrong (4 / 7): the vetoes that remain lean on non-septic charts' look, which late or early
+  septic charts share.
+- Cost (Modal billing): run 1 about $1.8 (pipeline estimate $1.77), the cancelled run $0.55, the failed relaunch (stale checkpoint, merged and evaluated by mistake) $0.41, run 3 $2.22.
