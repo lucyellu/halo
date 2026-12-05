@@ -10,7 +10,11 @@ and per-chart outputs under /<exp>/<model>/).
     MODAL_IMAGE_BUILDER_VERSION=2025.06 python -m modal run --detach competition/modal_trainability.py
     # task F: gpt-oss only, prompts with the XGBoost score line (competition/sepsis/xgb_values.py)
     modal volume put halo-runs data/f-fold/fold /f/data
-    MODAL_IMAGE_BUILDER_VERSION=2025.06 python -m modal run --detach competition/modal_trainability.py         --exp f --models gpt-oss-20b --budget 6
+    MODAL_IMAGE_BUILDER_VERSION=2025.06 python -m modal run --detach competition/modal_trainability.py \
+        --exp f --models gpt-oss-20b --budget 6
+    # tasks H + I: the veto prompt and the veto SFT (competition/sepsis/veto_data.py), then GRPO on the veto task
+    MODAL_IMAGE_BUILDER_VERSION=2025.06 python -m modal run --detach competition/modal_trainability.py::veto
+    MODAL_IMAGE_BUILDER_VERSION=2025.06 python -m modal run --detach competition/modal_trainability.py::veto_grpo
 """
 
 import json
@@ -84,6 +88,38 @@ RECIPE = {  # identical for both models: LoRA r=32 on the non-expert projections
 
 # task I: the veto SFT, gentler than RECIPE (lower lr, about one epoch at most), stopped on its validation split
 VETO_RECIPE = {"learning_rate": 3.0e-5, "max_steps": 300, "eval_steps": 20, "warmup_steps": 10}
+# task I: offline GRPO (one round: rollouts of the veto SFT model, scored with v6) on the same LoRA layout
+GRPO_RECIPE = {
+    "use_peft": True,
+    "lora_r": 32,
+    "lora_alpha": 64,
+    "moe_balancing": "none",
+    "loss_type": "dapo",
+    "advantage_method": "z_norm",
+    "kl_beta": 0.0,
+    "drop_degenerate_groups": True,
+    "use_chunked_grpo_logprobs": True,
+    "max_prompt_length": 6144,  # the default 512 would left-truncate the chart and its system prompt away
+    "max_completion_length": 256,
+    "per_device_train_batch_size": 1,
+    "gradient_accumulation_steps": 16,
+    "gradient_checkpointing": True,
+    "num_train_epochs": 1.0,
+    "learning_rate": 2.0e-5,
+    "lr_scheduler_type": "cosine",
+    "warmup_steps": 5,
+    "save_strategy": "steps",
+    "save_steps": 25,
+    "save_only_model": True,
+    "logging_steps": 5,
+    "logging_first_step": True,
+    "report_to": "none",
+    "remove_unused_columns": False,
+    "seed": 0,
+}
+# A-train holds 14,847 non-septic and 1,422 septic charts, so v6 weighs a septic chart 10.4x; a wrong veto there also
+# moves utility by 2.5 (alarm 1 vs miss -1.5) against 2 for a right veto (hold 1 vs false alarm -1): 13x per chart.
+KEEP_NON_SEPTIC = 1 / 13
 
 app = modal.App("halo-trainability")
 sepsis = Path(__file__).resolve().parent / "sepsis"
@@ -117,6 +153,7 @@ vllm_image = (
     .add_local_file(sepsis / "reward.py", "/opt/sepsis/reward.py")
     .add_local_file(sepsis / "board.py", "/opt/sepsis/board.py")
     .add_local_file(sepsis / "eval_vllm.py", "/opt/sepsis/eval_vllm.py")
+    .add_local_file(sepsis / "rollout_vllm.py", "/opt/sepsis/rollout_vllm.py")
 )
 volume = modal.Volume.from_name("halo-runs", create_if_missing=True, version=2)
 VOL = {"/mnt/halo": volume}
@@ -173,6 +210,18 @@ def evaluate(exp: str, name: str, model_path: str, tag: str, deadline_s: float) 
     volume.commit()
     metrics = json.loads((out / "metrics.json").read_text()) if (out / "metrics.json").exists() else None
     return {"rc": rc, "seconds": secs, "metrics": metrics, "log_tail": [] if metrics else tail(log)}
+
+
+def find_adapters(out_dir):
+    """{step: checkpoint dir} of the adapters saved under out_dir, plus the final adapter (key -1) if written."""
+    found = {int(p.parent.name[11:]): str(p.parent) for p in out_dir.glob("checkpoint-*/adapter_model.safetensors")}
+    if (out_dir / "adapter_model.safetensors").exists():
+        found[-1] = str(out_dir)
+    return found
+
+
+def latest_adapter(found):
+    return found[-1] if -1 in found else (found[max(found)] if found else None)
 
 
 def eval_losses(text, eval_steps):
@@ -241,12 +290,10 @@ def train(exp: str, name: str, deadline_s: float, recipe: dict | None = None, pa
     losses = [float(x) for x in re.findall(r"'loss': '?([\d.]+)", text)]
     steps = [int(x) for x in re.findall(rf"\b(\d+)/{recipe['max_steps']} \[", text)]
     runtime = re.findall(r"'train_runtime': '?([\d.]+)", text)
-    adapters = sorted(out_dir.glob("checkpoint-*/adapter_model.safetensors"), key=lambda p: int(p.parent.name[11:]))
-    adapter = str(out_dir) if (out_dir / "adapter_model.safetensors").exists() else (
-        str(adapters[-1].parent) if adapters else None)  # fmt: skip
+    saved = find_adapters(out_dir)
+    adapter = latest_adapter(saved)
     evals = eval_losses(text, recipe["eval_steps"])
     if validated and evals:
-        saved = {int(p.parent.name[11:]): str(p.parent) for p in adapters}
         scored = [(loss, step) for step, loss in evals if step in saved]
         adapter = saved[min(scored)[1]] if scored else adapter
     gpu = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"],
@@ -260,9 +307,9 @@ def train(exp: str, name: str, deadline_s: float, recipe: dict | None = None, pa
 
 
 @app.function(image=train_image, cpu=4, memory=32768, volumes=VOL, timeout=MERGE_MAX_S)
-def merge(exp: str, name: str, adapter: str, deadline_s: float) -> dict:
-    out = ROOT / exp / name / "merged"
-    log = ROOT / exp / name / "merge.log"
+def merge(exp: str, name: str, adapter: str, deadline_s: float, out_name: str = "merged") -> dict:
+    out = ROOT / exp / name / out_name
+    log = ROOT / exp / name / f"{out_name}.log"
     cmd = ["python", "scripts/after_training/merge_peft_adapters.py", "--adapter_dir", adapter, "--output_dir",
            str(out), "--streaming"]  # fmt: skip
     rc, secs = run(cmd, log, deadline_s)
@@ -275,42 +322,93 @@ def merge(exp: str, name: str, adapter: str, deadline_s: float) -> dict:
     }
 
 
-@app.function(image=train_image, cpu=1, memory=2048, volumes=VOL, timeout=6 * 60 * 60)
-def pipeline(exp: str, name: str, budget: float, eval_base: bool = True, recipe: dict | None = None) -> dict:
-    """eval base -> train -> merge -> eval trained, each stage's timeout cut to what the budget has left."""
-    spent, report = 0.0, {"model": name, "hf": MODELS[name]["hf"], "budget_usd": budget, "stages": {}}
+class Ledger:
+    """Runs remote stages under one budget: each stage's timeout is cut to what the budget has left after `reserve`
+    (kept for the stages after it), and the report is rewritten to <exp>/<name>/<report> after every stage."""
 
-    def stage(key, fn, rate, max_s, reserve, *args, **kwargs):
-        nonlocal spent
-        allowed = min(max_s, (budget - spent - reserve) / rate * 3600)
+    def __init__(self, exp, name, budget, report="report.json"):
+        self.exp, self.name, self.budget, self.spent = exp, name, budget, 0.0
+        self.path = ROOT / exp / name / report
+        self.report = {"model": name, "hf": MODELS[name]["hf"], "budget_usd": budget, "stages": {}}
+
+    def stage(self, key, fn, rate, max_s, reserve, *args, **kwargs):
+        allowed = min(max_s, (self.budget - self.spent - reserve) / rate * 3600)
         if allowed < 5 * 60:
-            report["stages"][key] = {"skipped": f"budget: ${budget - spent:.2f} left, ${reserve:.2f} reserved"}
+            left = self.budget - self.spent
+            self.report["stages"][key] = {"skipped": f"budget: ${left:.2f} left, ${reserve:.2f} reserved"}
             return None
         t0 = time.time()
         try:
-            result = fn.with_options(timeout=int(allowed)).remote(exp, name, *args, allowed - 240, **kwargs)
-        except Exception as e:  # noqa: BLE001 (a timeout or crash is recorded, the pipeline goes on)
+            result = fn.with_options(timeout=int(allowed)).remote(self.exp, self.name, *args, allowed - 240, **kwargs)
+        except Exception as e:  # noqa: BLE001 (a timeout or crash is recorded, the run goes on)
             result = {"error": f"{type(e).__name__}: {e}"}
-        secs = time.time() - t0
-        spent += secs / 3600 * rate
-        result["billed_estimate_usd"] = round(secs / 3600 * rate, 3)
-        report["stages"][key] = result
-        report["spent_estimate_usd"] = round(spent, 3)
-        (ROOT / exp / name).mkdir(parents=True, exist_ok=True)
-        (ROOT / exp / name / "report.json").write_text(json.dumps(report, indent=1))
+        cost = (time.time() - t0) / 3600 * rate
+        self.spent += cost
+        result["billed_estimate_usd"] = round(cost, 3)
+        self.report["stages"][key] = result
+        self.report["spent_estimate_usd"] = round(self.spent, 3)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(json.dumps(self.report, indent=1))
         volume.commit()
         return result
 
-    eval_reserve = EVAL_MAX_S / 3600 * GPU_USD_H
+
+EVAL_RESERVE = EVAL_MAX_S / 3600 * GPU_USD_H
+MERGE_RESERVE = MERGE_MAX_S / 3600 * CPU_USD_H
+
+
+@app.function(image=train_image, cpu=1, memory=2048, volumes=VOL, timeout=6 * 60 * 60)
+def pipeline(exp: str, name: str, budget: float, eval_base: bool = True, recipe: dict | None = None) -> dict:
+    """eval base -> train -> merge -> eval trained, each stage's timeout cut to what the budget has left."""
+    ledger = Ledger(exp, name, budget)
     if eval_base:
-        stage("eval_base", evaluate, GPU_USD_H, EVAL_MAX_S, 0.0, MODELS[name]["hf"], "base")
-    reserve = MERGE_MAX_S / 3600 * CPU_USD_H + eval_reserve
-    trained = stage("train", train, GPU_USD_H, TRAIN_MAX_S, reserve, recipe=recipe)
+        ledger.stage("eval_base", evaluate, GPU_USD_H, EVAL_MAX_S, 0.0, MODELS[name]["hf"], "base")
+    trained = ledger.stage("train", train, GPU_USD_H, TRAIN_MAX_S, MERGE_RESERVE + EVAL_RESERVE, recipe=recipe)
     if trained and trained.get("adapter"):
-        merged = stage("merge", merge, CPU_USD_H, MERGE_MAX_S, eval_reserve, trained["adapter"])
+        merged = ledger.stage("merge", merge, CPU_USD_H, MERGE_MAX_S, EVAL_RESERVE, trained["adapter"])
         if merged and merged.get("merged"):
-            stage("eval_trained", evaluate, GPU_USD_H, EVAL_MAX_S, 0.0, merged["merged"], "trained")
-    return report
+            ledger.stage("eval_trained", evaluate, GPU_USD_H, EVAL_MAX_S, 0.0, merged["merged"], "trained")
+    return ledger.report
+
+
+@app.function(image=vllm_image, gpu="H100", cpu=4, memory=65536, volumes=VOL, timeout=EVAL_MAX_S)
+def rollout(exp: str, name: str, model_path: str, deadline_s: float, keep_non_septic: float = 1.0) -> dict:
+    """Sample 8 answers per /<exp>/data/grpo-prompts.jsonl chart, score them with v6 -> /<exp>/<name>/grpo/groups.jsonl."""
+    out = ROOT / exp / name / "grpo" / "groups.jsonl"
+    log = ROOT / exp / name / "grpo" / "rollout.log"
+    cmd = ["python", "/opt/sepsis/rollout_vllm.py", "--model", model_path, "--prompts",
+           str(ROOT / exp / "data" / "grpo-prompts.jsonl"), "--out", str(out), "--max-groups", "2000",
+           "--keep-non-septic", str(keep_non_septic), *MODELS[name]["eval_args"]]  # fmt: skip
+    rc, secs = run(cmd, log, deadline_s, cwd="/opt/sepsis")
+    volume.commit()
+    stats = Path(f"{out}.stats.json")
+    ok = rc == 0 and stats.exists()
+    return {"rc": rc, "seconds": secs, "groups": str(out) if ok else None,
+            "stats": json.loads(stats.read_text()) if ok else None, "log_tail": [] if ok else tail(log)}  # fmt: skip
+
+
+@app.function(image=train_image, gpu="H100", cpu=4, memory=65536, volumes=VOL, timeout=TRAIN_MAX_S)
+def grpo_train(exp: str, name: str, base: str, groups: str, deadline_s: float) -> dict:
+    """Halo offline GRPO, LoRA on `base` (a merged model dir) over the rollout groups."""
+    import yaml  # noqa: PLC0415 (installed in the Halo image only)
+
+    work = ROOT / exp / name / "grpo"
+    out_dir = work / "ckpt"
+    config = {"model_name_or_path": base, "dataset": [groups], **GRPO_RECIPE,
+              "chat_template": MODELS[name]["yaml"]["chat_template"], "force_chat_template": True,
+              "lora_target_modules": MODELS[name]["targets"], "output_dir": str(out_dir)}  # fmt: skip
+    work.mkdir(parents=True, exist_ok=True)
+    (work / "grpo.yaml").write_text(yaml.safe_dump(config, sort_keys=False))
+    log = work / "train.log"
+    rc, secs = run(["python", "scripts/training/grpo/offline.py", str(work / "grpo.yaml")], log, deadline_s)
+    text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+    losses = [float(x) for x in re.findall(r"'loss': '?(-?[\d.e-]+)", text)]
+    runtime = re.findall(r"'train_runtime': '?([\d.]+)", text)
+    adapter = latest_adapter(find_adapters(out_dir))
+    volume.commit()
+    return {"rc": rc, "seconds": secs, "adapter": adapter, "losses": losses,
+            "train_runtime_s": float(runtime[-1]) if runtime else None,
+            "log_tail": [] if rc == 0 else tail(log, 60)}  # fmt: skip
 
 
 @app.function(image=train_image, cpu=1, memory=2048, volumes=VOL, timeout=7 * 60 * 60)
@@ -331,9 +429,13 @@ def veto_all(budget: float) -> dict:
     I: SFT for the veto task (/i/data, validation split, early stop), merged, scored on the same prompts."""
     name = "gpt-oss-20b"
     deadline = EVAL_MAX_S - 240
-    h_calls = {tag: evaluate.spawn("h", name, path, tag, deadline)
-               for tag, path in (("base", MODELS[name]["hf"]), ("f-trained", str(ROOT / "f" / name / "merged")))}
-    i_report = pipeline.remote("i", name, budget - 2 * EVAL_MAX_S / 3600 * GPU_USD_H, eval_base=False, recipe=VETO_RECIPE)
+    h_calls = {
+        tag: evaluate.spawn("h", name, path, tag, deadline)
+        for tag, path in (("base", MODELS[name]["hf"]), ("f-trained", str(ROOT / "f" / name / "merged")))
+    }
+    i_report = pipeline.remote(
+        "i", name, budget - 2 * EVAL_MAX_S / 3600 * GPU_USD_H, eval_base=False, recipe=VETO_RECIPE
+    )
     h = {}
     for tag, call in h_calls.items():
         try:
@@ -346,6 +448,34 @@ def veto_all(budget: float) -> dict:
         (ROOT / exp / "results.json").write_text(json.dumps(part | {"finished": finished}, indent=1))
     volume.commit()
     return results
+
+
+@app.function(image=train_image, cpu=1, memory=2048, volumes=VOL, timeout=6 * 60 * 60)
+def veto_grpo_all(budget: float) -> dict:
+    """Task I, GRPO: rollouts of the veto SFT model (/i/<name>/merged) -> offline GRPO -> merge -> eval on eval-veto-B."""
+    name = "gpt-oss-20b"
+    ledger = Ledger("i", name, budget, report="grpo-report.json")
+    after_rollout = TRAIN_MAX_S / 3600 * GPU_USD_H * 0.5 + MERGE_RESERVE + EVAL_RESERVE
+    sampled = ledger.stage("rollout", rollout, GPU_USD_H, EVAL_MAX_S, after_rollout, str(ROOT / "i" / name / "merged"),
+                           keep_non_septic=KEEP_NON_SEPTIC)  # fmt: skip
+    if sampled and sampled.get("groups"):
+        trained = ledger.stage("grpo", grpo_train, GPU_USD_H, TRAIN_MAX_S, MERGE_RESERVE + EVAL_RESERVE,
+                               str(ROOT / "i" / name / "merged"), sampled["groups"])  # fmt: skip
+        if trained and trained.get("adapter"):
+            merged = ledger.stage("merge", merge, CPU_USD_H, MERGE_MAX_S, EVAL_RESERVE, trained["adapter"],
+                                  out_name="merged-grpo")  # fmt: skip
+            if merged and merged.get("merged"):
+                ledger.stage("eval_grpo", evaluate, GPU_USD_H, EVAL_MAX_S, 0.0, merged["merged"], "grpo")
+    ledger.report["finished"] = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
+    ledger.path.write_text(json.dumps(ledger.report, indent=1))
+    volume.commit()
+    return ledger.report
+
+
+@app.local_entrypoint()
+def veto_grpo(budget: float = 6.0) -> None:
+    """Task I, GRPO: modal run --detach competition/modal_trainability.py::veto_grpo --budget 6"""
+    print(json.dumps(veto_grpo_all.remote(budget), indent=1))
 
 
 @app.local_entrypoint()

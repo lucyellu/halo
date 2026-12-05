@@ -74,3 +74,62 @@ exists. A model trained on A can learn this, so B is the honest test.
 
 Not run. Kernel `lucyellu/halo-general-check-vllm` (gpt-oss-20b, vLLM on T4 × 2) stayed QUEUED for Kaggle GPU all night. Nemotron 3.5 Lightning
 cannot run there at all: 63 GB of bf16 weights against Kaggle's 2 × 16 GB. gpt-oss on T4 is also doubtful (Turing, no bf16).
+
+# Dec 4–5: XGBoost score in the prompt (F), the veto design (H), veto training (I)
+
+All on hospital B, gpt-oss-20b, vLLM greedy. B natural-large is 2,000 charts at B's own mix (114 septic); the SIRS slice is the 436 of them that
+meet SIRS ≥ 2 on their latest values (55 septic), where the non-septic charts are the sepsis mimics. XGBoost is the values-only model of
+`sepsis/xgb_values.py` (threshold 0.36, out-of-fold on A-train).
+
+## F. XGBoost risk score in the prompt (`f-fold/`)
+
+| B natural-large | v6 | Sensitivity | FAR | Overrides to hold (right) | Overrides to alarm (right) |
+|---|---|---|---|---|---|
+| XGBoost alone | 0.295 | 0.41 | 0.068 | – | – |
+| base gpt-oss + score | 0.287 | 0.42 | 0.077 | 12 (11) | 31 (2) |
+| SFT 200 steps + score | 0.311 | 0.53 | 0.141 | 26 (23) | 177 (16) |
+
+The trained model's train loss fell from 6.96 to 0.09 (likely overfit). Its holds against XGBoost are mostly right, its extra alarms mostly wrong.
+
+## H. Veto design: XGBoost decides, the LLM may only veto its alarms (`h-veto/`)
+
+The final alarm = XGBoost alarm and not a readable "hold". `sepsis/veto.py` scores it. Two prompts:
+- `offline.json`: F's decision prompt (score line shown, either decision allowed), read off F's evals. No new GPU.
+- `veto-prompt.json`: the veto prompt of `sepsis/veto_data.py` ("XGBoost has raised an alarm… keep it or veto it"), asked only on the 190 B
+  charts XGBoost alarmed on (62 septic over all mixes). `i_sft` is task I's model on the same prompt.
+
+| B natural-large (2,000, 114 septic) | v6 | Sensitivity | FAR | Vetoes | right / wrong |
+|---|---|---|---|---|---|
+| XGBoost alone | **0.295** | 0.41 | 0.068 | – | – |
+| base, F prompt | 0.290 | 0.40 | 0.062 | 12 | 11 / 1 |
+| F-trained, F prompt | 0.274 | 0.39 | 0.056 | 26 | 23 / 3 |
+| base, veto prompt | 0.295 | 0.41 | 0.068 | 0 | – |
+| F-trained, veto prompt | 0.190 | 0.26 | 0.021 | 105 | 88 / 17 |
+| I veto SFT, veto prompt | 0.195 | 0.25 | 0.003 | 142 | 123 / 19 |
+
+| SIRS slice (436, 55 septic) | v6 | Sensitivity | FAR | Vetoes | right / wrong |
+|---|---|---|---|---|---|
+| XGBoost alone | 0.364 | 0.62 | 0.205 | – | – |
+| base, F prompt | 0.377 | 0.62 | 0.19 | 5 | 5 / 0 |
+| F-trained, F prompt | 0.342 | 0.58 | 0.18 | 11 | 9 / 2 |
+| base, veto prompt | 0.363 | 0.62 | 0.205 | 0 | – |
+| F-trained, veto prompt | 0.268 | 0.40 | 0.079 | 60 | 48 / 12 |
+| I veto SFT, veto prompt | 0.296 | 0.35 | 0.005 | 91 | 76 / 15 |
+
+- Under v6 a veto pays only if it is right more than about 95% of the time at B's mix: v6 weighs the two classes equally, so one septic chart
+  counts 1,886 / 114 = 16.5 times a non-septic one, and a wrong veto (alarm 1 → miss −1.5) moves 2.5 against 2 for a right one (−1 → hold 1).
+  Break-even precision ≈ 2.5 × 16.5 / (2.5 × 16.5 + 2) = 95%.
+- Every veto set so far is 79–92% right, so every one lowers v6. The base model under the veto prompt never vetoes (it just agrees with XGBoost);
+  the only gain, base + F prompt on the SIRS slice (+0.013), rests on 5 vetoes.
+- On B balanced (150/150) the vetoes are mostly wrong (F-trained 8 right / 21 wrong, I SFT 9 / 25): the models veto on how a chart looks, and
+  late or early septic charts look calm.
+
+## I. Veto SFT (`i-veto/`)
+
+Data (`sepsis/veto_data.py`, `data/i-veto/stats.json`): the 3,360 A-train charts the out-of-fold XGBoost alarms on (28% true alarms), split by
+patient into 2,856 train / 504 validation. Target: keep ("alarm") on a septic chart, veto ("hold") on any other, with a templated reason.
+LoRA r32 as in D, lr 3e-5, at most 300 steps, eval every 20 steps, stop after 3 evals without improvement.
+
+- Validation loss kept falling (3.42 at step 20 → 0.083 at 300), so no early stop; the step-300 adapter is the best.
+- On the veto prompt it vetoes 75% of B's alarms, 87% of them right: it learned the 72% base rate of false alarms, not the v6 trade-off. v6
+  0.195 vs XGBoost's 0.295 on B natural-large. Training at the real mix pushes toward vetoing, which v6 punishes; GRPO is meant to undo that.

@@ -73,7 +73,7 @@ def main():
     frame = pd.read_parquet(HERE / "data" / "ch2019-setA.parquet")
     stays = dict(iter(frame[frame.pid.isin(set(alarms.pid))].groupby("pid")))
     stack = contextlib.ExitStack()
-    files = {name: stack.enter_context(open(out / f"{name}.jsonl", "w", encoding="utf-8", newline="\n"))
+    files = {name: stack.enter_context(open(out / f"{name}.jsonl", "w", encoding="utf-8", newline="\n"))  # noqa: SIM115 (closed by the ExitStack)
              for name in ("sft-train", "sft-val", "grpo-prompts")}  # fmt: skip
     counts = {"train": [0, 0], "val": [0, 0]}
     order = list(alarms.itertuples())

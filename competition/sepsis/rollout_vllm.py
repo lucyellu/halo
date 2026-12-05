@@ -1,10 +1,12 @@
 """Task G: sample a group of answers per A-train chart from the current policy and score each with reward v6.
 
   python rollout_vllm.py --model <dir> --prompts grpo-prompts.jsonl --out groups.jsonl [--n 8] [--temperature 1.0]
-      [--max-groups 800] [--chat-template file.jinja]
+      [--max-groups 800] [--keep-non-septic 1.0] [--chat-template file.jinja]
 
 Writes Halo's offline-GRPO rows ({prompt, completions, rewards}, one row per chart) for the groups whose rewards
-differ (a tied group has zero advantage), at most --max-groups of them, and <out>.stats.json.
+differ (a tied group has zero advantage), at most --max-groups of them, and <out>.stats.json. Halo normalizes
+advantages per group, so every group weighs about the same whatever its reward scale; --keep-non-septic samples that
+share of the non-septic charts to give the two classes the weights the class-balanced v6 gives them.
 """
 
 import argparse
@@ -31,9 +33,12 @@ def main():
     ap.add_argument("--max-groups", type=int, default=800)
     ap.add_argument("--max-tokens", type=int, default=256)
     ap.add_argument("--chat-template")
+    ap.add_argument("--keep-non-septic", type=float, default=1.0)
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
     rows = [json.loads(line) for line in Path(args.prompts).read_text(encoding="utf-8").splitlines() if line]
+    pick = random.Random(args.seed + 1)
+    rows = [r for r in rows if is_septic(r["label"], r["hbo"]) or pick.random() < args.keep_non_septic]
     t0 = time.time()
     llm = LLM(args.model, max_model_len=8192, gpu_memory_utilization=0.9, seed=args.seed, max_num_seqs=256)
     tok = llm.get_tokenizer()
@@ -65,7 +70,8 @@ def main():
     with open(out, "w", encoding="utf-8", newline="\n") as f:
         f.writelines(json.dumps({k: g[k] for k in ("prompt", "completions", "rewards")}) + "\n" for g in kept)
     n = len(rows) * args.n
-    stats = {"charts": len(rows), "samples": n, "parse_rate": parsed / n, "alarm_rate": alarms / n,
+    stats = {"charts": len(rows), "septic_charts": sum(is_septic(r["label"], r["hbo"]) for r in rows), "samples": n,
+             "parse_rate": parsed / n, "alarm_rate": alarms / n,
              "mean_reward": sum(rewards_all) / n, "mixed_groups": len(groups), "kept_groups": len(kept),
              "kept_septic": sum(g["septic"] for g in kept), "seconds": round(gen_s, 1)}  # fmt: skip
     Path(f"{out}.stats.json").write_text(json.dumps(stats, indent=1) + "\n", encoding="utf-8")

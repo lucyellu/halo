@@ -1,0 +1,153 @@
+{
+ "model": "gpt-oss-20b",
+ "hf": "unsloth/gpt-oss-20b-BF16",
+ "budget_usd": 2.9,
+ "stages": {
+  "train": {
+   "rc": 0,
+   "seconds": 631.0,
+   "gpu": "NVIDIA H100 80GB HBM3, 81559 MiB",
+   "adapter": "/mnt/halo/i/gpt-oss-20b/ckpt/checkpoint-300",
+   "steps_done": 300,
+   "loss_first": 6.751,
+   "loss_last": 0.09988,
+   "eval_losses": [
+    [
+     20,
+     3.423
+    ],
+    [
+     40,
+     1.085
+    ],
+    [
+     60,
+     0.2769
+    ],
+    [
+     80,
+     0.1521
+    ],
+    [
+     100,
+     0.1282
+    ],
+    [
+     120,
+     0.1144
+    ],
+    [
+     140,
+     0.107
+    ],
+    [
+     160,
+     0.1006
+    ],
+    [
+     180,
+     0.09703
+    ],
+    [
+     200,
+     0.08941
+    ],
+    [
+     220,
+     0.08553
+    ],
+    [
+     240,
+     0.08571
+    ],
+    [
+     260,
+     0.08352
+    ],
+    [
+     280,
+     0.08356
+    ],
+    [
+     300,
+     0.08252
+    ]
+   ],
+   "train_runtime_s": 569.5,
+   "log_tail": [],
+   "billed_estimate_usd": 0.836
+  },
+  "merge": {
+   "rc": 0,
+   "seconds": 102.6,
+   "merged": "/mnt/halo/i/gpt-oss-20b/merged",
+   "log_tail": [],
+   "billed_estimate_usd": 0.013
+  },
+  "eval_trained": {
+   "rc": 0,
+   "seconds": 166.8,
+   "metrics": {
+    "B/balanced": {
+     "n": 71,
+     "n_septic": 62,
+     "score_v6": 0.5242,
+     "sensitivity": 0.5968,
+     "false_alarm_rate": 0.0,
+     "parse_rate": 1.0,
+     "tokens_per_answer": 49.7183,
+     "agree_with_xgb": 0.5211,
+     "overrides": 34,
+     "overrides_to_alarm": 0,
+     "overrides_to_alarm_right": 0,
+     "overrides_to_hold": 34,
+     "overrides_to_hold_right": 9,
+     "overrides_right_share": 0.2647,
+     "override_utility_gain": -27.8333
+    },
+    "B/natural": {
+     "n": 23,
+     "n_septic": 7,
+     "score_v6": 0.2232,
+     "sensitivity": 0.4286,
+     "false_alarm_rate": 0.0625,
+     "parse_rate": 1.0,
+     "tokens_per_answer": 47.6087,
+     "agree_with_xgb": 0.1739,
+     "overrides": 19,
+     "overrides_to_alarm": 0,
+     "overrides_to_alarm_right": 0,
+     "overrides_to_hold": 19,
+     "overrides_to_hold_right": 15,
+     "overrides_right_share": 0.7895,
+     "override_utility_gain": 20.0
+    },
+    "B/natural-large": {
+     "n": 175,
+     "n_septic": 47,
+     "score_v6": 0.4627,
+     "sensitivity": 0.5957,
+     "false_alarm_rate": 0.0391,
+     "parse_rate": 1.0,
+     "tokens_per_answer": 47.9714,
+     "agree_with_xgb": 0.1886,
+     "overrides": 142,
+     "overrides_to_alarm": 0,
+     "overrides_to_alarm_right": 0,
+     "overrides_to_hold": 142,
+     "overrides_to_hold_right": 123,
+     "overrides_right_share": 0.8662,
+     "override_utility_gain": 208.5
+    },
+    "_timing_s": {
+     "load": 139.1,
+     "generate": 5.7,
+     "charts": 190
+    }
+   },
+   "log_tail": [],
+   "billed_estimate_usd": 0.223
+  }
+ },
+ "spent_estimate_usd": 1.072
+}
