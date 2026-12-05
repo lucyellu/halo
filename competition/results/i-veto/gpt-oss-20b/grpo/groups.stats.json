@@ -1,0 +1,12 @@
+{
+ "charts": 957,
+ "septic_charts": 790,
+ "samples": 7656,
+ "parse_rate": 0.9964733542319749,
+ "alarm_rate": 0.42620167189132707,
+ "mean_reward": 0.018329850226401947,
+ "mixed_groups": 474,
+ "kept_groups": 474,
+ "kept_septic": 387,
+ "seconds": 155.9
+}

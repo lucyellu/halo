@@ -96,7 +96,10 @@ GRPO_RECIPE = {
     "moe_balancing": "none",
     "loss_type": "dapo",
     "advantage_method": "z_norm",
-    "kl_beta": 0.0,
+    # without an anchor the fixed rollouts' negative rows were pushed down without limit (per-token log-prob -0.6 -> -14)
+    # and the model lost its JSON format; the KL to the SFT base and a floor on negative rows hold it near the SFT model
+    "kl_beta": 0.05,
+    "min_log_prob": -1.0,
     "drop_degenerate_groups": True,
     "use_chunked_grpo_logprobs": True,
     "max_prompt_length": 6144,  # the default 512 would left-truncate the chart and its system prompt away
@@ -105,7 +108,7 @@ GRPO_RECIPE = {
     "gradient_accumulation_steps": 16,
     "gradient_checkpointing": True,
     "num_train_epochs": 1.0,
-    "learning_rate": 2.0e-5,
+    "learning_rate": 5.0e-6,
     "lr_scheduler_type": "cosine",
     "warmup_steps": 5,
     "save_strategy": "steps",
@@ -388,11 +391,11 @@ def rollout(exp: str, name: str, model_path: str, deadline_s: float, keep_non_se
 
 
 @app.function(image=train_image, gpu="H100", cpu=4, memory=65536, volumes=VOL, timeout=TRAIN_MAX_S)
-def grpo_train(exp: str, name: str, base: str, groups: str, deadline_s: float) -> dict:
-    """Halo offline GRPO, LoRA on `base` (a merged model dir) over the rollout groups."""
+def grpo_train(exp: str, name: str, base: str, groups: str, deadline_s: float, variant: str = "grpo") -> dict:
+    """Halo offline GRPO, LoRA on `base` (a merged model dir) over the rollout groups, into /<exp>/<name>/<variant>/."""
     import yaml  # noqa: PLC0415 (installed in the Halo image only)
 
-    work = ROOT / exp / name / "grpo"
+    work = ROOT / exp / name / variant
     out_dir = work / "ckpt"
     config = {"model_name_or_path": base, "dataset": [groups], **GRPO_RECIPE,
               "chat_template": MODELS[name]["yaml"]["chat_template"], "force_chat_template": True,
@@ -451,21 +454,27 @@ def veto_all(budget: float) -> dict:
 
 
 @app.function(image=train_image, cpu=1, memory=2048, volumes=VOL, timeout=6 * 60 * 60)
-def veto_grpo_all(budget: float) -> dict:
-    """Task I, GRPO: rollouts of the veto SFT model (/i/<name>/merged) -> offline GRPO -> merge -> eval on eval-veto-B."""
+def veto_grpo_all(budget: float, variant: str = "grpo") -> dict:
+    """Task I, GRPO: rollouts of the veto SFT model (/i/<name>/merged) -> offline GRPO -> merge -> eval on eval-veto-B.
+    A run reuses /i/<name>/grpo/groups.jsonl when it exists (one round of rollouts); `variant` names its outputs."""
     name = "gpt-oss-20b"
-    ledger = Ledger("i", name, budget, report="grpo-report.json")
-    after_rollout = TRAIN_MAX_S / 3600 * GPU_USD_H * 0.5 + MERGE_RESERVE + EVAL_RESERVE
-    sampled = ledger.stage("rollout", rollout, GPU_USD_H, EVAL_MAX_S, after_rollout, str(ROOT / "i" / name / "merged"),
-                           keep_non_septic=KEEP_NON_SEPTIC)  # fmt: skip
+    ledger = Ledger("i", name, budget, report=f"{variant}-report.json")
+    groups = ROOT / "i" / name / "grpo" / "groups.jsonl"
+    if groups.exists():
+        ledger.report["stages"]["rollout"] = {"reused": str(groups)}
+        sampled = {"groups": str(groups)}
+    else:
+        after_rollout = TRAIN_MAX_S / 3600 * GPU_USD_H * 0.5 + MERGE_RESERVE + EVAL_RESERVE
+        sampled = ledger.stage("rollout", rollout, GPU_USD_H, EVAL_MAX_S, after_rollout,
+                               str(ROOT / "i" / name / "merged"), keep_non_septic=KEEP_NON_SEPTIC)  # fmt: skip
     if sampled and sampled.get("groups"):
         trained = ledger.stage("grpo", grpo_train, GPU_USD_H, TRAIN_MAX_S, MERGE_RESERVE + EVAL_RESERVE,
-                               str(ROOT / "i" / name / "merged"), sampled["groups"])  # fmt: skip
+                               str(ROOT / "i" / name / "merged"), sampled["groups"], variant=variant)  # fmt: skip
         if trained and trained.get("adapter"):
             merged = ledger.stage("merge", merge, CPU_USD_H, MERGE_MAX_S, EVAL_RESERVE, trained["adapter"],
-                                  out_name="merged-grpo")  # fmt: skip
+                                  out_name=f"merged-{variant}")  # fmt: skip
             if merged and merged.get("merged"):
-                ledger.stage("eval_grpo", evaluate, GPU_USD_H, EVAL_MAX_S, 0.0, merged["merged"], "grpo")
+                ledger.stage(f"eval_{variant}", evaluate, GPU_USD_H, EVAL_MAX_S, 0.0, merged["merged"], variant)
     ledger.report["finished"] = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
     ledger.path.write_text(json.dumps(ledger.report, indent=1))
     volume.commit()
@@ -473,9 +482,9 @@ def veto_grpo_all(budget: float) -> dict:
 
 
 @app.local_entrypoint()
-def veto_grpo(budget: float = 6.0) -> None:
-    """Task I, GRPO: modal run --detach competition/modal_trainability.py::veto_grpo --budget 6"""
-    print(json.dumps(veto_grpo_all.remote(budget), indent=1))
+def veto_grpo(budget: float = 6.0, variant: str = "grpo") -> None:
+    """Task I, GRPO: modal run --detach competition/modal_trainability.py::veto_grpo --budget 6 --variant grpo2"""
+    print(json.dumps(veto_grpo_all.remote(budget, variant), indent=1))
 
 
 @app.local_entrypoint()
