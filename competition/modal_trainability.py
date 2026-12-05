@@ -157,6 +157,7 @@ vllm_image = (
     .add_local_file(sepsis / "board.py", "/opt/sepsis/board.py")
     .add_local_file(sepsis / "eval_vllm.py", "/opt/sepsis/eval_vllm.py")
     .add_local_file(sepsis / "rollout_vllm.py", "/opt/sepsis/rollout_vllm.py")
+    .add_local_file(sepsis / "veto_vllm.py", "/opt/sepsis/veto_vllm.py")
 )
 volume = modal.Volume.from_name("halo-runs", create_if_missing=True, version=2)
 VOL = {"/mnt/halo": volume}
@@ -480,6 +481,50 @@ def veto_grpo_all(budget: float, variant: str = "grpo") -> dict:
     ledger.path.write_text(json.dumps(ledger.report, indent=1))
     volume.commit()
     return ledger.report
+
+
+# task J/K: veto replies and P(veto) per model; the timeout is each model's hard stop (2 x 45 min of H100, about $7.3)
+REPLAY_MAX_S = 45 * 60
+REPLAY_MODELS = {"sft": "/mnt/halo/i/gpt-oss-20b/merged", "grpo": "/mnt/halo/i/gpt-oss-20b/merged-grpo3"}
+
+
+@app.function(image=vllm_image, gpu="H100", cpu=4, memory=65536, volumes=VOL, timeout=REPLAY_MAX_S)
+def veto_scores(tag: str, model_path: str) -> dict:
+    """/j/data/{sft-val,eval-veto-B,replay-prompts}.jsonl through veto_vllm.py -> /j/<tag>/{a-val,b-snap,replay}.jsonl."""
+    data = ROOT / "j" / "data"
+    out = ROOT / "j" / tag
+    log = ROOT / "j" / f"{tag}.log"
+    cmd = ["python", "/opt/sepsis/veto_vllm.py", "--model", model_path, "--out", str(out), "--data",
+           f"a-val={data / 'sft-val.jsonl'}", f"b-snap={data / 'eval-veto-B.jsonl'}",
+           f"replay={data / 'replay-prompts.jsonl'}", *MODELS["gpt-oss-20b"]["eval_args"]]  # fmt: skip
+    t0 = time.time()
+    with open(log, "a", encoding="utf-8") as f:
+        proc = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT, cwd="/opt/sepsis")
+        while proc.poll() is None:  # commit as chunks land, so the 45-minute stop keeps the work done
+            time.sleep(60)
+            volume.commit()
+    volume.commit()
+    return {"tag": tag, "rc": proc.returncode, "seconds": round(time.time() - t0, 1), "log_tail": tail(log, 15)}
+
+
+@app.function(image=train_image, cpu=1, memory=2048, volumes=VOL, timeout=2 * 60 * 60)
+def replay_all() -> list:
+    calls = [veto_scores.spawn(tag, path) for tag, path in REPLAY_MODELS.items()]
+    results = []
+    for c in calls:
+        try:
+            results.append(c.get())
+        except Exception as e:  # noqa: BLE001 (a timeout is recorded; the chunks written so far stay on the volume)
+            results.append({"error": f"{type(e).__name__}: {e}"})
+    (ROOT / "j" / "results.json").write_text(json.dumps(results, indent=1))
+    volume.commit()
+    return results
+
+
+@app.local_entrypoint()
+def replay() -> None:
+    """Tasks J + K: modal run --detach competition/modal_trainability.py::replay"""
+    print(json.dumps(replay_all.remote(), indent=1))
 
 
 @app.local_entrypoint()
