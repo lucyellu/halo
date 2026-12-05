@@ -235,3 +235,84 @@ B balanced 150/150: XGBoost 0.298, SFT gated 0.289 (1 veto, wrong), GRPO gated 0
 - Gated SFT is the cleanest trade in the replay: false alarms −10%, alerts per true case −8%, sensitivity −0.001. Ungated GRPO cuts more
   (−26% false alarms, −15% alerts per case) but loses 8% of detections and 0.02 v6 on the snapshot.
 - Cost: none beyond J (P(veto) came from the same runs).
+
+# Dec 5: the official 2019 utility (L, M) and simulated units
+
+Every number here is the PhysioNet 2019 normalized utility, computed by the Challenge's `evaluate_sepsis_score.py` (vendored unchanged in
+`competition/sepsis/`) or by the vectorized form in `official.py`, which matches it to four decimals wherever both ran. Reference points:
+the 2019 winner scored 0.43 on the hidden A/B test sets (trained on A+B) and −0.12 on the unseen hospital C. We train on A only.
+
+## L. Hourly XGBoost without the ICU hour (`sepsis/models/xgb-hourly/`)
+
+`official.py train`: every hour of every A-train stay (16,269 patients, 630,917 rows), label = that hour's SepsisLabel. Values only: last,
+min, max and mean of each measured variable over the past 24 h, plus age and sex; no ICULOS, no HospAdmTime, no measurement counts. The
+threshold maximizes out-of-fold utility on A-train (GroupKFold 5): 0.44, OOF utility 0.258, OOF AUROC 0.726, alarms on 25% of hours.
+
+## M. Every system hour by hour on one B sample (`m-official/m.json`)
+
+Sample: all 1,142 septic B patients and the J replay's 2,000 seeded non-septic ones, every hour of each stay (septic stays cut at
+t_sepsis + 3, which leaves the utility unchanged). The LLM alone is asked every 2nd hour and its answer carried to the hour between (71,833
+prompts); vetoes are asked at the 29,147 XGBoost alarm hours. Decision = the greedy first decision token. "Utility at B's mix" reweights the
+controls to B's 18,858 non-septic patients; the sample itself is 36% septic, which rewards alarming.
+
+| B sample, 3,142 patients | Official utility | Utility at B's mix | AUROC | Sensitivity | False alarms / patient-day | Alerts / true case |
+|---|---|---|---|---|---|---|
+| XGBoost alone | 0.279 | **0.075** | 0.607 | 0.229 | 2.81 | 375 |
+| base gpt-oss alone | 0.367 | 0.038 | 0.629 | 0.265 | 4.55 | 503 |
+| D-trained gpt-oss alone | 0.498 | −0.040 | 0.613 | 0.267 | 7.43 | 831 |
+| veto SFT on XGBoost (29,084 vetoes) | 0.001 | 0.001 | – | 0.011 | 0.002 | 9 |
+| veto GRPO on XGBoost (6,902 vetoes) | 0.221 | 0.071 | – | 0.215 | 2.06 | **295** |
+
+- The official column ranks the systems by how often they alarm (D alarms on 44% of hours, base 28%, XGBoost 25%); at B's mix the order
+  reverses. XGBoost's 0.075 sits between the winner's 0.43 (seen hospitals) and −0.12 (unseen hospital), as expected for A-only training.
+- Veto GRPO comes within 0.004 of XGBoost with 27% fewer false alarms. Veto SFT, trained on the old XGBoost's scores (threshold 0.36),
+  vetoes almost every alarm of the new one (0.44): a veto model is tied to the scorer it was trained behind.
+- Veto rows carry no AUROC of their own: their ranking is built from the XGBoost score.
+- Cost: 64 min of H100, about $4.9.
+
+## Simulated units (`units/units.json`, plan "Evaluation design")
+
+`units.py` resamples the M patients into units the way real units differ (weight 4 on the favored patients; flu season: septic × 2), with
+the controls reweighted to B's mix. Each unit: 200 seeded draws of 500 patients, every system on the same draws. Alerts per nurse per
+shift = alarm hours per patient-hour × 12 h × 2 patients per nurse (every hour an alarm stands counts). Mean utility (5th–95th percentile
+over draws); "beats" is the share of draws where the system's utility exceeds XGBoost's on the same patients.
+
+| Unit (septic rate) | XGBoost | base alone (beats) | D alone (beats) | veto GRPO (beats) | Alerts / nurse / shift: XGB, base, D, GRPO |
+|---|---|---|---|---|---|
+| Typical B (5.7%) | 0.055 (−0.10–0.19) | 0.032 (40%) | −0.068 (14%) | 0.056 (47%) | 3.2, 4.9, 8.2, 2.4 |
+| Older, >75 (5.7%) | 0.066 | 0.058 (49%) | −0.047 (15%) | 0.062 (48%) | 3.1, 4.7, 7.8, 2.3 |
+| Younger, <50 (5.8%) | 0.074 | 0.004 (20%) | −0.086 (8%) | 0.069 (46%) | 3.2, 5.0, 8.5, 2.4 |
+| Surgical-heavy (5.9%) | 0.068 | −0.032 (19%) | −0.097 (10%) | 0.073 (54%) | 3.8, 6.2, 9.1, 2.8 |
+| Medical-heavy (5.7%) | 0.024 | **0.068 (67%)** | −0.122 (12%) | 0.028 (59%) | 3.4, 4.4, 8.3, 2.5 |
+| Flu season (10.8%) | 0.192 (0.10–0.28) | 0.222 (68%) | **0.255 (81%)** | 0.156 (1%) | 3.5, 5.2, 8.7, 2.6 |
+
+Veto SFT scores about 0.001 in every unit (it vetoes nearly every alarm). Sensitivity barely moves by unit (XGBoost 0.22–0.26).
+
+- **Age and unit type do not change B's septic rate**: 5.7% over 75, under 50 and between; MICU 5.6%, SICU 6.1%. Only flu season moves it.
+  The units still differ in who is sick, and that reorders the systems.
+- One 500-patient unit (about 28 septic) is too small to rank systems: XGBoost's own utility spans −0.10 to 0.19 across draws. Paired
+  draws are what separate them.
+- The base model wins on medical-heavy units and loses on surgical-heavy ones; XGBoost is the reverse. D-trained wins only when sepsis is
+  twice as common (flu season), the same alarm-happy bias the enriched M sample rewarded.
+- Veto GRPO is the steadiest: within ±0.005 of XGBoost in every normal unit with 25% fewer alerts per nurse; at a doubled septic rate its
+  vetoes cost 0.036.
+
+### Unit base rate in the prompt (`units/rate-base.json`, `units/rate-d.json`)
+
+`units.py stage-rate`: the LLM-alone prompts of a seeded subset (200 septic + 400 non-septic M patients, 13,352 asked hours) with "This
+unit's usual sepsis rate is about X%." added before the chart, X = 3, 6, 12; scored on the same simulated units drawn from the subset. No
+retraining. 2 × 13 min of H100, about $2.0.
+
+| Subset, 13,352 hours | base: alarm share | base: utility typical B / flu | D: alarm share | D: utility typical B / flu |
+|---|---|---|---|---|
+| no rate line | 0.269 | 0.029 / 0.208 | 0.468 | −0.096 / 0.227 |
+| "about 3%" | 0.240 | 0.053 / 0.211 | 0.452 | −0.062 / 0.239 |
+| "about 6%" | 0.253 | **0.058 / 0.222** | 0.438 | −0.042 / 0.244 |
+| "about 12%" | 0.263 | 0.035 / 0.214 | 0.438 | −0.047 / 0.240 |
+| XGBoost on the same draws | – | 0.081 / 0.199 | – | 0.081 / 0.199 |
+
+- Any rate line makes both models alarm less, which is what lifts utility. Base orders its alarms the right way with X (3% < 6% < 12%), but
+  quadrupling the stated rate moves its alarm share by only 2.3 points; D does not order them at all.
+- Telling the flu-season unit its true, doubled rate (12%) does not beat "about 6%" for either model. The line acts as a generic calm-down
+  nudge, not as a threshold the model adjusts. Base with "about 6%" still trails XGBoost in a typical unit (−0.022 paired) and wins on
+  medical-heavy units (+0.059) and flu season (+0.024).

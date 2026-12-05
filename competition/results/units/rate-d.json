@@ -1,0 +1,1141 @@
+{
+ "patients_per_draw": 500,
+ "draws": 200,
+ "unit_weight": 4.0,
+ "nurse_patients": 2,
+ "shift_h": 12,
+ "official_check_typical_B_seed0_xgb": {
+  "official": 0.2177,
+  "fast": 0.2177
+ },
+ "units": {
+  "typical_B": {
+   "expected_septic_rate": 0.0571,
+   "xgb_alone": {
+    "septic_rate": {
+     "mean": 0.0581,
+     "p5": 0.042,
+     "p95": 0.076
+    },
+    "utility": {
+     "mean": 0.0808,
+     "p5": -0.0517,
+     "p95": 0.2181
+    },
+    "sensitivity": {
+     "mean": 0.2681,
+     "p5": 0.1308,
+     "p95": 0.4092
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 2.6378,
+     "p5": 2.1627,
+     "p95": 3.1441
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 3.0272,
+     "p5": 2.567,
+     "p95": 3.5854
+    },
+    "utility_minus_xgb": {
+     "mean": 0.0,
+     "p5": 0.0,
+     "p95": 0.0
+    },
+    "beats_xgb": {
+     "mean": 0.0,
+     "p5": 0.0,
+     "p95": 0.0
+    }
+   },
+   "none_alone": {
+    "septic_rate": {
+     "mean": 0.0581,
+     "p5": 0.042,
+     "p95": 0.076
+    },
+    "utility": {
+     "mean": -0.0964,
+     "p5": -0.3283,
+     "p95": 0.117
+    },
+    "sensitivity": {
+     "mean": 0.2993,
+     "p5": 0.1561,
+     "p95": 0.4289
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 7.41,
+     "p5": 6.864,
+     "p95": 8.0791
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 8.1229,
+     "p5": 7.3974,
+     "p95": 8.8274
+    },
+    "utility_minus_xgb": {
+     "mean": -0.1772,
+     "p5": -0.3582,
+     "p95": 0.0004
+    },
+    "beats_xgb": {
+     "mean": 0.055,
+     "p5": 0.0,
+     "p95": 1.0
+    }
+   },
+   "r3_alone": {
+    "septic_rate": {
+     "mean": 0.0581,
+     "p5": 0.042,
+     "p95": 0.076
+    },
+    "utility": {
+     "mean": -0.0625,
+     "p5": -0.2801,
+     "p95": 0.136
+    },
+    "sensitivity": {
+     "mean": 0.3007,
+     "p5": 0.1561,
+     "p95": 0.4334
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 6.8896,
+     "p5": 6.3343,
+     "p95": 7.5763
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 7.6258,
+     "p5": 6.9164,
+     "p95": 8.3059
+    },
+    "utility_minus_xgb": {
+     "mean": -0.1433,
+     "p5": -0.3445,
+     "p95": 0.028
+    },
+    "beats_xgb": {
+     "mean": 0.105,
+     "p5": 0.0,
+     "p95": 1.0
+    }
+   },
+   "r6_alone": {
+    "septic_rate": {
+     "mean": 0.0581,
+     "p5": 0.042,
+     "p95": 0.076
+    },
+    "utility": {
+     "mean": -0.0424,
+     "p5": -0.2666,
+     "p95": 0.1489
+    },
+    "sensitivity": {
+     "mean": 0.2704,
+     "p5": 0.1462,
+     "p95": 0.4119
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 6.5411,
+     "p5": 5.9944,
+     "p95": 7.2128
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 7.2757,
+     "p5": 6.5519,
+     "p95": 8.027
+    },
+    "utility_minus_xgb": {
+     "mean": -0.1233,
+     "p5": -0.3238,
+     "p95": 0.0543
+    },
+    "beats_xgb": {
+     "mean": 0.15,
+     "p5": 0.0,
+     "p95": 1.0
+    }
+   },
+   "r12_alone": {
+    "septic_rate": {
+     "mean": 0.0581,
+     "p5": 0.042,
+     "p95": 0.076
+    },
+    "utility": {
+     "mean": -0.047,
+     "p5": -0.2623,
+     "p95": 0.1332
+    },
+    "sensitivity": {
+     "mean": 0.2839,
+     "p5": 0.147,
+     "p95": 0.4064
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 6.5354,
+     "p5": 5.9939,
+     "p95": 7.1953
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 7.2748,
+     "p5": 6.56,
+     "p95": 7.9867
+    },
+    "utility_minus_xgb": {
+     "mean": -0.1278,
+     "p5": -0.321,
+     "p95": 0.0405
+    },
+    "beats_xgb": {
+     "mean": 0.145,
+     "p5": 0.0,
+     "p95": 1.0
+    }
+   }
+  },
+  "older": {
+   "expected_septic_rate": 0.0598,
+   "xgb_alone": {
+    "septic_rate": {
+     "mean": 0.0596,
+     "p5": 0.042,
+     "p95": 0.0781
+    },
+    "utility": {
+     "mean": 0.1097,
+     "p5": -0.0279,
+     "p95": 0.2454
+    },
+    "sensitivity": {
+     "mean": 0.2776,
+     "p5": 0.1465,
+     "p95": 0.4143
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 2.5351,
+     "p5": 2.1294,
+     "p95": 2.885
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 2.9405,
+     "p5": 2.474,
+     "p95": 3.3677
+    },
+    "utility_minus_xgb": {
+     "mean": 0.0,
+     "p5": 0.0,
+     "p95": 0.0
+    },
+    "beats_xgb": {
+     "mean": 0.0,
+     "p5": 0.0,
+     "p95": 0.0
+    }
+   },
+   "none_alone": {
+    "septic_rate": {
+     "mean": 0.0596,
+     "p5": 0.042,
+     "p95": 0.0781
+    },
+    "utility": {
+     "mean": -0.0128,
+     "p5": -0.2731,
+     "p95": 0.1713
+    },
+    "sensitivity": {
+     "mean": 0.2929,
+     "p5": 0.1514,
+     "p95": 0.4391
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 6.8302,
+     "p5": 6.3068,
+     "p95": 7.3971
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 7.5739,
+     "p5": 7.0006,
+     "p95": 8.1221
+    },
+    "utility_minus_xgb": {
+     "mean": -0.1225,
+     "p5": -0.3173,
+     "p95": 0.0366
+    },
+    "beats_xgb": {
+     "mean": 0.08,
+     "p5": 0.0,
+     "p95": 1.0
+    }
+   },
+   "r3_alone": {
+    "septic_rate": {
+     "mean": 0.0596,
+     "p5": 0.042,
+     "p95": 0.0781
+    },
+    "utility": {
+     "mean": 0.0183,
+     "p5": -0.2156,
+     "p95": 0.202
+    },
+    "sensitivity": {
+     "mean": 0.3014,
+     "p5": 0.1707,
+     "p95": 0.4444
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 6.4222,
+     "p5": 5.8984,
+     "p95": 7.0117
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 7.1894,
+     "p5": 6.5855,
+     "p95": 7.7617
+    },
+    "utility_minus_xgb": {
+     "mean": -0.0914,
+     "p5": -0.2854,
+     "p95": 0.065
+    },
+    "beats_xgb": {
+     "mean": 0.18,
+     "p5": 0.0,
+     "p95": 1.0
+    }
+   },
+   "r6_alone": {
+    "septic_rate": {
+     "mean": 0.0596,
+     "p5": 0.042,
+     "p95": 0.0781
+    },
+    "utility": {
+     "mean": 0.0336,
+     "p5": -0.2007,
+     "p95": 0.2044
+    },
+    "sensitivity": {
+     "mean": 0.2663,
+     "p5": 0.129,
+     "p95": 0.3929
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 6.0639,
+     "p5": 5.5082,
+     "p95": 6.6397
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 6.83,
+     "p5": 6.1972,
+     "p95": 7.4011
+    },
+    "utility_minus_xgb": {
+     "mean": -0.0761,
+     "p5": -0.2653,
+     "p95": 0.0836
+    },
+    "beats_xgb": {
+     "mean": 0.225,
+     "p5": 0.0,
+     "p95": 1.0
+    }
+   },
+   "r12_alone": {
+    "septic_rate": {
+     "mean": 0.0596,
+     "p5": 0.042,
+     "p95": 0.0781
+    },
+    "utility": {
+     "mean": 0.0355,
+     "p5": -0.2048,
+     "p95": 0.2113
+    },
+    "sensitivity": {
+     "mean": 0.308,
+     "p5": 0.1481,
+     "p95": 0.4643
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 6.0833,
+     "p5": 5.5499,
+     "p95": 6.6801
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 6.8531,
+     "p5": 6.2224,
+     "p95": 7.4144
+    },
+    "utility_minus_xgb": {
+     "mean": -0.0742,
+     "p5": -0.2604,
+     "p95": 0.0848
+    },
+    "beats_xgb": {
+     "mean": 0.23,
+     "p5": 0.0,
+     "p95": 1.0
+    }
+   }
+  },
+  "younger": {
+   "expected_septic_rate": 0.0533,
+   "xgb_alone": {
+    "septic_rate": {
+     "mean": 0.0539,
+     "p5": 0.0379,
+     "p95": 0.07
+    },
+    "utility": {
+     "mean": 0.0628,
+     "p5": -0.1091,
+     "p95": 0.2148
+    },
+    "sensitivity": {
+     "mean": 0.287,
+     "p5": 0.1481,
+     "p95": 0.4333
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 2.7983,
+     "p5": 2.3259,
+     "p95": 3.2787
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 3.217,
+     "p5": 2.6778,
+     "p95": 3.7992
+    },
+    "utility_minus_xgb": {
+     "mean": 0.0,
+     "p5": 0.0,
+     "p95": 0.0
+    },
+    "beats_xgb": {
+     "mean": 0.0,
+     "p5": 0.0,
+     "p95": 0.0
+    }
+   },
+   "none_alone": {
+    "septic_rate": {
+     "mean": 0.0539,
+     "p5": 0.0379,
+     "p95": 0.07
+    },
+    "utility": {
+     "mean": -0.1942,
+     "p5": -0.5746,
+     "p95": 0.0396
+    },
+    "sensitivity": {
+     "mean": 0.291,
+     "p5": 0.1422,
+     "p95": 0.4288
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 8.0853,
+     "p5": 7.425,
+     "p95": 8.8811
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 8.7545,
+     "p5": 7.929,
+     "p95": 9.4076
+    },
+    "utility_minus_xgb": {
+     "mean": -0.257,
+     "p5": -0.4846,
+     "p95": -0.0558
+    },
+    "beats_xgb": {
+     "mean": 0.005,
+     "p5": 0.0,
+     "p95": 0.0
+    }
+   },
+   "r3_alone": {
+    "septic_rate": {
+     "mean": 0.0539,
+     "p5": 0.0379,
+     "p95": 0.07
+    },
+    "utility": {
+     "mean": -0.1589,
+     "p5": -0.518,
+     "p95": 0.0749
+    },
+    "sensitivity": {
+     "mean": 0.257,
+     "p5": 0.1154,
+     "p95": 0.4085
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 7.5718,
+     "p5": 6.8732,
+     "p95": 8.3248
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 8.2557,
+     "p5": 7.4172,
+     "p95": 8.9097
+    },
+    "utility_minus_xgb": {
+     "mean": -0.2217,
+     "p5": -0.4299,
+     "p95": -0.0235
+    },
+    "beats_xgb": {
+     "mean": 0.015,
+     "p5": 0.0,
+     "p95": 0.0
+    }
+   },
+   "r6_alone": {
+    "septic_rate": {
+     "mean": 0.0539,
+     "p5": 0.0379,
+     "p95": 0.07
+    },
+    "utility": {
+     "mean": -0.1398,
+     "p5": -0.4811,
+     "p95": 0.0912
+    },
+    "sensitivity": {
+     "mean": 0.2371,
+     "p5": 0.1068,
+     "p95": 0.3704
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 7.2549,
+     "p5": 6.5734,
+     "p95": 8.0177
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 7.9412,
+     "p5": 7.1373,
+     "p95": 8.647
+    },
+    "utility_minus_xgb": {
+     "mean": -0.2026,
+     "p5": -0.4115,
+     "p95": -0.0216
+    },
+    "beats_xgb": {
+     "mean": 0.045,
+     "p5": 0.0,
+     "p95": 0.0
+    }
+   },
+   "r12_alone": {
+    "septic_rate": {
+     "mean": 0.0539,
+     "p5": 0.0379,
+     "p95": 0.07
+    },
+    "utility": {
+     "mean": -0.1492,
+     "p5": -0.507,
+     "p95": 0.0744
+    },
+    "sensitivity": {
+     "mean": 0.247,
+     "p5": 0.1068,
+     "p95": 0.4003
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 7.2399,
+     "p5": 6.576,
+     "p95": 7.9983
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 7.9273,
+     "p5": 7.1064,
+     "p95": 8.6214
+    },
+    "utility_minus_xgb": {
+     "mean": -0.212,
+     "p5": -0.4315,
+     "p95": -0.0245
+    },
+    "beats_xgb": {
+     "mean": 0.02,
+     "p5": 0.0,
+     "p95": 0.0
+    }
+   }
+  },
+  "surgical_heavy": {
+   "expected_septic_rate": 0.0534,
+   "xgb_alone": {
+    "septic_rate": {
+     "mean": 0.0545,
+     "p5": 0.036,
+     "p95": 0.0721
+    },
+    "utility": {
+     "mean": 0.0096,
+     "p5": -0.1655,
+     "p95": 0.1689
+    },
+    "sensitivity": {
+     "mean": 0.2469,
+     "p5": 0.1109,
+     "p95": 0.3914
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 3.4725,
+     "p5": 2.8945,
+     "p95": 3.9464
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 3.9501,
+     "p5": 3.3374,
+     "p95": 4.4964
+    },
+    "utility_minus_xgb": {
+     "mean": 0.0,
+     "p5": 0.0,
+     "p95": 0.0
+    },
+    "beats_xgb": {
+     "mean": 0.0,
+     "p5": 0.0,
+     "p95": 0.0
+    }
+   },
+   "none_alone": {
+    "septic_rate": {
+     "mean": 0.0545,
+     "p5": 0.036,
+     "p95": 0.0721
+    },
+    "utility": {
+     "mean": -0.2279,
+     "p5": -0.5785,
+     "p95": 0.0443
+    },
+    "sensitivity": {
+     "mean": 0.2662,
+     "p5": 0.1333,
+     "p95": 0.3937
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 8.6061,
+     "p5": 7.9344,
+     "p95": 9.3359
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 9.3576,
+     "p5": 8.5982,
+     "p95": 10.1345
+    },
+    "utility_minus_xgb": {
+     "mean": -0.2375,
+     "p5": -0.4705,
+     "p95": -0.0197
+    },
+    "beats_xgb": {
+     "mean": 0.03,
+     "p5": 0.0,
+     "p95": 0.0
+    }
+   },
+   "r3_alone": {
+    "septic_rate": {
+     "mean": 0.0545,
+     "p5": 0.036,
+     "p95": 0.0721
+    },
+    "utility": {
+     "mean": -0.2018,
+     "p5": -0.5358,
+     "p95": 0.0698
+    },
+    "sensitivity": {
+     "mean": 0.2574,
+     "p5": 0.1429,
+     "p95": 0.4004
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 8.1409,
+     "p5": 7.4902,
+     "p95": 8.9135
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 8.9082,
+     "p5": 8.1771,
+     "p95": 9.6679
+    },
+    "utility_minus_xgb": {
+     "mean": -0.2114,
+     "p5": -0.4439,
+     "p95": -0.0045
+    },
+    "beats_xgb": {
+     "mean": 0.045,
+     "p5": 0.0,
+     "p95": 0.0
+    }
+   },
+   "r6_alone": {
+    "septic_rate": {
+     "mean": 0.0545,
+     "p5": 0.036,
+     "p95": 0.0721
+    },
+    "utility": {
+     "mean": -0.1763,
+     "p5": -0.5198,
+     "p95": 0.0843
+    },
+    "sensitivity": {
+     "mean": 0.2437,
+     "p5": 0.1304,
+     "p95": 0.3752
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 7.8255,
+     "p5": 7.146,
+     "p95": 8.5506
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 8.5985,
+     "p5": 7.8216,
+     "p95": 9.3702
+    },
+    "utility_minus_xgb": {
+     "mean": -0.1858,
+     "p5": -0.4212,
+     "p95": 0.0186
+    },
+    "beats_xgb": {
+     "mean": 0.095,
+     "p5": 0.0,
+     "p95": 1.0
+    }
+   },
+   "r12_alone": {
+    "septic_rate": {
+     "mean": 0.0545,
+     "p5": 0.036,
+     "p95": 0.0721
+    },
+    "utility": {
+     "mean": -0.18,
+     "p5": -0.5136,
+     "p95": 0.0862
+    },
+    "sensitivity": {
+     "mean": 0.2406,
+     "p5": 0.1141,
+     "p95": 0.3671
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 7.7459,
+     "p5": 7.0874,
+     "p95": 8.5009
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 8.529,
+     "p5": 7.7489,
+     "p95": 9.2707
+    },
+    "utility_minus_xgb": {
+     "mean": -0.1896,
+     "p5": -0.4173,
+     "p95": 0.0125
+    },
+    "beats_xgb": {
+     "mean": 0.07,
+     "p5": 0.0,
+     "p95": 1.0
+    }
+   }
+  },
+  "medical_heavy": {
+   "expected_septic_rate": 0.0603,
+   "xgb_alone": {
+    "septic_rate": {
+     "mean": 0.0604,
+     "p5": 0.044,
+     "p95": 0.08
+    },
+    "utility": {
+     "mean": 0.0761,
+     "p5": -0.0603,
+     "p95": 0.1942
+    },
+    "sensitivity": {
+     "mean": 0.2848,
+     "p5": 0.15,
+     "p95": 0.4139
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 2.6492,
+     "p5": 2.17,
+     "p95": 3.0879
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 3.0329,
+     "p5": 2.5361,
+     "p95": 3.5496
+    },
+    "utility_minus_xgb": {
+     "mean": 0.0,
+     "p5": 0.0,
+     "p95": 0.0
+    },
+    "beats_xgb": {
+     "mean": 0.0,
+     "p5": 0.0,
+     "p95": 0.0
+    }
+   },
+   "none_alone": {
+    "septic_rate": {
+     "mean": 0.0604,
+     "p5": 0.044,
+     "p95": 0.08
+    },
+    "utility": {
+     "mean": -0.0613,
+     "p5": -0.3093,
+     "p95": 0.1739
+    },
+    "sensitivity": {
+     "mean": 0.3404,
+     "p5": 0.1935,
+     "p95": 0.4801
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 7.422,
+     "p5": 6.882,
+     "p95": 7.9228
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 8.0405,
+     "p5": 7.4432,
+     "p95": 8.6459
+    },
+    "utility_minus_xgb": {
+     "mean": -0.1374,
+     "p5": -0.3142,
+     "p95": 0.0387
+    },
+    "beats_xgb": {
+     "mean": 0.13,
+     "p5": 0.0,
+     "p95": 1.0
+    }
+   },
+   "r3_alone": {
+    "septic_rate": {
+     "mean": 0.0604,
+     "p5": 0.044,
+     "p95": 0.08
+    },
+    "utility": {
+     "mean": -0.0281,
+     "p5": -0.2347,
+     "p95": 0.1993
+    },
+    "sensitivity": {
+     "mean": 0.3378,
+     "p5": 0.2058,
+     "p95": 0.4801
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 6.8151,
+     "p5": 6.2811,
+     "p95": 7.3587
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 7.4637,
+     "p5": 6.8167,
+     "p95": 8.1241
+    },
+    "utility_minus_xgb": {
+     "mean": -0.1043,
+     "p5": -0.2912,
+     "p95": 0.0649
+    },
+    "beats_xgb": {
+     "mean": 0.18,
+     "p5": 0.0,
+     "p95": 1.0
+    }
+   },
+   "r6_alone": {
+    "septic_rate": {
+     "mean": 0.0604,
+     "p5": 0.044,
+     "p95": 0.08
+    },
+    "utility": {
+     "mean": 0.0,
+     "p5": -0.1975,
+     "p95": 0.2204
+    },
+    "sensitivity": {
+     "mean": 0.3049,
+     "p5": 0.1794,
+     "p95": 0.4446
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 6.3835,
+     "p5": 5.8686,
+     "p95": 6.8904
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 7.0332,
+     "p5": 6.4218,
+     "p95": 7.6975
+    },
+    "utility_minus_xgb": {
+     "mean": -0.0761,
+     "p5": -0.2461,
+     "p95": 0.0822
+    },
+    "beats_xgb": {
+     "mean": 0.265,
+     "p5": 0.0,
+     "p95": 1.0
+    }
+   },
+   "r12_alone": {
+    "septic_rate": {
+     "mean": 0.0604,
+     "p5": 0.044,
+     "p95": 0.08
+    },
+    "utility": {
+     "mean": -0.0119,
+     "p5": -0.2236,
+     "p95": 0.2086
+    },
+    "sensitivity": {
+     "mean": 0.3321,
+     "p5": 0.1935,
+     "p95": 0.4688
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 6.4544,
+     "p5": 5.9831,
+     "p95": 6.9706
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 7.1018,
+     "p5": 6.4764,
+     "p95": 7.7409
+    },
+    "utility_minus_xgb": {
+     "mean": -0.088,
+     "p5": -0.2587,
+     "p95": 0.0729
+    },
+    "beats_xgb": {
+     "mean": 0.22,
+     "p5": 0.0,
+     "p95": 1.0
+    }
+   }
+  },
+  "flu_season": {
+   "expected_septic_rate": 0.108,
+   "xgb_alone": {
+    "septic_rate": {
+     "mean": 0.1087,
+     "p5": 0.0859,
+     "p95": 0.1341
+    },
+    "utility": {
+     "mean": 0.1989,
+     "p5": 0.1114,
+     "p95": 0.2916
+    },
+    "sensitivity": {
+     "mean": 0.2617,
+     "p5": 0.1729,
+     "p95": 0.3559
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 2.6751,
+     "p5": 2.2717,
+     "p95": 3.0369
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 3.4377,
+     "p5": 2.9115,
+     "p95": 3.9954
+    },
+    "utility_minus_xgb": {
+     "mean": 0.0,
+     "p5": 0.0,
+     "p95": 0.0
+    },
+    "beats_xgb": {
+     "mean": 0.0,
+     "p5": 0.0,
+     "p95": 0.0
+    }
+   },
+   "none_alone": {
+    "septic_rate": {
+     "mean": 0.1087,
+     "p5": 0.0859,
+     "p95": 0.1341
+    },
+    "utility": {
+     "mean": 0.2265,
+     "p5": 0.099,
+     "p95": 0.333
+    },
+    "sensitivity": {
+     "mean": 0.2917,
+     "p5": 0.1895,
+     "p95": 0.383
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 7.4655,
+     "p5": 6.829,
+     "p95": 8.0635
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 8.8351,
+     "p5": 8.0163,
+     "p95": 9.5813
+    },
+    "utility_minus_xgb": {
+     "mean": 0.0277,
+     "p5": -0.0901,
+     "p95": 0.1254
+    },
+    "beats_xgb": {
+     "mean": 0.675,
+     "p5": 0.0,
+     "p95": 1.0
+    }
+   },
+   "r3_alone": {
+    "septic_rate": {
+     "mean": 0.1087,
+     "p5": 0.0859,
+     "p95": 0.1341
+    },
+    "utility": {
+     "mean": 0.2386,
+     "p5": 0.118,
+     "p95": 0.3469
+    },
+    "sensitivity": {
+     "mean": 0.2883,
+     "p5": 0.1894,
+     "p95": 0.4
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 6.9451,
+     "p5": 6.3475,
+     "p95": 7.4953
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 8.3633,
+     "p5": 7.5258,
+     "p95": 9.1209
+    },
+    "utility_minus_xgb": {
+     "mean": 0.0397,
+     "p5": -0.0716,
+     "p95": 0.1466
+    },
+    "beats_xgb": {
+     "mean": 0.74,
+     "p5": 0.0,
+     "p95": 1.0
+    }
+   },
+   "r6_alone": {
+    "septic_rate": {
+     "mean": 0.1087,
+     "p5": 0.0859,
+     "p95": 0.1341
+    },
+    "utility": {
+     "mean": 0.2443,
+     "p5": 0.122,
+     "p95": 0.3513
+    },
+    "sensitivity": {
+     "mean": 0.2617,
+     "p5": 0.1551,
+     "p95": 0.3572
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 6.5929,
+     "p5": 5.9696,
+     "p95": 7.1864
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 8.0098,
+     "p5": 7.1382,
+     "p95": 8.7997
+    },
+    "utility_minus_xgb": {
+     "mean": 0.0454,
+     "p5": -0.0662,
+     "p95": 0.1536
+    },
+    "beats_xgb": {
+     "mean": 0.745,
+     "p5": 0.0,
+     "p95": 1.0
+    }
+   },
+   "r12_alone": {
+    "septic_rate": {
+     "mean": 0.1087,
+     "p5": 0.0859,
+     "p95": 0.1341
+    },
+    "utility": {
+     "mean": 0.2397,
+     "p5": 0.125,
+     "p95": 0.351
+    },
+    "sensitivity": {
+     "mean": 0.2786,
+     "p5": 0.1816,
+     "p95": 0.3779
+    },
+    "false_alarms_per_patient_day": {
+     "mean": 6.591,
+     "p5": 5.982,
+     "p95": 7.1475
+    },
+    "alerts_per_nurse_per_shift": {
+     "mean": 8.0146,
+     "p5": 7.1589,
+     "p95": 8.8006
+    },
+    "utility_minus_xgb": {
+     "mean": 0.0409,
+     "p5": -0.0699,
+     "p95": 0.1487
+    },
+    "beats_xgb": {
+     "mean": 0.73,
+     "p5": 0.0,
+     "p95": 1.0
+    }
+   }
+  }
+ }
+}

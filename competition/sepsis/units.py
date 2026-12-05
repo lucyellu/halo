@@ -9,6 +9,7 @@ subset with "This unit's usual sepsis rate is about X%." added; `split-rate` tur
       llm:base=<replies> llm:d=<replies> veto:sft=<replies> veto:grpo=<replies>
   python competition/sepsis/units.py stage-rate --out data/m-official --rates 3 6 12
   python competition/sepsis/units.py split-rate --replies data/m-official/base-rate.jsonl
+  python competition/sepsis/units.py score --out data/m-official --hours rate-hours.csv --results <json>       llm:none=data/m-official/base.jsonl llm:r3=data/m-official/base-rate-r3.jsonl ...
 """
 
 import argparse
@@ -133,7 +134,7 @@ def score_units(hours, systems, n, seeds):
 
 
 def score(args):
-    hours = pd.read_csv(Path(args.out) / "hours.csv")
+    hours = pd.read_csv(Path(args.out) / args.hours)
     systems = predictions(hours, args.runs)
     report, pool = score_units(hours, systems, args.n, args.seeds)
     # the distinct patients of one typical-B draw through the official scorer, to pin the fast utility to it
@@ -194,6 +195,7 @@ def main():
     sc = sub.add_parser("score")
     sc.add_argument("--out", required=True)
     sc.add_argument("--results", required=True)
+    sc.add_argument("--hours", default="hours.csv", help="rate-hours.csv for the rate-line subset")
     sc.add_argument("--n", type=int, default=500, help="patients per simulated unit draw")
     sc.add_argument("--seeds", type=int, default=200)
     sc.add_argument("runs", nargs="*")
