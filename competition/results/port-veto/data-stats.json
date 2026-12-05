@@ -1,0 +1,26 @@
+{
+ "every": 3,
+ "max_train": 0,
+ "max_val": 2000,
+ "val_share": 0.1,
+ "seed": 0,
+ "empty_last_rows": 5,
+ "train_patients": 8469,
+ "val_patients": 941,
+ "sft_train": {
+  "total": 53091,
+  "false_alarms": 49356,
+  "true_alarms": 3735,
+  "true_alarm_share": 0.0704
+ },
+ "sft_val": {
+  "total": 6036,
+  "false_alarms": 5561,
+  "true_alarms": 475,
+  "true_alarm_share": 0.0787
+ },
+ "b_eval": {
+  "b_alarm_rows": 47979,
+  "b_alarm_patients": 1950
+ }
+}

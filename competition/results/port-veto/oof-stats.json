@@ -1,0 +1,16 @@
+{
+ "model": "L:\\Projects\\white-circle\\halo-private\\competition\\sepsis\\models\\signature-clean",
+ "threshold": -0.00672232911802055,
+ "scale": 0.071765053135086,
+ "oof_utility_check": 0.2725,
+ "total_rows_kept": 630917,
+ "total_patients": 16269,
+ "alarm_rows": 167193,
+ "alarm_patients": 9410,
+ "true_alarm_rows": 12183,
+ "false_alarm_rows": 155010,
+ "early_septic_alarm_rows": 34488,
+ "non_septic_alarm_rows": 120522,
+ "true_alarm_share": 0.0729,
+ "true_alarm_patients": 1206
+}
