@@ -346,7 +346,7 @@ Simulated units, same 200 paired draws as above: mean utility (share of draws be
 - The port doubles XGBoost's utility at B's mix (0.155 vs 0.075) and beats it in every unit, without the ICU hour too (0.117). It is the
   strongest system we have, and the bar an LLM entry has to clear, not XGBoost.
 - It wins by alarming more and earlier, not by alarming less: 41% of M hours (XGBoost 25%), false alarms 4.9 vs 2.8 per patient-day,
-  about 75% more alerts per nurse. Training on the utility gain puts its alarms in the hours the metric pays for (85% of septic patients
+  about 80% more alerts per nurse. Training on the utility gain puts its alarms in the hours the metric pays for (85% of septic patients
   alarmed by onset + 3 h, vs 66%).
 - The time columns are worth 0.04 of its 0.155; the rest comes from the features (counts, signatures, moments) and the utility target.
-- Local CPU, about 4 min of training per variant, $0.
+- Local CPU, about 2 min of training per variant, $0.
