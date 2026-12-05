@@ -236,7 +236,7 @@ B balanced 150/150: XGBoost 0.298, SFT gated 0.289 (1 veto, wrong), GRPO gated 0
   (−26% false alarms, −15% alerts per case) but loses 8% of detections and 0.02 v6 on the snapshot.
 - Cost: none beyond J (P(veto) came from the same runs).
 
-# Dec 5: the official 2019 utility (L, M) and simulated units
+# Dec 5: the official 2019 utility (L, M, N) and simulated units
 
 Every number here is the PhysioNet 2019 normalized utility, computed by the Challenge's `evaluate_sepsis_score.py` (vendored unchanged in
 `competition/sepsis/`) or by the vectorized form in `official.py`, which matches it to four decimals wherever both ran. Reference points:
@@ -316,3 +316,37 @@ retraining. 2 × 13 min of H100, about $2.0.
 - Telling the flu-season unit its true, doubled rate (12%) does not beat "about 6%" for either model. The line acts as a generic calm-down
   nudge, not as a threshold the model adjusts. Base with "about 6%" still trails XGBoost in a typical unit (−0.022 paired) and wins on
   medical-heavy units (+0.059) and flu season (+0.024).
+
+## N. Port of the 2019 winner (`sepsis/signature_entry.py`, `m-official/m-signature.json`)
+
+Morrill et al., "Can I get your Signature?", rebuilt from their code (clone read only) on our A-train split and scored on the M sample and
+the simulated units. Their features per hour: 8 h counts of each lab and Temp (before forward fill), forward-filled values, ShockIndex,
+partial SOFA, BUN/creatinine, 7 h 2nd and 3rd moments and 6 h max/min of the vitals, and the depth-3 logsignature of the lead-lag path
+over 7 h for BUN/CR, partial SOFA, MAP, HR and SBP (computed in numpy; `signatory` does not install here). Target: each hour's utility gain
+from alarming (u_alarm − u_hold), LightGBM regressor (500 trees, lr 0.05; their tuned parameters are not in the repo), threshold on
+out-of-fold A-train utility. Their `hospital` column is dropped. "No time" also drops ICULOS and HospAdmTime, as L's XGBoost does.
+
+| | OOF utility, A-train | Official utility, M sample | **Utility at B's mix** | AUROC (hourly) | Sensitivity | False alarms / patient-day | Alerts / true case |
+|---|---|---|---|---|---|---|---|
+| XGBoost alone (L) | 0.258 | 0.279 | 0.075 | 0.607 | 0.229 | 2.81 | 375 |
+| 2019 winner port | 0.390 | 0.511 | **0.155** | 0.657 | 0.297 | 4.92 | 524 |
+| 2019 winner port, no time | 0.313 | 0.451 | **0.117** | 0.664 | 0.322 | 4.60 | 431 |
+
+Simulated units, same 200 paired draws as above: mean utility (share of draws beating XGBoost), alerts per nurse per shift.
+
+| Unit | XGBoost | port | port, no time | Alerts / nurse / shift: XGB, port, no time |
+|---|---|---|---|---|
+| Typical B | 0.055 | **0.147 (80%)** | 0.105 (70%) | 3.2, 5.8, 5.2 |
+| Older | 0.066 | 0.154 (79%) | 0.115 (70%) | 3.1, 5.4, 5.0 |
+| Younger | 0.074 | 0.117 (67%) | 0.079 (51%) | 3.2, 6.2, 5.5 |
+| Surgical-heavy | 0.068 | 0.083 (58%) | 0.053 (45%) | 3.8, 6.9, 6.3 |
+| Medical-heavy | 0.024 | 0.141 (88%) | 0.122 (87%) | 3.3, 5.6, 5.0 |
+| Flu season | 0.192 | 0.348 (99%) | 0.298 (94%) | 3.5, 6.5, 5.6 |
+
+- The port doubles XGBoost's utility at B's mix (0.155 vs 0.075) and beats it in every unit, without the ICU hour too (0.117). It is the
+  strongest system we have, and the bar an LLM entry has to clear, not XGBoost.
+- It wins by alarming more and earlier, not by alarming less: 41% of M hours (XGBoost 25%), false alarms 4.9 vs 2.8 per patient-day,
+  about 75% more alerts per nurse. Training on the utility gain puts its alarms in the hours the metric pays for (85% of septic patients
+  alarmed by onset + 3 h, vs 66%).
+- The time columns are worth 0.04 of its 0.155; the rest comes from the features (counts, signatures, moments) and the utility target.
+- Local CPU, about 4 min of training per variant, $0.
