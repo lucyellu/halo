@@ -65,6 +65,7 @@ def main():
             ok, alarm, _, _ = parse(final_answer(text))
             rec = {"case_id": r["case_id"], "set": r["set"], "mix": r["mix"], "label": r["label"], "hbo": r["hbo"],
                    "ok": ok, "alarm": alarm, "tokens": len(o.outputs[0].token_ids), "reply": text}  # fmt: skip
+            rec |= {k: r[k] for k in ("xgb", "xgb_alarm") if k in r}  # task F: the risk score shown in the prompt
             records.append(rec)
             f.write(json.dumps(rec) + "\n")
     metrics = by_set_and_mix(records)

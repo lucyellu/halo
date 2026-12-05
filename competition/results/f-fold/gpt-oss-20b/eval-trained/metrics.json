@@ -1,0 +1,58 @@
+{
+ "B/balanced": {
+  "n": 300,
+  "n_septic": 150,
+  "score_v6": 0.2861,
+  "sensitivity": 0.5267,
+  "false_alarm_rate": 0.1667,
+  "parse_rate": 1.0,
+  "tokens_per_answer": 47.1067,
+  "agree_with_xgb": 0.8633,
+  "overrides": 41,
+  "overrides_to_alarm": 37,
+  "overrides_to_alarm_right": 21,
+  "overrides_to_hold": 4,
+  "overrides_to_hold_right": 0,
+  "overrides_right_share": 0.5122,
+  "override_utility_gain": -3.5
+ },
+ "B/natural": {
+  "n": 300,
+  "n_septic": 17,
+  "score_v6": 0.1365,
+  "sensitivity": 0.4118,
+  "false_alarm_rate": 0.1625,
+  "parse_rate": 1.0,
+  "tokens_per_answer": 46.69,
+  "agree_with_xgb": 0.88,
+  "overrides": 36,
+  "overrides_to_alarm": 33,
+  "overrides_to_alarm_right": 2,
+  "overrides_to_hold": 3,
+  "overrides_to_hold_right": 1,
+  "overrides_right_share": 0.0833,
+  "override_utility_gain": -61.8333
+ },
+ "B/natural-large": {
+  "n": 2000,
+  "n_septic": 114,
+  "score_v6": 0.3107,
+  "sensitivity": 0.5263,
+  "false_alarm_rate": 0.141,
+  "parse_rate": 1.0,
+  "tokens_per_answer": 46.4345,
+  "agree_with_xgb": 0.8985,
+  "overrides": 203,
+  "overrides_to_alarm": 177,
+  "overrides_to_alarm_right": 16,
+  "overrides_to_hold": 26,
+  "overrides_to_hold_right": 23,
+  "overrides_right_share": 0.1921,
+  "override_utility_gain": -255.6667
+ },
+ "_timing_s": {
+  "load": 356.6,
+  "generate": 28.8,
+  "charts": 2036
+ }
+}

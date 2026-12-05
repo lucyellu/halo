@@ -9,7 +9,8 @@ Outputs (in --out):
   sft-train.jsonl        A-train, 50% septic: {messages: [system, user, assistant]} for Halo SFT
   eval-A.jsonl/eval-B.jsonl   {case_id, set, mix: [natural|balanced], label, hbo, chart, prompt}: 300 charts at
                          the hospital's natural septic share, plus septic charts to make a 150/150 balanced set whose
-                         non-septic half is the first 150 natural non-septic charts
+                         non-septic half is the first 150 natural non-septic charts; B adds a natural-large set
+                         (default 2,000 charts) that contains the natural 300
   tabular-*.csv          one row per chart for the Kaggle baselines (features from the same 24 h window)
 
   python competition/sepsis/stage_2019.py --out data/d-trainability
@@ -193,12 +194,15 @@ def build(args):
             n_pos = round(args.n_eval * share)
             natural = septic[:n_pos] + controls[: args.n_eval - n_pos]
             balanced = septic[: args.n_eval // 2] + controls[: args.n_eval // 2]
-            tag = {c[0]: [] for c in natural + balanced}
-            for c in natural:
-                tag[c[0]].append("natural")
-            for c in balanced:
-                tag[c[0]].append("balanced")
-            chosen = list({c[0]: c for c in natural + balanced}.values())
+            # a larger natural set on B (task F); its first charts are the natural 300, so the D sets are unchanged
+            n_large = args.n_natural_large if name == "B" else 0
+            n_pos_large = round(n_large * share)
+            large = septic[:n_pos_large] + controls[: n_large - n_pos_large]
+            tag = {c[0]: [] for c in natural + balanced + large}
+            for mix, group in (("natural", natural), ("balanced", balanced), ("natural-large", large)):
+                for c in group:
+                    tag[c[0]].append(mix)
+            chosen = list({c[0]: c for c in natural + balanced + large}.values())
         rows, table = [], []
         for pid, cut, label, hbo in chosen:
             stay = stays[pid]
@@ -240,6 +244,7 @@ def main():
     parser.add_argument("--out", required=True)
     parser.add_argument("--test-share", type=float, default=0.2)
     parser.add_argument("--n-eval", type=int, default=300)
+    parser.add_argument("--n-natural-large", type=int, default=2000, help="natural-mix charts on B (0: none)")
     parser.add_argument("--seed", type=int, default=0)
     build(parser.parse_args())
 

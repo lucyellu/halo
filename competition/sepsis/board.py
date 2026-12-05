@@ -19,7 +19,33 @@ def summarize(records):
     }
     if all("tokens" in r for r in records) and records:
         out["tokens_per_answer"] = sum(r["tokens"] for r in records) / len(records)
+    if all("xgb_alarm" in r for r in records) and records:
+        out |= overrides(records)
     return {k: round(v, 4) if isinstance(v, float) else v for k, v in out.items()}
+
+
+def overrides(records):
+    """How often a readable reply decides against the XGBoost alarm shown in its prompt, and how often that was right.
+
+    Right means the reply's decision matches the chart's class (an alarm on a septic chart, a hold on any other);
+    utility_gain is the summed v6 utility of the overriding replies minus what following XGBoost would have earned.
+    """
+    flips = [r for r in records if r["ok"] and r["alarm"] != r["xgb_alarm"]]
+    right = [r for r in flips if r["alarm"] == is_septic(r["label"], r["hbo"])]
+    gain = sum(
+        utility(r["label"], r["hbo"], r["alarm"]) - utility(r["label"], r["hbo"], r["xgb_alarm"]) for r in flips
+    )
+    to_alarm = [r for r in flips if r["alarm"]]
+    return {
+        "agree_with_xgb": 1 - len(flips) / len(records),
+        "overrides": len(flips),
+        "overrides_to_alarm": len(to_alarm),
+        "overrides_to_alarm_right": sum(is_septic(r["label"], r["hbo"]) for r in to_alarm),
+        "overrides_to_hold": len(flips) - len(to_alarm),
+        "overrides_to_hold_right": len(right) - sum(is_septic(r["label"], r["hbo"]) for r in to_alarm),
+        "overrides_right_share": len(right) / len(flips) if flips else 0.0,
+        "override_utility_gain": gain,
+    }
 
 
 def by_set_and_mix(records):

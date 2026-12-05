@@ -1,0 +1,51 @@
+{
+ "threshold": 0.36,
+ "oof_auc": 0.8346,
+ "oof_v6": 0.4147,
+ "fit_seconds": 7.3,
+ "A-test/natural": {
+  "n": 300,
+  "n_septic": 27,
+  "score_v6": 0.2902,
+  "sensitivity": 0.5926,
+  "false_alarm_rate": 0.1758,
+  "parse_rate": 1.0,
+  "auc": 0.8183
+ },
+ "A-test/balanced": {
+  "n": 300,
+  "n_septic": 150,
+  "score_v6": 0.3611,
+  "sensitivity": 0.6533,
+  "false_alarm_rate": 0.1933,
+  "parse_rate": 1.0,
+  "auc": 0.8195
+ },
+ "B/natural": {
+  "n": 300,
+  "n_septic": 17,
+  "score_v6": 0.2964,
+  "sensitivity": 0.4118,
+  "false_alarm_rate": 0.0565,
+  "parse_rate": 1.0,
+  "auc": 0.7015
+ },
+ "B/balanced": {
+  "n": 300,
+  "n_septic": 150,
+  "score_v6": 0.2978,
+  "sensitivity": 0.4133,
+  "false_alarm_rate": 0.06,
+  "parse_rate": 1.0,
+  "auc": 0.7541
+ },
+ "B/natural-large": {
+  "n": 2000,
+  "n_septic": 114,
+  "score_v6": 0.2947,
+  "sensitivity": 0.4123,
+  "false_alarm_rate": 0.0679,
+  "parse_rate": 1.0,
+  "auc": 0.7284
+ }
+}

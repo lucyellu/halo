@@ -1,12 +1,16 @@
-"""Trainability test (task D): the same LoRA SFT recipe on gpt-oss-20b and Nemotron 3.5 Lightning, one Modal H100 each.
+"""Trainability test (task D) and the XGBoost-score SFT (task F): one LoRA SFT recipe, one Modal H100 per model.
 
 Per model, in parallel: vLLM eval of the base -> Halo 1.3.0 LoRA SFT (200 steps on A-train) -> streaming merge
 (CPU) -> vLLM eval of the merged model. Every stage's timeout comes from a per-model budget, so the whole run stays
-under BUDGET_USD whatever fails; a failed stage is recorded and the pipeline moves on. Results go to the Volume at
-/d/results.json (plus logs and per-chart outputs under /d/<model>/).
+under the budget whatever fails; a failed stage is recorded and the pipeline moves on. An experiment is a folder on
+the Volume: /<exp>/data holds sft-train.jsonl and the eval-*.jsonl sets, results go to /<exp>/results.json (plus logs
+and per-chart outputs under /<exp>/<model>/).
 
     modal volume put halo-runs data/d-trainability /d/data
     MODAL_IMAGE_BUILDER_VERSION=2025.06 python -m modal run --detach competition/modal_trainability.py
+    # task F: gpt-oss only, prompts with the XGBoost score line (competition/sepsis/xgb_values.py)
+    modal volume put halo-runs data/f-fold/fold /f/data
+    MODAL_IMAGE_BUILDER_VERSION=2025.06 python -m modal run --detach competition/modal_trainability.py         --exp f --models gpt-oss-20b --budget 6
 """
 
 import json
@@ -17,11 +21,10 @@ from pathlib import Path
 
 import modal
 
-BUDGET_USD = 14.0  # both models together; the task's hard stop is $15
 GPU_USD_H = 3.95 + 4 * 0.047 + 64 * 0.008  # H100 + 4 cores + 64 GiB (Modal list prices, Dec 2026)
 CPU_USD_H = 4 * 0.047 + 32 * 0.008
 EVAL_MAX_S, MERGE_MAX_S, TRAIN_MAX_S = 20 * 60, 30 * 60, 90 * 60
-ROOT = Path("/mnt/halo/d")
+ROOT = Path("/mnt/halo")
 HF_ENV = {
     "HF_HOME": "/mnt/halo/hf",
     "HF_DATASETS_CACHE": "/mnt/halo/hf/datasets",
@@ -50,7 +53,6 @@ MODELS = {
     },
 }
 RECIPE = {  # identical for both models: LoRA r=32 on the non-expert projections, experts and router frozen
-    "dataset": [str(ROOT / "data" / "sft-train.jsonl")],
     "conversation_field": "messages",
     "test_size": 0.02,
     "use_peft": True,
@@ -158,11 +160,11 @@ def fetch(hf_id: str) -> dict:
 
 
 @app.function(image=vllm_image, gpu="H100", cpu=4, memory=65536, volumes=VOL, timeout=EVAL_MAX_S)
-def evaluate(name: str, model_path: str, tag: str, deadline_s: float) -> dict:
-    out = ROOT / name / f"eval-{tag}"
-    log = ROOT / name / f"eval-{tag}.log"
-    cmd = ["python", "/opt/sepsis/eval_vllm.py", "--model", model_path, "--out", str(out),
-           "--data", str(ROOT / "data" / "eval-A.jsonl"), str(ROOT / "data" / "eval-B.jsonl"),
+def evaluate(exp: str, name: str, model_path: str, tag: str, deadline_s: float) -> dict:
+    out = ROOT / exp / name / f"eval-{tag}"
+    log = ROOT / exp / name / f"eval-{tag}.log"
+    data = sorted(str(f) for f in (ROOT / exp / "data").glob("eval-*.jsonl"))
+    cmd = ["python", "/opt/sepsis/eval_vllm.py", "--model", model_path, "--out", str(out), "--data", *data,
            *MODELS[name]["eval_args"]]  # fmt: skip
     rc, secs = run(cmd, log, deadline_s, cwd="/opt/sepsis")
     volume.commit()
@@ -171,14 +173,14 @@ def evaluate(name: str, model_path: str, tag: str, deadline_s: float) -> dict:
 
 
 @app.function(image=train_image, gpu="H100", cpu=4, memory=65536, volumes=VOL, timeout=TRAIN_MAX_S)
-def train(name: str, deadline_s: float) -> dict:
+def train(exp: str, name: str, deadline_s: float) -> dict:
     import yaml  # noqa: PLC0415 (installed in the Halo image only)
 
     spec = MODELS[name]
-    work = ROOT / name
+    work = ROOT / exp / name
     out_dir = work / "ckpt"
-    config = {"model_name_or_path": spec["hf"], **RECIPE, **spec["yaml"], "lora_target_modules": spec["targets"],
-              "output_dir": str(out_dir)}  # fmt: skip
+    config = {"model_name_or_path": spec["hf"], "dataset": [str(ROOT / exp / "data" / "sft-train.jsonl")], **RECIPE,
+              **spec["yaml"], "lora_target_modules": spec["targets"], "output_dir": str(out_dir)}  # fmt: skip
     work.mkdir(parents=True, exist_ok=True)
     (work / "sft.yaml").write_text(yaml.safe_dump(config, sort_keys=False))
     log = work / "train.log"
@@ -200,9 +202,9 @@ def train(name: str, deadline_s: float) -> dict:
 
 
 @app.function(image=train_image, cpu=4, memory=32768, volumes=VOL, timeout=MERGE_MAX_S)
-def merge(name: str, adapter: str, deadline_s: float) -> dict:
-    out = ROOT / name / "merged"
-    log = ROOT / name / "merge.log"
+def merge(exp: str, name: str, adapter: str, deadline_s: float) -> dict:
+    out = ROOT / exp / name / "merged"
+    log = ROOT / exp / name / "merge.log"
     cmd = ["python", "scripts/after_training/merge_peft_adapters.py", "--adapter_dir", adapter, "--output_dir",
            str(out), "--streaming"]  # fmt: skip
     rc, secs = run(cmd, log, deadline_s)
@@ -216,7 +218,7 @@ def merge(name: str, adapter: str, deadline_s: float) -> dict:
 
 
 @app.function(image=train_image, cpu=1, memory=2048, volumes=VOL, timeout=6 * 60 * 60)
-def pipeline(name: str, budget: float) -> dict:
+def pipeline(exp: str, name: str, budget: float) -> dict:
     """eval base -> train -> merge -> eval trained, each stage's timeout cut to what the budget has left."""
     spent, report = 0.0, {"model": name, "hf": MODELS[name]["hf"], "budget_usd": budget, "stages": {}}
 
@@ -228,7 +230,7 @@ def pipeline(name: str, budget: float) -> dict:
             return None
         t0 = time.time()
         try:
-            result = fn.with_options(timeout=int(allowed)).remote(name, *args, allowed - 240)
+            result = fn.with_options(timeout=int(allowed)).remote(exp, name, *args, allowed - 240)
         except Exception as e:  # noqa: BLE001 (a timeout or crash is recorded, the pipeline goes on)
             result = {"error": f"{type(e).__name__}: {e}"}
         secs = time.time() - t0
@@ -236,8 +238,8 @@ def pipeline(name: str, budget: float) -> dict:
         result["billed_estimate_usd"] = round(secs / 3600 * rate, 3)
         report["stages"][key] = result
         report["spent_estimate_usd"] = round(spent, 3)
-        (ROOT / name).mkdir(parents=True, exist_ok=True)
-        (ROOT / name / "report.json").write_text(json.dumps(report, indent=1))
+        (ROOT / exp / name).mkdir(parents=True, exist_ok=True)
+        (ROOT / exp / name / "report.json").write_text(json.dumps(report, indent=1))
         volume.commit()
         return result
 
@@ -252,17 +254,18 @@ def pipeline(name: str, budget: float) -> dict:
 
 
 @app.function(image=train_image, cpu=1, memory=2048, volumes=VOL, timeout=7 * 60 * 60)
-def run_all() -> dict:
-    fetched = [c.get() for c in [fetch.spawn(spec["hf"]) for spec in MODELS.values()]]
-    calls = [pipeline.spawn(name, BUDGET_USD / len(MODELS)) for name in MODELS]
+def run_all(exp: str, models: list[str], budget: float) -> dict:
+    fetched = [c.get() for c in [fetch.spawn(MODELS[name]["hf"]) for name in models]]
+    calls = [pipeline.spawn(exp, name, budget / len(models)) for name in models]
     reports = [c.get() for c in calls]
     results = {"fetch": fetched, "models": reports, "finished": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
                "spent_estimate_usd": round(sum(r.get("spent_estimate_usd", 0) for r in reports), 3)}  # fmt: skip
-    (ROOT / "results.json").write_text(json.dumps(results, indent=1))
+    (ROOT / exp / "results.json").write_text(json.dumps(results, indent=1))
     volume.commit()
     return results
 
 
 @app.local_entrypoint()
-def main() -> None:
-    print(json.dumps(run_all.remote(), indent=1))
+def main(exp: str = "d", models: str = ",".join(MODELS), budget: float = 14.0) -> None:
+    """budget: USD for all models together (task D's hard stop was $15)."""
+    print(json.dumps(run_all.remote(exp, models.split(","), budget), indent=1))
