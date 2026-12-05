@@ -198,14 +198,21 @@ def report_row(hours, prob, pred):
 
 
 def predictions(hours, runs):
-    """{system: (probability, decision)} per hour for XGBoost alone and each "llm:<name>=<replies>" or
-    "veto:<name>=<replies>" run; the veto rows also carry their veto count."""
+    """{system: (probability, decision)} per hour for XGBoost alone and each "llm:<name>=<replies>",
+    "veto:<name>=<replies>" or "table:<name>=<csv of pid, row, prob, alarm>" run; the veto rows also carry their veto
+    count."""
     keys = (hours.pid + "@h" + hours.cut.astype(str)).to_numpy()
     alarm = hours.alarm.to_numpy()
     systems = {"xgb_alone": (hours.score.to_numpy(), alarm, {})}
     for spec in runs:
         kind, rest = spec.split(":", 1)
         name, path = rest.split("=", 1)
+        if kind == "table":
+            t = hours[["pid", "row"]].merge(pd.read_csv(path), on=["pid", "row"], how="left", validate="1:1")
+            if t.prob.isna().any():
+                raise ValueError(f"{name}: {int(t.prob.isna().sum())} hours missing from {path}")
+            systems[name] = (t.prob.to_numpy(), t.alarm.to_numpy(bool), {})
+            continue
         replies = read_replies(path)
         if kind == "llm":
             # P(alarm) at asked hours, carried forward to the hours between; greedy decision = P(alarm) >= 0.5
@@ -254,7 +261,7 @@ def main():
     sc = sub.add_parser("score")
     sc.add_argument("--out", required=True)
     sc.add_argument("--results", required=True)
-    sc.add_argument("runs", nargs="*", help="llm:<name>=out.jsonl or veto:<name>=out.jsonl")
+    sc.add_argument("runs", nargs="*", help="llm:<name>=out.jsonl, veto:<name>=out.jsonl or table:<name>=out.csv")
     args = ap.parse_args()
     {"train": train, "stage": stage, "score": score}[args.cmd](args)
 
