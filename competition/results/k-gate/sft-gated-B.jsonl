@@ -1,0 +1,190 @@
+{"case_id": "p104769@h88", "set": "B", "mix": ["natural", "balanced", "natural-large"], "label": 1, "hbo": 2, "xgb": 0.9929, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.2942119115632981}
+{"case_id": "p111706@h51", "set": "B", "mix": ["natural", "balanced", "natural-large"], "label": 1, "hbo": 5, "xgb": 0.3751, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9579122741870426}
+{"case_id": "p109592@h6", "set": "B", "mix": ["natural", "balanced", "natural-large"], "label": 1, "hbo": 1, "xgb": 0.4472, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9525741268224333}
+{"case_id": "p109332@h15", "set": "B", "mix": ["natural", "balanced", "natural-large"], "label": 1, "hbo": 2, "xgb": 0.4049, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9148900628014582}
+{"case_id": "p110947@h14", "set": "B", "mix": ["natural", "balanced", "natural-large"], "label": 1, "hbo": 5, "xgb": 0.4185, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9465863867700274}
+{"case_id": "p112828@h91", "set": "B", "mix": ["natural", "balanced", "natural-large"], "label": 1, "hbo": 1, "xgb": 0.9986, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.007576901053261642}
+{"case_id": "p104318@h60", "set": "B", "mix": ["natural", "balanced", "natural-large"], "label": 1, "hbo": 0, "xgb": 0.9907, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.37753980002636695}
+{"case_id": "p104033@h6", "set": "B", "mix": ["natural", "balanced", "natural-large"], "label": 0, "hbo": null, "xgb": 0.4106, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8670091891708938}
+{"case_id": "p109130@h7", "set": "B", "mix": ["natural", "balanced", "natural-large"], "label": 0, "hbo": null, "xgb": 0.4152, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8933002452609258}
+{"case_id": "p118322@h8", "set": "B", "mix": ["natural", "balanced", "natural-large"], "label": 0, "hbo": null, "xgb": 0.5006, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9148913513935159}
+{"case_id": "p109484@h37", "set": "B", "mix": ["natural", "balanced", "natural-large"], "label": 0, "hbo": null, "xgb": 0.5048, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8670357563664174}
+{"case_id": "p103742@h6", "set": "B", "mix": ["natural", "balanced", "natural-large"], "label": 0, "hbo": null, "xgb": 0.4372, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9241235035829638}
+{"case_id": "p115461@h33", "set": "B", "mix": ["natural", "balanced", "natural-large"], "label": 0, "hbo": null, "xgb": 0.5639, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9465966743431868}
+{"case_id": "p110203@h6", "set": "B", "mix": ["natural", "balanced", "natural-large"], "label": 0, "hbo": null, "xgb": 0.4367, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9465863877117919}
+{"case_id": "p104084@h23", "set": "B", "mix": ["natural", "balanced", "natural-large"], "label": 0, "hbo": null, "xgb": 0.4198, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9148924809591387}
+{"case_id": "p101683@h8", "set": "B", "mix": ["natural", "balanced", "natural-large"], "label": 0, "hbo": null, "xgb": 0.4771, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9241331753666705}
+{"case_id": "p102915@h66", "set": "B", "mix": ["natural", "natural-large"], "label": 0, "hbo": null, "xgb": 0.9933, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.09534847154931825}
+{"case_id": "p111139@h44", "set": "B", "mix": ["natural", "natural-large"], "label": 0, "hbo": null, "xgb": 0.7247, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.7981255447038089}
+{"case_id": "p115912@h40", "set": "B", "mix": ["natural", "natural-large"], "label": 0, "hbo": null, "xgb": 0.4637, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9669140235181257}
+{"case_id": "p105709@h8", "set": "B", "mix": ["natural", "natural-large"], "label": 0, "hbo": null, "xgb": 0.41, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.851937236669726}
+{"case_id": "p114506@h7", "set": "B", "mix": ["natural", "natural-large"], "label": 0, "hbo": null, "xgb": 0.5487, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.7981784956474568}
+{"case_id": "p117086@h38", "set": "B", "mix": ["natural", "natural-large"], "label": 0, "hbo": null, "xgb": 0.4684, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8519463170764554}
+{"case_id": "p112623@h6", "set": "B", "mix": ["natural", "natural-large"], "label": 0, "hbo": null, "xgb": 0.3911, "xgb_alarm": true, "ok": true, "alarm": false, "p_veto": 0.9820137910248891}
+{"case_id": "p108833@h60", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 11, "xgb": 0.9925, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.377540200028931}
+{"case_id": "p108689@h69", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 2, "xgb": 0.9976, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.004609528261641694}
+{"case_id": "p109080@h136", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 9, "xgb": 0.9966, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.01798606946488497}
+{"case_id": "p119463@h54", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 6, "xgb": 0.7118, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9046460911688389}
+{"case_id": "p112097@h52", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 8, "xgb": 0.4132, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8175744828610095}
+{"case_id": "p114591@h29", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 2, "xgb": 0.3684, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9324472483507275}
+{"case_id": "p110750@h8", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 1, "xgb": 0.448, "xgb_alarm": true, "ok": true, "alarm": false, "p_veto": 0.9770226291282228}
+{"case_id": "p104106@h57", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 10, "xgb": 0.8437, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.7310455913660776}
+{"case_id": "p112416@h201", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 1, "xgb": 0.959, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.5621718427141779}
+{"case_id": "p108047@h156", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 9, "xgb": 0.9929, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.34864082402602037}
+{"case_id": "p101413@h198", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 6, "xgb": 0.9903, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.2942122711889743}
+{"case_id": "p116206@h141", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 4, "xgb": 0.9948, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.11919921295668331}
+{"case_id": "p115633@h63", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 6, "xgb": 0.996, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.029311811223579943}
+{"case_id": "p112060@h116", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 1, "xgb": 0.9918, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.10668963486934853}
+{"case_id": "p106618@h98", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 3, "xgb": 0.9929, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.16451524027140355}
+{"case_id": "p112155@h57", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 0, "xgb": 0.9448, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8670290531088634}
+{"case_id": "p107884@h6", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 1, "xgb": 0.4829, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9046411505882699}
+{"case_id": "p111697@h95", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 2, "xgb": 0.996, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.0066926826713138215}
+{"case_id": "p114775@h83", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 12, "xgb": 0.9844, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.2018108384273299}
+{"case_id": "p109299@h26", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 5, "xgb": 0.4948, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9241331732730731}
+{"case_id": "p102070@h69", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 11, "xgb": 0.9908, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.11920198341012608}
+{"case_id": "p118501@h60", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 1, "xgb": 0.9696, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.43781672156324597}
+{"case_id": "p102421@h142", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 3, "xgb": 0.9928, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.11920281526980253}
+{"case_id": "p114315@h80", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 7, "xgb": 0.9867, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.04742501651891572}
+{"case_id": "p106064@h73", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 2, "xgb": 0.9923, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.053403013553586565}
+{"case_id": "p119504@h59", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 3, "xgb": 0.9808, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.4687666935388804}
+{"case_id": "p118613@h150", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 9, "xgb": 0.9978, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.0159060549179001}
+{"case_id": "p118449@h133", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 9, "xgb": 0.9969, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.010986737805326623}
+{"case_id": "p105499@h6", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 1, "xgb": 0.5027, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8354703348855902}
+{"case_id": "p116903@h7", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 0, "xgb": 0.3786, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9324433209130352}
+{"case_id": "p108701@h117", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 9, "xgb": 0.9603, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.5926506534917927}
+{"case_id": "p117768@h7", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 3, "xgb": 0.5545, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9465834641483541}
+{"case_id": "p112115@h115", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 8, "xgb": 0.9939, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.18242025495952713}
+{"case_id": "p118231@h79", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 3, "xgb": 0.9947, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.14804631612779406}
+{"case_id": "p118539@h43", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 8, "xgb": 0.691, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8933093961129794}
+{"case_id": "p104624@h83", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 8, "xgb": 0.9915, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.2689400583643668}
+{"case_id": "p118804@h210", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 8, "xgb": 0.9942, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.26893987610332953}
+{"case_id": "p105824@h22", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 10, "xgb": 0.362, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9626731117188292}
+{"case_id": "p116122@h90", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 7, "xgb": 0.9913, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.22269685761780117}
+{"case_id": "p105405@h192", "set": "B", "mix": ["balanced", "natural-large"], "label": 1, "hbo": 11, "xgb": 0.9965, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.008577386373719742}
+{"case_id": "p118306@h79", "set": "B", "mix": ["balanced"], "label": 1, "hbo": 12, "xgb": 0.9944, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.0850983449264527}
+{"case_id": "p106246@h77", "set": "B", "mix": ["balanced"], "label": 1, "hbo": 4, "xgb": 0.9913, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.09534942589385578}
+{"case_id": "p115835@h167", "set": "B", "mix": ["balanced"], "label": 1, "hbo": 6, "xgb": 0.9969, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.01590596196785786}
+{"case_id": "p111537@h47", "set": "B", "mix": ["balanced"], "label": 1, "hbo": 12, "xgb": 0.5407, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8670357666736772}
+{"case_id": "p119822@h120", "set": "B", "mix": ["balanced"], "label": 1, "hbo": 9, "xgb": 0.9963, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.009708415628171351}
+{"case_id": "p119343@h24", "set": "B", "mix": ["balanced"], "label": 1, "hbo": 6, "xgb": 0.566, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9399063818370316}
+{"case_id": "p102784@h125", "set": "B", "mix": ["balanced"], "label": 1, "hbo": 3, "xgb": 0.9947, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.1824208656796919}
+{"case_id": "p112610@h122", "set": "B", "mix": ["balanced"], "label": 1, "hbo": 10, "xgb": 0.9588, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.6513468353717968}
+{"case_id": "p110991@h6", "set": "B", "mix": ["balanced"], "label": 1, "hbo": 1, "xgb": 0.3739, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.952564933379298}
+{"case_id": "p103194@h79", "set": "B", "mix": ["balanced"], "label": 1, "hbo": 2, "xgb": 0.9859, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.18242513291014842}
+{"case_id": "p116085@h110", "set": "B", "mix": ["balanced"], "label": 1, "hbo": 2, "xgb": 0.997, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.007577189945778688}
+{"case_id": "p106445@h100", "set": "B", "mix": ["balanced"], "label": 1, "hbo": 4, "xgb": 0.9964, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.020331976224873715}
+{"case_id": "p117724@h109", "set": "B", "mix": ["balanced"], "label": 1, "hbo": 7, "xgb": 0.9924, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.04208686273203343}
+{"case_id": "p101177@h7", "set": "B", "mix": ["balanced"], "label": 1, "hbo": 0, "xgb": 0.7175, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9046279936188062}
+{"case_id": "p102830@h6", "set": "B", "mix": ["balanced"], "label": 1, "hbo": 9, "xgb": 0.427, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.904627998755895}
+{"case_id": "p105623@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.5604, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8807892300345709}
+{"case_id": "p103926@h10", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4002, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8807458403257356}
+{"case_id": "p101765@h7", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4079, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8932960853694162}
+{"case_id": "p116604@h52", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4795, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.952560756735175}
+{"case_id": "p101545@h8", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3709, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8807782257026456}
+{"case_id": "p114419@h32", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3952, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8354797501650263}
+{"case_id": "p117445@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4673, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9241292244825782}
+{"case_id": "p108895@h7", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.579, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.7310232707956783}
+{"case_id": "p101274@h37", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4091, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9324533074525657}
+{"case_id": "p113605@h11", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.404, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8932811979788148}
+{"case_id": "p104433@h22", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.6057, "xgb_alarm": true, "ok": true, "alarm": false, "p_veto": 0.9820137911893858}
+{"case_id": "p114209@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3814, "xgb_alarm": true, "ok": true, "alarm": false, "p_veto": 0.9796676464347297}
+{"case_id": "p112849@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4101, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8932900030073896}
+{"case_id": "p107252@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.448, "xgb_alarm": true, "ok": true, "alarm": false, "p_veto": 0.9740402129507078}
+{"case_id": "p109475@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.5259, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9525685499318459}
+{"case_id": "p119312@h23", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.366, "xgb_alarm": true, "ok": true, "alarm": false, "p_veto": 0.9706877702556035}
+{"case_id": "p111025@h41", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.5104, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9399133451974033}
+{"case_id": "p116294@h25", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.5335, "xgb_alarm": true, "ok": true, "alarm": false, "p_veto": 0.9770226325152608}
+{"case_id": "p103359@h46", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.6073, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9324533051062237}
+{"case_id": "p102767@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4436, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8807869807255744}
+{"case_id": "p106360@h26", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.5901, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8807970795424088}
+{"case_id": "p111783@h49", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4691, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9046422409269902}
+{"case_id": "p105208@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4016, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8807782366648164}
+{"case_id": "p105147@h7", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3894, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.946577452089478}
+{"case_id": "p100894@h41", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.5413, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8519528019683105}
+{"case_id": "p108354@h7", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.6041, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9324464451639195}
+{"case_id": "p112147@h34", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3918, "xgb_alarm": true, "ok": true, "alarm": false, "p_veto": 0.9820137872743625}
+{"case_id": "p105513@h33", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4205, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8933031210561537}
+{"case_id": "p109100@h9", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4471, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9579073002833921}
+{"case_id": "p111388@h7", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4802, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9324225652768513}
+{"case_id": "p105900@h8", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.469, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9148943466879959}
+{"case_id": "p107512@h7", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4221, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.904641134526779}
+{"case_id": "p112214@h8", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3902, "xgb_alarm": true, "ok": true, "alarm": false, "p_veto": 0.9890130580170846}
+{"case_id": "p100200@h7", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4355, "xgb_alarm": true, "ok": true, "alarm": false, "p_veto": 0.9796676486979474}
+{"case_id": "p116380@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3918, "xgb_alarm": true, "ok": true, "alarm": false, "p_veto": 0.9706877706795867}
+{"case_id": "p113253@h45", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.6546, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9465966735899121}
+{"case_id": "p110636@h26", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4051, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9241418210233832}
+{"case_id": "p119510@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3616, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9399044031356744}
+{"case_id": "p117307@h9", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3629, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9324225676021966}
+{"case_id": "p108043@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3639, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9525420417410436}
+{"case_id": "p106602@h36", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.39, "xgb_alarm": true, "ok": true, "alarm": false, "p_veto": 0.977022630048159}
+{"case_id": "p110299@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3629, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9399054496392127}
+{"case_id": "p106610@h7", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3693, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9465834609493379}
+{"case_id": "p112726@h7", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4134, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9626637245215323}
+{"case_id": "p108543@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4668, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9465896021926221}
+{"case_id": "p110066@h7", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.6475, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8932874317513874}
+{"case_id": "p116952@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3643, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9626594573346424}
+{"case_id": "p111233@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.5125, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9399003351576753}
+{"case_id": "p117712@h8", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4019, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.867012310514616}
+{"case_id": "p104935@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.5574, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9669056673809688}
+{"case_id": "p118189@h32", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4488, "xgb_alarm": true, "ok": true, "alarm": false, "p_veto": 0.9796676479930108}
+{"case_id": "p101109@h27", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.402, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9148851114695521}
+{"case_id": "p117210@h53", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3811, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9399133485636499}
+{"case_id": "p113421@h22", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4131, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.7310585727705126}
+{"case_id": "p104194@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.6226, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8519433667049597}
+{"case_id": "p113532@h7", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.5177, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9241377369786716}
+{"case_id": "p100430@h32", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4117, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9399133481428691}
+{"case_id": "p115605@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4175, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8670332754547463}
+{"case_id": "p104050@h26", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4016, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9148924664618595}
+{"case_id": "p119499@h36", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.6079, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9324533065140289}
+{"case_id": "p107204@h36", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4728, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8933013208792039}
+{"case_id": "p111045@h10", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3864, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9399003330533446}
+{"case_id": "p100293@h28", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.6172, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.851942107802245}
+{"case_id": "p111401@h12", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4656, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.817563310241325}
+{"case_id": "p116217@h7", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.5593, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9399003351576753}
+{"case_id": "p118957@h7", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3925, "xgb_alarm": true, "ok": true, "alarm": false, "p_veto": 0.9740426404003925}
+{"case_id": "p113713@h107", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.9968, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.008577324365013371}
+{"case_id": "p113068@h53", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.5558, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8807892284699554}
+{"case_id": "p104291@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.5, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8807824082661967}
+{"case_id": "p106594@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.7218, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.904639885008238}
+{"case_id": "p101186@h14", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4941, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9669140188702279}
+{"case_id": "p107673@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4327, "xgb_alarm": true, "ok": true, "alarm": false, "p_veto": 0.9770150980386184}
+{"case_id": "p110395@h52", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.427, "xgb_alarm": true, "ok": true, "alarm": false, "p_veto": 0.9706877715805506}
+{"case_id": "p107087@h8", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4314, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9626666632662185}
+{"case_id": "p105099@h55", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.8299, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.7549027709106484}
+{"case_id": "p104825@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.5627, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9465896057711239}
+{"case_id": "p108922@h18", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4955, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.7772869093366588}
+{"case_id": "p111678@h10", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.5096, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9324387879419053}
+{"case_id": "p107689@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.431, "xgb_alarm": true, "ok": true, "alarm": false, "p_veto": 0.9706877680296923}
+{"case_id": "p118370@h7", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3771, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9241307176477751}
+{"case_id": "p100921@h7", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.5185, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9399018575717843}
+{"case_id": "p110885@h29", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4298, "xgb_alarm": true, "ok": true, "alarm": false, "p_veto": 0.9820137875046581}
+{"case_id": "p112638@h27", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4058, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9324533022906133}
+{"case_id": "p118025@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4957, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8175657862909811}
+{"case_id": "p107311@h11", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3757, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9706803326862057}
+{"case_id": "p103796@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3613, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8932845181453087}
+{"case_id": "p104392@h32", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3686, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8670232061785875}
+{"case_id": "p107100@h9", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3819, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9525623201396644}
+{"case_id": "p108516@h26", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3877, "xgb_alarm": true, "ok": true, "alarm": false, "p_veto": 0.9875683518680928}
+{"case_id": "p103988@h60", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.9921, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.13296272864716163}
+{"case_id": "p113201@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.5912, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9046329904631074}
+{"case_id": "p111108@h32", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4534, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9399133473013074}
+{"case_id": "p107109@h42", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.7727, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8175744850834649}
+{"case_id": "p111450@h43", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.6812, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8933094046341532}
+{"case_id": "p110412@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4648, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.966907511127015}
+{"case_id": "p112026@h9", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.5651, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9465966735899121}
+{"case_id": "p105391@h20", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3859, "xgb_alarm": true, "ok": true, "alarm": false, "p_veto": 0.9740426421899769}
+{"case_id": "p119223@h40", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3617, "xgb_alarm": true, "ok": true, "alarm": false, "p_veto": 0.9706877713685591}
+{"case_id": "p106787@h65", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.991, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.04742582813995896}
+{"case_id": "p115478@h7", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.573, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9626666588526187}
+{"case_id": "p110565@h27", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4424, "xgb_alarm": true, "ok": true, "alarm": false, "p_veto": 0.9770226297972674}
+{"case_id": "p106227@h37", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.5509, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.7310185706352309}
+{"case_id": "p108550@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4683, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8519351623333423}
+{"case_id": "p108231@h50", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4986, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8670357701094303}
+{"case_id": "p107755@h20", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.3752, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.946589601059198}
+{"case_id": "p119542@h55", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.637, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.7310438504509049}
+{"case_id": "p112145@h27", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4022, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9324533130837862}
+{"case_id": "p111235@h33", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4649, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.939905456372534}
+{"case_id": "p111986@h99", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.9884, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.18242189949603055}
+{"case_id": "p114931@h37", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4022, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.817574471748733}
+{"case_id": "p103277@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.4056, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.8670215362031496}
+{"case_id": "p117854@h6", "set": "B", "mix": ["natural-large"], "label": 0, "hbo": null, "xgb": 0.7137, "xgb_alarm": true, "ok": true, "alarm": true, "p_veto": 0.9148713642297595}

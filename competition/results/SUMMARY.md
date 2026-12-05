@@ -194,3 +194,44 @@ never vetoes, so it equals XGBoost alone. Alerts per true case counts every kept
 - veto GRPO snoozes 11%: false alarms −26%, sensitivity −0.017 (−20 of 249 detections), alerts per true case −15%. It is the only one that
   improves the alert burden per caught case; it still costs some detections.
 - Cost: about 2 × 20.4 min of H100 (rc 0 both), roughly $2.7.
+
+## K. Confidence-gated veto (`k-gate/`)
+
+`competition/sepsis/gate.py`: P(veto) = p(hold) / (p(hold) + p(alarm)) on the first decision token (reply forced to open `{"decision": "`;
+`veto_vllm.py`). The threshold tau is the lowest P(veto) whose vetoes are at least 95% right on hospital A (the veto SFT's 504 validation
+alarms, 150 true; unseen in SFT and GRPO), with at least 20 vetoes, scanning every distinct P(veto) on A. It is then applied unchanged to B,
+in the snapshot eval (`snapshot.json`, `veto.py`) and in the J replay (`replay-gated.json`).
+
+| Tuned on A | tau | A vetoes at tau (precision) | A ungated vetoes (precision) |
+|---|---|---|---|
+| veto SFT | 0.9707 | 40 (0.950) | 431 (0.812) |
+| veto GRPO | 0.6792 | 23 (0.957) | 165 (0.867) |
+
+GRPO's P(veto) never exceeds 0.78 on A, so a coarse grid found no 95% point; the exact scan finds one at the top 23 vetoes (thin).
+
+| B natural-large snapshot (2,000, 114 septic) | v6 | Sensitivity | FAR | Vetoes | right / wrong |
+|---|---|---|---|---|---|
+| XGBoost alone | 0.2947 | 0.412 | 0.068 | – | – |
+| veto SFT, ungated | 0.1954 | 0.246 | 0.003 | 142 | 123 / 19 |
+| veto SFT, gated | 0.2949 | 0.404 | 0.057 | 22 | 21 / 1 |
+| veto GRPO, ungated | 0.2743 | 0.368 | 0.043 | 52 | 47 / 5 |
+| veto GRPO, gated | **0.2968** | 0.412 | 0.066 | 4 | 4 / 0 |
+
+SIRS slice (436, 55 septic): XGBoost 0.364, SFT gated **0.378** (15 vetoes, 14 right), GRPO gated 0.369 (2 vetoes), GRPO ungated 0.356.
+B balanced 150/150: XGBoost 0.298, SFT gated 0.289 (1 veto, wrong), GRPO gated 0.298 (no vetoes). GRPO ungated here (forced prefix) gets
+0.274 with 52 vetoes vs 0.268 with 62 in section I (sampled the usual way); the gap is the forced opening, not a new model.
+
+| Replay, 3,142 B patients | Sensitivity | Median lead | False alarms / patient-day | Non-septic ever alarmed | Alerts / true case | Vetoes (wrong) |
+|---|---|---|---|---|---|---|
+| XGBoost alone | 0.218 | 3.0 h | 3.20 | 0.318 | 444 | – |
+| veto SFT, gated | 0.217 | 3.0 h | 2.89 | 0.313 | 410 | 1,987 (301) |
+| veto GRPO, gated | 0.217 | 3.0 h | 3.11 | 0.317 | 436 | 632 (108) |
+| veto GRPO, ungated (J) | 0.201 | 3.0 h | 2.36 | 0.289 | **379** | 5,160 (771) |
+
+- The gate keeps the vetoes that hold up: on the B snapshot gated vetoes are 25 / 26 right, so both gated models tie or edge XGBoost
+  (+0.0002 and +0.002 v6, far inside noise).
+- Hourly, the 95% from A does not carry over: gated vetoes silence a septic patient inside the credit window 15–17% of the time. Most of those
+  are not the first kept alarm, so detections barely move (248 → 248 of 1,142 SFT-gated, −1 patient).
+- Gated SFT is the cleanest trade in the replay: false alarms −10%, alerts per true case −8%, sensitivity −0.001. Ungated GRPO cuts more
+  (−26% false alarms, −15% alerts per case) but loses 8% of detections and 0.02 v6 on the snapshot.
+- Cost: none beyond J (P(veto) came from the same runs).

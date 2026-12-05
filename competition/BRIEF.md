@@ -76,14 +76,16 @@ Secondary coverage (Luma, AGI Hunt, Kongchang) is outdated — ignore its number
 - Don't publish `hindsight/.env` (it contains an API key); revoke that key. Don't publish any MIMIC data.
 
 ## Where we are (Dec 5, 05:00 UTC): pick up here
-Main model gpt-oss-20b. All F/H/I numbers are on hospital B with vLLM greedy; full tables in [results/SUMMARY.md](results/SUMMARY.md) (sections F, H, I).
+Main model gpt-oss-20b. All F/H/I/J/K numbers are on hospital B with vLLM greedy; full tables in [results/SUMMARY.md](results/SUMMARY.md) (sections F, H, I, J, K).
 - **Headline: no LLM setup beats XGBoost alone on B yet.** XGBoost (values only) scores v6 0.295 on B natural-large (2,000 charts, 114 septic).
 - **F, XGBoost score in the prompt:** base 0.287, SFT 0.311 (not significant). The trained model's holds against XGBoost are mostly right; its extra alarms are mostly wrong.
 - **H, veto design** (XGBoost decides, the LLM may only veto its alarms; `sepsis/veto.py`). At B's mix a veto pays only above about 95% precision, because v6 weighs one septic chart 16.5× a non-septic one. Every model so far vetoes at 79–92% precision, so every one loses v6. The base model under the veto prompt never vetoes.
 - **I, veto training:**
   - SFT at the real mix (28% true alarms, lr 3e-5, 300 steps, validation loss still falling) learned the base rate. It vetoes 75% of B's alarms: v6 0.195.
   - GRPO with v6 on the veto task. Run 1 collapsed (unparseable output). With KL 0.05, floor −1 and lr 5e-6 it is stable, 237 steps. It recovers to **0.268 on B natural-large** (62 vetoes, 90% right) and **0.377 vs XGBoost's 0.363 on the SIRS mimic slice** (within noise).
-- **Spend:** Modal $13.09 total since Dec 1 (credits), of the $25 cap. A GRPO run with eval costs about $2.2.
+- **J, hourly "snooze" replay** (1,142 septic + 2,000 non-septic B patients, 45,470 XGBoost alarm hours; 2019 timing, credit 12 h before to 3 h after onset). XGBoost alone: sensitivity 0.218 (43% of septic first alarm >12 h early), 3.2 false alarms per patient-day, 444 alerts per true case. Veto SFT: sensitivity 0.068. Veto GRPO: 0.201, false alarms −26%, alerts per true case 379 (−15%).
+- **K, confidence-gated veto** (tau tuned on A for 95% veto precision: SFT 0.971, GRPO 0.679, applied unchanged to B). Snapshot B natural-large: SFT gated 0.2949, GRPO gated 0.2968 vs XGBoost 0.2947 (ties). Replay: SFT gated keeps sensitivity (0.217) with false alarms −10% and alerts per true case −8%.
+- **Spend:** Modal about $15.8 total since Dec 1 (credits; $13.09 + about $2.7 for J/K), of the $25 cap. A GRPO run with eval costs about $2.2.
 - **Lessons:** never wrap `modal run --detach` in `timeout`, because killing the client cancelled the app. Halo refuses a non-empty `output_dir`, so use a fresh `variant` name per GRPO run (`veto_grpo --variant ...`).
 - **Next options:**
   1. A second GRPO epoch, or a higher-veto-cost reward that pushes precision past 95%.
