@@ -521,6 +521,57 @@ def replay_all() -> list:
     return results
 
 
+# task M: hourly answers on the official-utility B sample; each timeout is that run's hard stop
+# (2 x 45 min + 2 x 20 min of H100, about $10 at most)
+M_RUNS = {  # tag: (model, prompt set, hard stop in s)
+    "base": (MODELS["gpt-oss-20b"]["hf"], "llm", 45 * 60),
+    "d": ("/mnt/halo/d/gpt-oss-20b/merged", "llm", 45 * 60),
+    "sft": (REPLAY_MODELS["sft"], "veto", 20 * 60),
+    "grpo": (REPLAY_MODELS["grpo"], "veto", 20 * 60),
+}
+
+
+@app.function(image=vllm_image, gpu="H100", cpu=4, memory=65536, volumes=VOL, timeout=45 * 60)
+def m_scores(tag: str) -> dict:
+    """/m/data/<set>-prompts.jsonl through veto_vllm.py (first decision token only) -> /m/<tag>/hours.jsonl."""
+    model_path, prompts, max_s = M_RUNS[tag]
+    out = ROOT / "m" / tag
+    log = ROOT / "m" / f"{tag}.log"
+    cmd = ["python", "/opt/sepsis/veto_vllm.py", "--model", model_path, "--out", str(out), "--max-tokens", "4",
+           "--data", f"hours={ROOT / 'm' / 'data' / f'{prompts}-prompts.jsonl'}",
+           *MODELS["gpt-oss-20b"]["eval_args"]]  # fmt: skip
+    t0 = time.time()
+    with open(log, "a", encoding="utf-8") as f:
+        proc = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT, cwd="/opt/sepsis")
+        while proc.poll() is None and time.time() - t0 < max_s - 90:
+            time.sleep(60)
+            volume.commit()
+        if proc.poll() is None:
+            proc.kill()
+    volume.commit()
+    return {"tag": tag, "rc": proc.returncode, "seconds": round(time.time() - t0, 1), "log_tail": tail(log, 5)}
+
+
+@app.function(image=train_image, cpu=1, memory=2048, volumes=VOL, timeout=2 * 60 * 60)
+def m_all() -> list:
+    calls = [m_scores.spawn(tag) for tag in M_RUNS]
+    results = []
+    for c in calls:
+        try:
+            results.append(c.get())
+        except Exception as e:  # noqa: BLE001 (chunks written before a stop stay on the volume)
+            results.append({"error": f"{type(e).__name__}: {e}"})
+    (ROOT / "m" / "results.json").write_text(json.dumps(results, indent=1))
+    volume.commit()
+    return results
+
+
+@app.local_entrypoint()
+def official() -> None:
+    """Task M: modal run --detach competition/modal_trainability.py::official"""
+    print(json.dumps(m_all.remote(), indent=1))
+
+
 @app.local_entrypoint()
 def replay() -> None:
     """Tasks J + K: modal run --detach competition/modal_trainability.py::replay"""
