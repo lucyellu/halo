@@ -231,7 +231,7 @@ B balanced 150/150: XGBoost 0.298, SFT gated 0.289 (1 veto, wrong), GRPO gated 0
 - The gate keeps the vetoes that hold up: on the B snapshot gated vetoes are 25 / 26 right, so both gated models tie or edge XGBoost
   (+0.0002 and +0.002 v6, far inside noise).
 - Hourly, the 95% from A does not carry over: gated vetoes silence a septic patient inside the credit window 15–17% of the time. Most of those
-  are not the first kept alarm, so detections barely move (248 → 248 of 1,142 SFT-gated, −1 patient).
+  are not the first kept alarm, so detections barely move (249 → 248 of 1,142 with SFT gated).
 - Gated SFT is the cleanest trade in the replay: false alarms −10%, alerts per true case −8%, sensitivity −0.001. Ungated GRPO cuts more
   (−26% false alarms, −15% alerts per case) but loses 8% of detections and 0.02 v6 on the snapshot.
 - Cost: none beyond J (P(veto) came from the same runs).
