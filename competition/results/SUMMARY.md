@@ -171,3 +171,26 @@ veto it −1.5, veto a false alarm +1, keep it −1, unreadable −1.5), DAPO lo
 - On B balanced most of its few vetoes are still wrong (4 / 7): the vetoes that remain lean on non-septic charts' look, which late or early
   septic charts share.
 - Cost (Modal billing): run 1 about $1.8 (pipeline estimate $1.77), the cancelled run $0.55, the failed relaunch (stale checkpoint, merged and evaluated by mistake) $0.41, run 3 $2.22.
+
+## J. Hour-by-hour "snooze" replay on B (`j-replay/replay.json`)
+
+`competition/sepsis/replay.py`: every septic B patient (1,142) plus 2,000 seeded non-septic ones; XGBoost (values-only, 0.36) scores every
+hour from ICU hour 6 to the end of stay (septic: to onset + 3 h, onset = first SepsisLabel hour + 6). At each of the 45,470 alarm hours the
+model keeps or vetoes (`veto_vllm.py`, vLLM greedy, one H100 per model, about 20 min each). A patient is alarmed at the first kept alarm;
+detection = first kept alarm from 12 h before to 3 h after onset; earlier = early alarm (no credit); none by onset + 3 h = miss. Base gpt-oss
+never vetoes, so it equals XGBoost alone. Alerts per true case counts every kept alarm hour (non-septic scaled to B's 18,858) up to detection.
+
+| Replay, 3,142 B patients | Sensitivity | Early alarm | Median lead | False alarms / patient-day | Non-septic ever alarmed | Alerts / true case | Vetoes (wrong) |
+|---|---|---|---|---|---|---|---|
+| XGBoost alone (= base gpt-oss) | **0.218** | 0.43 | 3.0 h | 3.20 | 0.32 | 444 | – |
+| veto SFT | 0.068 | 0.28 | 3.5 h | **0.60** | **0.02** | 440 | 19,887 (3,236) |
+| veto GRPO (step 237) | 0.201 | 0.41 | 3.0 h | 2.36 | 0.29 | **379** | 5,160 (771) |
+
+"Wrong" vetoes silence a septic patient inside the credit window (onset − 12 h onward).
+
+- Hourly XGBoost alarms on 13% of non-septic hours and on every hour past ICU hour ~100 (its `cut` feature), and 43% of septic patients first
+  alarm more than 12 h before onset, so strict sensitivity is only 0.22 even before any veto.
+- veto SFT snoozes 44% of alarm hours: false alarms fall 81% but sensitivity falls to a third, so alerts per true case do not improve.
+- veto GRPO snoozes 11%: false alarms −26%, sensitivity −0.017 (−20 of 249 detections), alerts per true case −15%. It is the only one that
+  improves the alert burden per caught case; it still costs some detections.
+- Cost: about 2 × 20.4 min of H100 (rc 0 both), roughly $2.7.
