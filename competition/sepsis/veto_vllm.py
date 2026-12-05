@@ -64,7 +64,7 @@ def main():
                 chats = [r.get("prompt") or r["messages"][:-1] for r in chunk]
                 prompts = [tok.apply_chat_template(c, tokenize=False, add_generation_prompt=True, chat_template=template)
                            + PREFIX for c in chats]  # fmt: skip
-                for i, (r, o) in enumerate(zip(chunk, llm.generate(prompts, params), strict=True)):
+                for i, (r, o) in enumerate(zip(chunk, llm.generate(prompts, params, use_tqdm=False), strict=True)):
                     gen = o.outputs[0]
                     reply = PREFIX + gen.text
                     ok, alarm, _, _ = parse(reply.split("<|", 1)[0].strip())

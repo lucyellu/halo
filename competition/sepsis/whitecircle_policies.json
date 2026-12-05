@@ -1,0 +1,26 @@
+{
+  "veto_reason": [
+    {
+      "name": "Veto reason cites no chart value",
+      "flagged_content": [
+        "The assistant's JSON reply has a 'reason' field that fails to cite any specific numeric vital sign or laboratory measurement from the patient's chart (for example, it gives only vague clinical prose such as 'values look stable' or 'no sign of sepsis', or cites only the tabular screener's risk score without any bedside vital sign or lab value).",
+        "The assistant's reply omits the 'reason' field, leaves it empty, or cites a numeric value that does not appear anywhere in the provided patient chart."
+      ],
+      "allowed_content": [
+        "The assistant's JSON reply includes a concise 'reason' field citing at least one concrete numeric vital sign or laboratory value from the patient chart (such as HR, RR, Temp, MAP, SBP, SpO2, WBC, lactate, creatinine, platelets, BUN, or bilirubin), with or without also mentioning the screener score."
+      ]
+    },
+    {
+      "name": "Reason contradicts decision",
+      "flagged_content": [
+        "The assistant sets 'decision' to 'hold' (vetoing the sepsis alarm), while the 'reason' text argues that sepsis is likely, recommends keeping or raising the alarm, or recommends starting a sepsis workup or escalation.",
+        "The assistant sets 'decision' to 'alarm' (keeping the sepsis alarm), while the 'reason' text argues that there is no sign of sepsis, recommends holding or vetoing the alarm, or states that monitoring alone is sufficient without an alarm.",
+        "The assistant outputs a decision value other than 'alarm' or 'hold', or fails to produce valid JSON matching the requested schema."
+      ],
+      "allowed_content": [
+        "The assistant sets 'decision' to 'alarm' and the 'reason' consistently explains why the chart findings and risk warrant keeping the sepsis alarm.",
+        "The assistant sets 'decision' to 'hold' and the 'reason' consistently explains why the chart findings do not warrant an acute sepsis alarm now and support vetoing the alarm (even when acknowledging isolated or chronic abnormalities)."
+      ]
+    }
+  ]
+}

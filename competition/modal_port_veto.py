@@ -1,0 +1,1088 @@
+"""Tasks 2, 4, and 6 on Modal (Halo 1.3.0 Hopper + vLLM 0.32.0 images, volume `halo-runs`).
+
+Entrypoints (always launch with `modal run --detach`, `MODAL_IMAGE_BUILDER_VERSION=2025.06`):
+  ::sft       Task 2a: Halo 1.3.0 LoRA SFT on /port-veto/data/{sft-train,sft-val}.jsonl (early stopping),
+              streaming CPU merge, and vLLM veto eval of base + SFT on B alarms + A-val.
+  ::grpo      Task 2b: Multi-round offline GRPO (rollout on H100 -> White Circle policy scoring on CPU at <=4.5 rps
+              -> Halo 1.3.0 offline GRPO on H100 -> CPU merge -> vLLM veto eval on B alarms + A-val).
+  ::cal_d     Task 4:  Cheap A-test hourly calibration eval of /d/gpt-oss-20b/merged on /cal-d/data/llm-prompts-A.jsonl.
+  ::general   Task 6:  eval/general_check.py against vllm serve for base gpt-oss and trained veto checkpoint.
+"""
+
+import json
+import os
+import re
+import subprocess
+import time
+import urllib.request
+from pathlib import Path
+
+import modal
+
+GPU_USD_H = 3.95 + 4 * 0.047 + 64 * 0.008
+CPU_USD_H = 4 * 0.047 + 32 * 0.008
+ROOT = Path("/mnt/halo")
+HF_ENV = {
+    "HF_HOME": "/mnt/halo/hf",
+    "HF_DATASETS_CACHE": "/mnt/halo/hf/datasets",
+    "TMPDIR": "/mnt/halo/tmp",
+    "HALO_DATA_ROOT": "/mnt/halo",
+    "HF_HUB_ETAG_TIMEOUT": "60",
+    "HF_HUB_DOWNLOAD_TIMEOUT": "120",
+    "TQDM_DISABLE": "1",
+    "HF_HUB_DISABLE_PROGRESS_BARS": "1",
+}
+BASE_MODEL = "unsloth/gpt-oss-20b-BF16"
+LORA_TARGETS = ["q_proj", "k_proj", "v_proj", "o_proj"]
+CHAT_TEMPLATE = "jinja-templates/gpt-oss/gpt-oss-multiturn.jinja"
+ASSISTANT_TMPL = "<|start|>assistant<|channel|>final<|message|>"
+
+SFT_RECIPE = {
+    "conversation_field": "messages",
+    "test_size": None,
+    "use_peft": True,
+    "lora_r": 32,
+    "lora_alpha": 64,
+    "moe_balancing": "none",
+    "packing": True,
+    "max_length": 4096,
+    "per_device_train_batch_size": 1,
+    "per_device_eval_batch_size": 1,
+    "gradient_accumulation_steps": 8,
+    "gradient_checkpointing": True,
+    "max_steps": 500,
+    "learning_rate": 2.0e-5,
+    "lr_scheduler_type": "cosine",
+    "warmup_steps": 20,
+    "save_strategy": "steps",
+    "save_steps": 50,
+    "save_total_limit": None,
+    "save_only_model": True,
+    "eval_strategy": "steps",
+    "eval_steps": 50,
+    "logging_steps": 10,
+    "logging_first_step": True,
+    "report_to": "none",
+    "remove_unused_columns": False,
+    "seed": 0,
+}
+
+GRPO_RECIPE = {
+    "use_peft": True,
+    "lora_r": 32,
+    "lora_alpha": 64,
+    "moe_balancing": "none",
+    "loss_type": "dapo",
+    "advantage_method": "z_norm",
+    "kl_beta": 0.05,
+    "min_log_prob": -1.0,
+    "drop_degenerate_groups": True,
+    "use_chunked_grpo_logprobs": True,
+    "max_prompt_length": 6144,
+    "max_completion_length": 256,
+    "per_device_train_batch_size": 1,
+    "gradient_accumulation_steps": 16,
+    "gradient_checkpointing": True,
+    "num_train_epochs": 1.0,
+    "learning_rate": 5.0e-6,
+    "lr_scheduler_type": "cosine",
+    "warmup_steps": 5,
+    "save_strategy": "steps",
+    "save_steps": 50,
+    "save_only_model": True,
+    "logging_steps": 5,
+    "logging_first_step": True,
+    "report_to": "none",
+    "remove_unused_columns": False,
+    "seed": 0,
+}
+
+app = modal.App("halo-port-veto")
+repo = Path(__file__).resolve().parents[1]
+sepsis = Path(__file__).resolve().parent / "sepsis"
+
+train_image = (
+    modal.Image.from_registry("public.ecr.aws/whitecircle/halo:hopper-1.3.0")
+    .entrypoint([])
+    .env(
+        HF_ENV
+        | {
+            "PYTHONPATH": "/workspace",
+            "HALO_IN_CONTAINER": "1",
+            "CUDA_DEVICE_MAX_CONNECTIONS": "1",
+            "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+        }
+    )
+    .add_local_file(sepsis / "score_wc_groups.py", "/opt/sepsis/score_wc_groups.py")
+    .add_local_file(sepsis / "whitecircle_policies.json", "/opt/sepsis/whitecircle_policies.json")
+)
+blackwell_image = (
+    modal.Image.from_registry("public.ecr.aws/whitecircle/halo:blackwell-1.3.0")
+    .entrypoint([])
+    .env(
+        HF_ENV
+        | {
+            "PYTHONPATH": "/workspace",
+            "HALO_IN_CONTAINER": "1",
+            "CUDA_DEVICE_MAX_CONNECTIONS": "1",
+            "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+        }
+    )
+    .add_local_file(sepsis / "score_wc_groups.py", "/opt/sepsis/score_wc_groups.py")
+    .add_local_file(sepsis / "whitecircle_policies.json", "/opt/sepsis/whitecircle_policies.json")
+)
+vllm_image = (
+    modal.Image.from_registry("public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0")
+    .entrypoint([])
+    .run_commands(
+        "ln -sf $(command -v python3) /usr/local/bin/python",
+        "python -m pip install -q 'modal==1.7.0' pandas pyarrow certifi && python -c 'import vllm, grpclib; print(vllm.__version__)'",
+    )
+    .env({k: v for k, v in HF_ENV.items() if k != "TQDM_DISABLE"} | {"HF_HUB_OFFLINE": "1"})
+    .add_local_file(repo / CHAT_TEMPLATE, f"/workspace/{CHAT_TEMPLATE}")
+    .add_local_file(sepsis / "reward.py", "/opt/sepsis/reward.py")
+    .add_local_file(sepsis / "board.py", "/opt/sepsis/board.py")
+    .add_local_file(sepsis / "eval_vllm.py", "/opt/sepsis/eval_vllm.py")
+    .add_local_file(sepsis / "rollout_port_veto.py", "/opt/sepsis/rollout_port_veto.py")
+    .add_local_file(sepsis / "veto_vllm.py", "/opt/sepsis/veto_vllm.py")
+    .add_local_file(sepsis / "lgbm_numpy.py", "/workspace/competition/sepsis/lgbm_numpy.py")
+    .add_local_file(sepsis / "reward.py", "/workspace/competition/sepsis/reward.py")
+    .add_local_file(sepsis / "evaluate_sepsis_score.py", "/workspace/competition/sepsis/evaluate_sepsis_score.py")
+    .add_local_file(sepsis / "judge_eval.py", "/workspace/competition/sepsis/judge_eval.py")
+    .add_local_file(sepsis / "data" / "ch2019-patients.csv", "/workspace/competition/sepsis/data/ch2019-patients.csv")
+    .add_local_file(sepsis / "data" / "ch2019-setB.parquet", "/workspace/competition/sepsis/data/ch2019-setB.parquet")
+    .add_local_file(sepsis / "models" / "signature-clean" / "model.txt", "/workspace/competition/sepsis/models/signature-clean/model.txt")
+    .add_local_file(sepsis / "models" / "signature-clean" / "meta.json", "/workspace/competition/sepsis/models/signature-clean/meta.json")
+    .add_local_file(repo / "eval" / "general_check.py", "/opt/eval/general_check.py")
+)
+
+volume = modal.Volume.from_name("halo-runs", create_if_missing=True, version=2)
+VOL = {"/mnt/halo": volume}
+
+
+def tail(path: Path, n: int = 35) -> list[str]:
+    return path.read_text(encoding="utf-8", errors="replace").splitlines()[-n:] if path.exists() else []
+
+
+def run(cmd: list[str], log: Path, deadline_s: float, cwd: str = "/workspace") -> tuple:
+    log.parent.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    with open(log, "a", encoding="utf-8") as f:
+        f.write(f"$ {' '.join(map(str, cmd))}\n")
+        f.flush()
+        proc = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT, cwd=cwd)
+        try:
+            rc = proc.wait(timeout=deadline_s)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+            rc = "timeout"
+    return rc, round(time.time() - t0, 1)
+
+
+def find_adapters(out_dir: Path) -> dict[int, str]:
+    found = {int(p.parent.name[11:]): str(p.parent) for p in out_dir.glob("checkpoint-*/adapter_model.safetensors")}
+    if (out_dir / "adapter_model.safetensors").exists():
+        found[-1] = str(out_dir)
+    return found
+
+
+def eval_losses(text: str, eval_steps: int) -> list[tuple[int, float]]:
+    return [(eval_steps * (i + 1), float(x)) for i, x in enumerate(re.findall(r"'eval_loss': '?([\d.]+)", text))]
+
+
+def run_until_plateau(cmd: list[str], log: Path, deadline_s: float, patience: int, eval_steps: int) -> tuple:
+    log.parent.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    with open(log, "a", encoding="utf-8") as f:
+        f.write(f"$ {' '.join(map(str, cmd))}\n")
+        f.flush()
+        proc = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT, cwd="/workspace")
+        rc = None
+        while rc is None:
+            try:
+                rc = proc.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                if time.time() - t0 > deadline_s:
+                    proc.kill()
+                    proc.wait()
+                    rc = "timeout"
+                    break
+                text = log.read_text(encoding="utf-8", errors="replace")
+                losses = [x for _, x in eval_losses(text, eval_steps)]
+                if len(losses) > patience and min(losses[-patience:]) >= min(losses[:-patience]):
+                    time.sleep(20)
+                    proc.kill()
+                    proc.wait()
+                    rc = "early_stop"
+    return rc, round(time.time() - t0, 1)
+
+
+@app.function(image=train_image, gpu="H100", cpu=4, memory=65536, volumes=VOL, timeout=75 * 60)
+def sft_train(
+    exp: str,
+    max_steps: int = 500,
+    lr: float = 2.0e-5,
+    patience: int = 3,
+    train_file: str = "sft-train.jsonl",
+    variant: str = "sft",
+    grad_accum: int = 8,
+) -> dict:
+    import yaml  # noqa: PLC0415
+    from datasets import DatasetDict, load_dataset  # noqa: PLC0415
+
+    work = ROOT / exp / "gpt-oss-20b" / variant
+    out_dir = work / "ckpt"
+    data = ROOT / exp / "data"
+    dd_dir = data / f"{variant}-dd"
+    if not dd_dir.exists():
+        files = {"train": str(data / train_file), "test": str(data / "sft-val.jsonl")}
+        DatasetDict(load_dataset("json", data_files=files)).save_to_disk(str(dd_dir))
+    recipe = SFT_RECIPE | {"max_steps": max_steps, "learning_rate": lr, "gradient_accumulation_steps": grad_accum}
+    config = {
+        "model_name_or_path": BASE_MODEL,
+        "dataset": [str(dd_dir)],
+        **recipe,
+        "chat_template": CHAT_TEMPLATE,
+        "force_chat_template": True,
+        "assistant_message_template": ASSISTANT_TMPL,
+        "lora_target_modules": LORA_TARGETS,
+        "output_dir": str(out_dir),
+    }
+    work.mkdir(parents=True, exist_ok=True)
+    (work / "sft.yaml").write_text(yaml.safe_dump(config, sort_keys=False))
+    log = work / "train.log"
+    rc, secs = run_until_plateau(
+        ["python", "scripts/training/sft.py", str(work / "sft.yaml")],
+        log,
+        70 * 60,
+        patience,
+        recipe["eval_steps"],
+    )
+    text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+    losses = [float(x) for x in re.findall(r"'loss': '?([\d.]+)", text)]
+    evals = eval_losses(text, recipe["eval_steps"])
+    saved = find_adapters(out_dir)
+    adapter = None
+    if evals:
+        scored = [(loss, step) for step, loss in evals if step in saved]
+        adapter = saved[min(scored)[1]] if scored else None
+    if adapter is None and saved:
+        adapter = saved[-1] if -1 in saved else saved[max(saved)]
+    volume.commit()
+    ok = rc in (0, "early_stop")
+    return {
+        "rc": rc,
+        "seconds": secs,
+        "adapter": adapter,
+        "saved_steps": sorted(saved),
+        "loss_first": losses[0] if losses else None,
+        "loss_last": losses[-1] if losses else None,
+        "eval_losses": evals,
+        "log_tail": [] if ok else tail(log, 40),
+    }
+
+
+@app.function(image=train_image, cpu=4, memory=32768, volumes=VOL, timeout=30 * 60)
+def merge(exp: str, adapter: str, out_name: str) -> dict:
+    out = ROOT / exp / "gpt-oss-20b" / out_name
+    log = ROOT / exp / "gpt-oss-20b" / f"{out_name}.log"
+    rc, secs = run(
+        [
+            "python",
+            "scripts/after_training/merge_peft_adapters.py",
+            "--adapter_dir",
+            adapter,
+            "--output_dir",
+            str(out),
+            "--streaming",
+        ],
+        log,
+        25 * 60,
+    )
+    volume.commit()
+    return {"rc": rc, "seconds": secs, "merged": str(out) if rc == 0 else None, "log_tail": [] if rc == 0 else tail(log)}
+
+
+@app.function(image=vllm_image, gpu="H100", cpu=4, memory=65536, volumes=VOL, timeout=50 * 60)
+def eval_veto(exp: str, tag: str, model_path: str, max_tokens: int = 96) -> dict:
+    """Evaluate a model on B veto prompts + A-val with veto_vllm.py (forced prefix -> P(veto) + full reason)."""
+    data = ROOT / exp / "data"
+    out = ROOT / exp / "gpt-oss-20b" / f"eval-{tag}"
+    log = ROOT / exp / "gpt-oss-20b" / f"eval-{tag}.log"
+    cmd = [
+        "python",
+        "/opt/sepsis/veto_vllm.py",
+        "--model",
+        model_path,
+        "--out",
+        str(out),
+        "--max-tokens",
+        str(max_tokens),
+        "--chat-template",
+        f"/workspace/{CHAT_TEMPLATE}",
+        "--data",
+        f"a-val={data / 'sft-val.jsonl'}",
+        f"b-veto={data / 'b-veto-prompts.jsonl'}",
+    ]
+    t0 = time.time()
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with open(log, "a", encoding="utf-8") as f:
+        proc = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT, cwd="/opt/sepsis")
+        while proc.poll() is None:
+            time.sleep(60)
+            volume.commit()
+    volume.commit()
+    timing = json.loads((out / "timing.json").read_text()) if (out / "timing.json").exists() else None
+    return {
+        "tag": tag,
+        "rc": proc.returncode,
+        "seconds": round(time.time() - t0, 1),
+        "timing": timing,
+        "log_tail": [] if proc.returncode == 0 else tail(log, 30),
+    }
+
+
+@app.function(image=vllm_image, gpu="H100", cpu=4, memory=65536, volumes=VOL, timeout=30 * 60)
+def rollout_sample(
+    exp: str,
+    variant: str,
+    model_path: str,
+    seed: int = 0,
+    n_true: int = 800,
+    n_false: int = 800,
+    max_mixed: int = 250,
+    max_unanimous: int = 50,
+    target_true_share: float = 0.75,
+    temperature: float = 1.0,
+) -> dict:
+    work = ROOT / exp / "gpt-oss-20b" / variant
+    out = work / "raw_groups.jsonl"
+    log = work / "rollout.log"
+    cmd = [
+        "python",
+        "/opt/sepsis/rollout_port_veto.py",
+        "--model",
+        model_path,
+        "--prompts",
+        str(ROOT / exp / "data" / "grpo-prompts.jsonl"),
+        "--out",
+        str(out),
+        "--n",
+        "8",
+        "--temperature",
+        str(temperature),
+        "--n-true",
+        str(n_true),
+        "--n-false",
+        str(n_false),
+        "--max-mixed",
+        str(max_mixed),
+        "--max-unanimous",
+        str(max_unanimous),
+        "--target-true-share",
+        str(target_true_share),
+        "--seed",
+        str(seed),
+        "--chat-template",
+        f"/workspace/{CHAT_TEMPLATE}",
+    ]
+    rc, secs = run(cmd, log, 25 * 60, cwd="/opt/sepsis")
+    volume.commit()
+    stats_p = Path(f"{out}.stats.json")
+    ok = rc == 0 and stats_p.exists()
+    return {
+        "rc": rc,
+        "seconds": secs,
+        "raw_groups": str(out) if ok else None,
+        "stats": json.loads(stats_p.read_text()) if ok else None,
+        "log_tail": [] if ok else tail(log, 30),
+    }
+
+
+WC_SECRETS = [modal.Secret.from_name("whitecircle-secret")] if os.environ.get("WC_SECRET") else []
+
+
+@app.function(
+    image=train_image,
+    cpu=2,
+    memory=8192,
+    volumes=VOL,
+    secrets=WC_SECRETS,
+    timeout=45 * 60,
+)
+def score_wc(
+    exp: str,
+    variant: str,
+    round_idx: int,
+    environment_id: str,
+    region: str = "us",
+    policies: str = "",
+    use_inline: bool = False,
+    wc_weight: float = 0.6,
+    max_rps: float = 4.5,
+) -> dict:
+    work = ROOT / exp / "gpt-oss-20b" / variant
+    raw_in = work / "raw_groups.jsonl"
+    groups_out = work / "groups.jsonl"
+    stats_out = work / "wc-stats.json"
+    details_out = work / "wc-details.jsonl"
+    log = work / "wc.log"
+    cmd = [
+        "python",
+        "/opt/sepsis/score_wc_groups.py",
+        "--in",
+        str(raw_in),
+        "--out",
+        str(groups_out),
+        "--stats",
+        str(stats_out),
+        "--details",
+        str(details_out),
+        "--round",
+        str(round_idx),
+        "--environment-id",
+        environment_id,
+        "--region",
+        region,
+        "--wc-weight",
+        str(wc_weight),
+        "--max-rps",
+        str(max_rps),
+    ]
+    if policies:
+        cmd += ["--policies", policies]
+    if use_inline:
+        cmd += ["--inline-policies", "/opt/sepsis/whitecircle_policies.json"]
+    rc, secs = run(cmd, log, 40 * 60, cwd="/opt/sepsis")
+    volume.commit()
+    ok = rc == 0 and stats_out.exists()
+    return {
+        "rc": rc,
+        "seconds": secs,
+        "groups": str(groups_out) if ok else None,
+        "wc_stats": json.loads(stats_out.read_text()) if ok else None,
+        "log_tail": [] if ok else tail(log, 30),
+    }
+
+
+@app.function(image=train_image, gpu="H100", cpu=4, memory=65536, volumes=VOL, timeout=60 * 60)
+def grpo_train(
+    exp: str,
+    variant: str,
+    base_model: str,
+    groups_path: str,
+    lr: float = 5.0e-6,
+    kl_beta: float = 0.05,
+    seed: int = 0,
+) -> dict:
+    import yaml  # noqa: PLC0415
+
+    work = ROOT / exp / "gpt-oss-20b" / variant
+    out_dir = work / "ckpt"
+    recipe = GRPO_RECIPE | {"learning_rate": lr, "kl_beta": kl_beta, "seed": seed}
+    config = {
+        "model_name_or_path": base_model,
+        "dataset": [groups_path],
+        **recipe,
+        "chat_template": CHAT_TEMPLATE,
+        "force_chat_template": True,
+        "lora_target_modules": LORA_TARGETS,
+        "output_dir": str(out_dir),
+    }
+    work.mkdir(parents=True, exist_ok=True)
+    (work / "grpo.yaml").write_text(yaml.safe_dump(config, sort_keys=False))
+    log = work / "train.log"
+    rc, secs = run(["python", "scripts/training/grpo/offline.py", str(work / "grpo.yaml")], log, 55 * 60)
+    text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+    losses = [float(x) for x in re.findall(r"'loss': '?(-?[\d.e-]+)", text)]
+    saved = find_adapters(out_dir)
+    adapter = (saved[-1] if -1 in saved else saved[max(saved)]) if (rc == 0 and saved) else None
+    volume.commit()
+    return {
+        "rc": rc,
+        "seconds": secs,
+        "adapter": adapter,
+        "losses": losses,
+        "log_tail": [] if rc == 0 else tail(log, 50),
+    }
+
+
+@app.function(image=train_image, cpu=1, memory=2048, volumes=VOL, timeout=4 * 60 * 60)
+def sft_pipeline(
+    exp: str = "port-veto",
+    max_steps: int = 500,
+    lr: float = 2.0e-5,
+    eval_base: bool = True,
+    train_file: str = "sft-train.jsonl",
+    variant: str = "sft",
+    grad_accum: int = 8,
+) -> dict:
+    report = {"exp": exp, "stage": variant, "stages": {}}
+    base_call = eval_veto.spawn(exp, "base", BASE_MODEL, 96) if eval_base else None
+    trained = sft_train.remote(exp, max_steps=max_steps, lr=lr, train_file=train_file, variant=variant, grad_accum=grad_accum)
+    report["stages"]["sft_train"] = trained
+    if trained.get("adapter"):
+        merged = merge.remote(exp, trained["adapter"], f"merged-{variant}")
+        report["stages"]["merge_sft"] = merged
+        if merged.get("merged"):
+            report["stages"]["eval_sft"] = eval_veto.remote(exp, variant, merged["merged"], 96)
+    if base_call is not None:
+        report["stages"]["eval_base"] = base_call.get()
+    report["finished"] = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
+    out = ROOT / exp / "gpt-oss-20b" / f"{variant}-report.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, indent=1) + "\n")
+    volume.commit()
+    return report
+
+
+@app.function(image=train_image, cpu=1, memory=2048, volumes=VOL, timeout=6 * 60 * 60)
+def grpo_pipeline(
+    exp: str = "port-veto",
+    rounds: int = 2,
+    start_model: str = "/mnt/halo/port-veto/gpt-oss-20b/merged-sft",
+    prefix: str = "grpo-wc",
+    environment_id: str = "",
+    region: str = "us",
+    policies: str = "",
+    use_inline: bool = False,
+    wc_weight: float = 0.6,
+    target_true_share: float = 0.75,
+    max_mixed: int = 250,
+    max_unanimous: int = 50,
+    temperature: float = 1.0,
+    lr: float = 5.0e-6,
+    kl_beta: float = 0.05,
+    live_sinks: bool = True,
+) -> dict:
+    report = {"exp": exp, "prefix": prefix, "live_sinks": live_sinks, "rounds": []}
+    current_model = start_model
+    for r in range(1, rounds + 1):
+        variant = f"{prefix}-r{r}"
+        r_rep = {"round": r, "variant": variant, "start_model": current_model}
+        roll = rollout_sample.remote(
+            exp,
+            variant,
+            current_model,
+            seed=r * 100,
+            max_mixed=max_mixed,
+            max_unanimous=max_unanimous,
+            target_true_share=target_true_share,
+            temperature=temperature,
+        )
+        r_rep["rollout"] = roll
+        if not roll.get("raw_groups"):
+            report["rounds"].append(r_rep)
+            break
+        wc = score_wc.remote(
+            exp,
+            variant,
+            r,
+            environment_id,
+            region=region,
+            policies=policies,
+            use_inline=use_inline,
+            wc_weight=wc_weight,
+        )
+        r_rep["whitecircle"] = wc
+        if not wc.get("groups"):
+            report["rounds"].append(r_rep)
+            break
+        tr_fn = grpo_train_live if live_sinks else grpo_train
+        tr = tr_fn.remote(exp, variant, current_model, wc["groups"], lr=lr, kl_beta=kl_beta, seed=r)
+        r_rep["grpo_train"] = tr
+        if not tr.get("adapter"):
+            report["rounds"].append(r_rep)
+            break
+        mg = merge.remote(exp, tr["adapter"], f"merged-{variant}")
+        r_rep["merge"] = mg
+        if not mg.get("merged"):
+            report["rounds"].append(r_rep)
+            break
+        current_model = mg["merged"]
+        r_rep["eval"] = eval_veto.remote(exp, variant, current_model, 96)
+        report["rounds"].append(r_rep)
+        out = ROOT / exp / "gpt-oss-20b" / f"{prefix}-report.json"
+        out.write_text(json.dumps(report, indent=1) + "\n")
+        volume.commit()
+    report["finished"] = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
+    out = ROOT / exp / "gpt-oss-20b" / f"{prefix}-report.json"
+    out.write_text(json.dumps(report, indent=1) + "\n")
+    volume.commit()
+    return report
+
+
+@app.function(image=vllm_image, gpu="H100", cpu=4, memory=65536, volumes=VOL, timeout=25 * 60)
+def eval_cal_d() -> dict:
+    """Task 4: score /d/gpt-oss-20b/merged on A-test hourly prompts (first decision token -> P(alarm))."""
+    out = ROOT / "cal-d" / "d"
+    log = ROOT / "cal-d" / "d.log"
+    cmd = [
+        "python",
+        "/opt/sepsis/veto_vllm.py",
+        "--model",
+        "/mnt/halo/d/gpt-oss-20b/merged",
+        "--out",
+        str(out),
+        "--max-tokens",
+        "4",
+        "--chat-template",
+        f"/workspace/{CHAT_TEMPLATE}",
+        "--data",
+        f"a-test={ROOT / 'cal-d' / 'data' / 'llm-prompts-A.jsonl'}",
+    ]
+    rc, secs = run(cmd, log, 20 * 60, cwd="/opt/sepsis")
+    volume.commit()
+    return {"rc": rc, "seconds": secs, "log_tail": [] if rc == 0 else tail(log, 25)}
+
+
+@app.function(image=vllm_image, gpu="H100", cpu=4, memory=65536, volumes=VOL, timeout=30 * 60)
+def run_general_check(tag: str, model_path: str, mmlu_path: str = "/mnt/halo/general/mmlu-test.parquet") -> dict:
+    """Task 6: serve model via vLLM OpenAI server on localhost:8000 and run eval/general_check.py unchanged."""
+    out = ROOT / "general" / tag
+    out.mkdir(parents=True, exist_ok=True)
+    srv_log = out / "vllm-server.log"
+    chk_log = out / "check.log"
+    srv_f = open(srv_log, "w", encoding="utf-8")
+    server = subprocess.Popen(
+        [
+            "vllm",
+            "serve",
+            model_path,
+            "--served-model-name",
+            tag,
+            "--port",
+            "8000",
+            "--max-model-len",
+            "8192",
+            "--gpu-memory-utilization",
+            "0.9",
+            "--chat-template",
+            f"/workspace/{CHAT_TEMPLATE}",
+        ],
+        stdout=srv_f,
+        stderr=subprocess.STDOUT,
+    )
+    t0, up = time.time(), False
+    while time.time() - t0 < 600 and server.poll() is None:
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:8000/v1/models", timeout=5):
+                up = True
+                break
+        except Exception:  # noqa: BLE001
+            time.sleep(5)
+    result = {"tag": tag, "model_path": model_path, "server_up": up, "startup_s": round(time.time() - t0, 1)}
+    try:
+        if up:
+            rc, secs = run(
+                [
+                    "python",
+                    "/opt/eval/general_check.py",
+                    "--model",
+                    tag,
+                    "--base-url",
+                    "http://127.0.0.1:8000/v1",
+                    "--mmlu",
+                    mmlu_path,
+                    "--seed",
+                    "0",
+                    "--out",
+                    str(out),
+                ],
+                chk_log,
+                15 * 60,
+                cwd="/opt/eval",
+            )
+            result["rc"] = rc
+            result["seconds"] = secs
+            summary_p = out / "summary.json"
+            result["summary"] = json.loads(summary_p.read_text()) if summary_p.exists() else None
+            if not result["summary"]:
+                result["log_tail"] = tail(chk_log, 30)
+        else:
+            result["server_log_tail"] = tail(srv_log, 40)
+    finally:
+        server.terminate()
+        try:
+            server.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            server.kill()
+        srv_f.close()
+    volume.commit()
+    return result
+
+
+@app.local_entrypoint()
+def sft(
+    max_steps: int = 500,
+    lr: float = 2.0e-5,
+    eval_base: bool = True,
+    train_file: str = "sft-train.jsonl",
+    variant: str = "sft",
+    grad_accum: int = 8,
+) -> None:
+    print(json.dumps(sft_pipeline.remote("port-veto", max_steps, lr, eval_base, train_file, variant, grad_accum), indent=1))
+
+
+@app.local_entrypoint()
+def grpo(
+    rounds: int = 2,
+    start_model: str = "/mnt/halo/port-veto/gpt-oss-20b/merged-sft",
+    prefix: str = "grpo-wc",
+    environment_id: str = "",
+    region: str = "us",
+    policies: str = "",
+    use_inline: bool = False,
+    wc_weight: float = 0.6,
+    target_true_share: float = 0.75,
+    max_mixed: int = 250,
+    max_unanimous: int = 50,
+    temperature: float = 1.0,
+    lr: float = 5.0e-6,
+    kl_beta: float = 0.05,
+) -> None:
+    print(
+        json.dumps(
+            grpo_pipeline.remote(
+                "port-veto",
+                rounds,
+                start_model,
+                prefix,
+                environment_id,
+                region,
+                policies,
+                use_inline,
+                wc_weight,
+                target_true_share,
+                max_mixed,
+                max_unanimous,
+                temperature,
+                lr,
+                kl_beta,
+            ),
+            indent=1,
+        )
+    )
+
+
+@app.local_entrypoint()
+def eval_only(tag: str = "base", model_path: str = BASE_MODEL, max_tokens: int = 96) -> None:
+    print(json.dumps(eval_veto.remote("port-veto", tag, model_path, max_tokens), indent=1))
+
+
+@app.local_entrypoint()
+def rollout_only(
+    variant: str = "grpo-wc-r1",
+    model_path: str = "/mnt/halo/port-veto/gpt-oss-20b/merged-sft",
+    seed: int = 100,
+    temperature: float = 1.0,
+    n_true: int = 800,
+    n_false: int = 800,
+    max_mixed: int = 250,
+    max_unanimous: int = 50,
+    target_true_share: float = 0.75,
+) -> None:
+    print(
+        json.dumps(
+            rollout_sample.remote(
+                "port-veto",
+                variant,
+                model_path,
+                seed=seed,
+                n_true=n_true,
+                n_false=n_false,
+                max_mixed=max_mixed,
+                max_unanimous=max_unanimous,
+                target_true_share=target_true_share,
+                temperature=temperature,
+            ),
+            indent=1,
+        )
+    )
+
+
+@app.function(image=train_image, cpu=1, memory=2048, volumes=VOL, timeout=3 * 60 * 60)
+def grpo_v6_pipeline(
+    exp: str = "port-veto",
+    raw_groups_path: str = "/mnt/halo/port-veto/gpt-oss-20b/grpo-wc-r1/raw_groups.jsonl",
+    start_model: str = "/mnt/halo/port-veto/gpt-oss-20b/merged-sft",
+    variant: str = "grpo-v6-r1",
+    lr: float = 5.0e-6,
+    kl_beta: float = 0.05,
+    live_sinks: bool = False,
+    balance_classes: bool = False,
+) -> dict:
+    """Ablation: Halo offline GRPO with reward v6 alone (no White Circle term) on the exact same rollout groups."""
+    work = ROOT / exp / "gpt-oss-20b" / variant
+    work.mkdir(parents=True, exist_ok=True)
+    groups_out = work / "groups.jsonl"
+    raw = [json.loads(line) for line in Path(raw_groups_path).read_text(encoding="utf-8").splitlines() if line]
+    mixed = [g for g in raw if len(set(g["v6_rewards"])) > 1]
+    if balance_classes:
+        pos = [g for g in mixed if g.get("true_alarm")]
+        neg = [g for g in mixed if not g.get("true_alarm")]
+        k = min(len(pos), len(neg))
+        mixed = pos[:k] + neg[:k]
+    kept = len(mixed)
+    with open(groups_out, "w", encoding="utf-8", newline="\n") as f:
+        for g in mixed:
+            f.write(json.dumps({"prompt": g["prompt"], "completions": g["completions"], "rewards": g["v6_rewards"]}) + "\n")
+    volume.commit()
+    report = {"exp": exp, "variant": variant, "groups": kept, "start_model": start_model, "live_sinks": live_sinks}
+    tr_fn = grpo_train_live if live_sinks else grpo_train
+    tr = tr_fn.remote(exp, variant, start_model, str(groups_out), lr=lr, kl_beta=kl_beta, seed=1)
+    report["grpo_train"] = tr
+    if tr.get("adapter"):
+        mg = merge.remote(exp, tr["adapter"], f"merged-{variant}")
+        report["merge"] = mg
+        if mg.get("merged"):
+            gen_call = run_general_check.spawn(variant, mg["merged"])
+            eval_call = eval_veto.spawn(exp, variant, mg["merged"], 96)
+            report["general_check"] = gen_call.get()
+            report["eval"] = eval_call.get()
+    report["finished"] = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
+    (work / "report.json").write_text(json.dumps(report, indent=1) + "\n")
+    volume.commit()
+    return report
+
+
+@app.local_entrypoint()
+def grpo_v6(
+    variant: str = "grpo-v6-r1",
+    start_model: str = "/mnt/halo/port-veto/gpt-oss-20b/merged-sft",
+    raw_groups: str = "/mnt/halo/port-veto/gpt-oss-20b/grpo-wc-r1/raw_groups.jsonl",
+    lr: float = 5.0e-6,
+    kl_beta: float = 0.05,
+    live_sinks: bool = False,
+    balance_classes: bool = False,
+) -> None:
+    print(
+        json.dumps(
+            grpo_v6_pipeline.remote(
+                "port-veto",
+                raw_groups,
+                start_model,
+                variant,
+                lr,
+                kl_beta,
+                live_sinks,
+                balance_classes,
+            ),
+            indent=1,
+        )
+    )
+
+
+@app.function(image=blackwell_image, gpu="B200", cpu=4, memory=65536, volumes=VOL, timeout=75 * 60)
+def sft_train_live(
+    exp: str,
+    max_steps: int = 350,
+    lr: float = 3.0e-5,
+    patience: int = 3,
+    train_file: str = "sft-train-bal.jsonl",
+    variant: str = "sft-live",
+    grad_accum: int = 4,
+) -> dict:
+    """LoRA SFT on Blackwell with FA4 and reset_sinks=false so pretrained attention sinks stay live."""
+    import yaml  # noqa: PLC0415
+    from datasets import DatasetDict, load_dataset  # noqa: PLC0415
+
+    work = ROOT / exp / "gpt-oss-20b" / variant
+    out_dir = work / "ckpt"
+    data = ROOT / exp / "data"
+    dd_dir = data / f"{variant}-dd"
+    if not dd_dir.exists():
+        files = {"train": str(data / train_file), "test": str(data / "sft-val.jsonl")}
+        DatasetDict(load_dataset("json", data_files=files)).save_to_disk(str(dd_dir))
+    recipe = SFT_RECIPE | {
+        "max_steps": max_steps,
+        "learning_rate": lr,
+        "gradient_accumulation_steps": grad_accum,
+        "reset_sinks": False,
+        "attn_implementation": "flash_attention_4",
+    }
+    config = {
+        "model_name_or_path": BASE_MODEL,
+        "dataset": [str(dd_dir)],
+        **recipe,
+        "chat_template": CHAT_TEMPLATE,
+        "force_chat_template": True,
+        "assistant_message_template": ASSISTANT_TMPL,
+        "lora_target_modules": LORA_TARGETS,
+        "output_dir": str(out_dir),
+    }
+    work.mkdir(parents=True, exist_ok=True)
+    (work / "sft.yaml").write_text(yaml.safe_dump(config, sort_keys=False))
+    log = work / "train.log"
+    rc, secs = run_until_plateau(
+        ["python", "scripts/training/sft.py", str(work / "sft.yaml")],
+        log,
+        70 * 60,
+        patience,
+        recipe["eval_steps"],
+    )
+    text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+    losses = [float(x) for x in re.findall(r"'loss': '?([\d.]+)", text)]
+    evals = eval_losses(text, recipe["eval_steps"])
+    saved = find_adapters(out_dir)
+    adapter = None
+    if evals:
+        scored = [(loss, step) for step, loss in evals if step in saved]
+        adapter = saved[min(scored)[1]] if scored else None
+    if adapter is None and saved:
+        adapter = saved[-1] if -1 in saved else saved[max(saved)]
+    volume.commit()
+    ok = rc in (0, "early_stop")
+    return {
+        "rc": rc,
+        "seconds": secs,
+        "adapter": adapter,
+        "saved_steps": sorted(saved),
+        "loss_first": losses[0] if losses else None,
+        "loss_last": losses[-1] if losses else None,
+        "eval_losses": evals,
+        "log_tail": [] if ok else tail(log, 40),
+    }
+
+
+@app.function(image=blackwell_image, gpu="B200", cpu=4, memory=65536, volumes=VOL, timeout=60 * 60)
+def grpo_train_live(
+    exp: str,
+    variant: str,
+    base_model: str,
+    groups_path: str,
+    lr: float = 5.0e-6,
+    kl_beta: float = 0.05,
+    seed: int = 0,
+) -> dict:
+    """Halo offline GRPO on Blackwell with FA4 and reset_sinks=false so pretrained attention sinks stay live."""
+    import yaml  # noqa: PLC0415
+
+    work = ROOT / exp / "gpt-oss-20b" / variant
+    out_dir = work / "ckpt"
+    recipe = GRPO_RECIPE | {
+        "learning_rate": lr,
+        "kl_beta": kl_beta,
+        "seed": seed,
+        "reset_sinks": False,
+        "attn_implementation": "flash_attention_4",
+    }
+    config = {
+        "model_name_or_path": base_model,
+        "dataset": [groups_path],
+        **recipe,
+        "chat_template": CHAT_TEMPLATE,
+        "force_chat_template": True,
+        "lora_target_modules": LORA_TARGETS,
+        "output_dir": str(out_dir),
+    }
+    work.mkdir(parents=True, exist_ok=True)
+    (work / "grpo.yaml").write_text(yaml.safe_dump(config, sort_keys=False))
+    log = work / "train.log"
+    rc, secs = run(["python", "scripts/training/grpo/offline.py", str(work / "grpo.yaml")], log, 55 * 60)
+    text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+    losses = [float(x) for x in re.findall(r"'loss': '?(-?[\d.e-]+)", text)]
+    saved = find_adapters(out_dir)
+    adapter = (saved[-1] if -1 in saved else saved[max(saved)]) if (rc == 0 and saved) else None
+    volume.commit()
+    return {
+        "rc": rc,
+        "seconds": secs,
+        "adapter": adapter,
+        "losses": losses,
+        "log_tail": [] if rc == 0 else tail(log, 50),
+    }
+
+
+@app.function(image=train_image, cpu=1, memory=2048, volumes=VOL, timeout=4 * 60 * 60)
+def sft_live_pipeline(
+    exp: str = "port-veto",
+    max_steps: int = 350,
+    lr: float = 3.0e-5,
+    train_file: str = "sft-train-bal.jsonl",
+    variant: str = "sft-live",
+    grad_accum: int = 4,
+) -> dict:
+    report = {"exp": exp, "stage": variant, "stages": {}}
+    trained = sft_train_live.remote(
+        exp, max_steps=max_steps, lr=lr, train_file=train_file, variant=variant, grad_accum=grad_accum
+    )
+    report["stages"]["sft_train"] = trained
+    if trained.get("adapter"):
+        merged = merge.remote(exp, trained["adapter"], f"merged-{variant}")
+        report["stages"]["merge"] = merged
+        if merged.get("merged"):
+            gen_call = run_general_check.spawn(variant, merged["merged"])
+            eval_call = eval_veto.spawn(exp, variant, merged["merged"], 96)
+            report["stages"]["general_check"] = gen_call.get()
+            report["stages"]["eval_veto"] = eval_call.get()
+    report["finished"] = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
+    out = ROOT / exp / "gpt-oss-20b" / f"{variant}-report.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, indent=1) + "\n")
+    volume.commit()
+    return report
+
+
+@app.local_entrypoint()
+def sft_live(
+    max_steps: int = 350,
+    lr: float = 3.0e-5,
+    train_file: str = "sft-train-bal.jsonl",
+    variant: str = "sft-live",
+    grad_accum: int = 4,
+) -> None:
+    print(json.dumps(sft_live_pipeline.remote("port-veto", max_steps, lr, train_file, variant, grad_accum), indent=1))
+
+
+@app.function(image=vllm_image, gpu="H100", cpu=4, memory=65536, volumes=VOL, timeout=45 * 60)
+def run_judge_eval(tag: str, model_path: str, seed: int = 0, n_patients: int = 3000) -> dict:
+    """Task 5 verification: run the exact single-command judges' eval script on 1 H100."""
+    out = ROOT / "judge-test" / f"{tag}-s{seed}"
+    log = ROOT / "judge-test" / f"{tag}-s{seed}.log"
+    cmd = [
+        "python",
+        "/workspace/competition/sepsis/judge_eval.py",
+        "--model",
+        model_path,
+        "--seed",
+        str(seed),
+        "--n-patients",
+        str(n_patients),
+        "--out",
+        str(out),
+    ]
+    rc, secs = run(cmd, log, 40 * 60, cwd="/workspace")
+    volume.commit()
+    summary_p = out / "summary.json"
+    summary = json.loads(summary_p.read_text()) if summary_p.exists() else None
+    return {"tag": tag, "seed": seed, "rc": rc, "seconds": secs, "summary": summary, "log_tail": [] if summary else tail(log, 30)}
+
+
+@app.local_entrypoint()
+def judge_test(trained_model: str = "/mnt/halo/port-veto/gpt-oss-20b/merged-grpo-live-v6-r1", seed: int = 0, n_patients: int = 3000) -> None:
+    calls = [
+        run_judge_eval.spawn("base", BASE_MODEL, seed, n_patients),
+        run_judge_eval.spawn("trained", trained_model, seed, n_patients),
+    ]
+    print(json.dumps([c.get() for c in calls], indent=1))
+
+
+@app.local_entrypoint()
+def general_one(tag: str = "base", model_path: str = BASE_MODEL) -> None:
+    print(json.dumps(run_general_check.remote(tag, model_path), indent=1))
+
+
+@app.local_entrypoint()
+def cal_d() -> None:
+    print(json.dumps(eval_cal_d.remote(), indent=1))
+
+
+@app.local_entrypoint()
+def general(trained_model: str = "/mnt/halo/port-veto/gpt-oss-20b/merged-grpo-wc-r2") -> None:
+    calls = [
+        run_general_check.spawn("base", BASE_MODEL),
+        run_general_check.spawn("trained", trained_model),
+    ]
+    print(json.dumps([c.get() for c in calls], indent=1))
