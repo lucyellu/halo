@@ -350,3 +350,20 @@ Simulated units, same 200 paired draws as above: mean utility (share of draws be
   alarmed by onset + 3 h, vs 66%).
 - The time columns are worth 0.04 of its 0.155; the rest comes from the features (counts, signatures, moments) and the utility target.
 - Local CPU, about 2 min of training per variant, $0.
+
+### Shortcut check on the port: removing measurement counts and missingness (`m-signature-clean.json`, `units-signature-clean.json`)
+
+Two further ablations on `signature_entry.py` (A-train only, same LightGBM): `port_nocounts` drops `ICULOS`, `HospAdmTime` and all 28 8 h measurement-count columns (`--no-time --no-counts`); `port_clean` also fills every `NaN` with A-train medians (`--impute`), removing all missingness splitting as `xgb-hourly` does (values, rolling stats and signatures only, 94 dense features).
+
+| Screener | OOF utility, A-train | **Utility at B's mix** | AUROC | Sensitivity | False alarms / pt-day | Alerts / nurse / shift (typical B) | Beats XGB (typical B) |
+|---|---|---|---|---|---|---|---|
+| XGBoost alone (L) | 0.258 | 0.075 | 0.607 | 0.229 | 2.81 | 3.19 | – |
+| 2019 port (full) | 0.390 | 0.155 | 0.657 | 0.297 | 4.92 | 5.81 | 80.5% |
+| 2019 port, no time | 0.313 | 0.117 | 0.664 | 0.322 | 4.60 | 5.18 | 69.5% |
+| 2019 port, no time, no counts | 0.296 | **0.130** | 0.661 | 0.321 | 4.39 | 5.02 | 73.5% |
+| **2019 port, clean (no time, no counts, median-imputed)** | 0.273 | **0.105** | 0.654 | 0.315 | 4.84 | 5.43 | 66.0% |
+
+Simulated units (same 200 paired draws, mean utility and share beating XGBoost): `port_clean` scores typical B 0.090 (66%), older 0.106 (72%), younger 0.081 (54%), surgical-heavy 0.035 (40.5%), medical-heavy 0.114 (84%), flu season 0.293 (94.5%).
+
+- Dropping the 8 h measurement counts actually *improves* hospital B transfer (0.117 → 0.130) while lowering A-train OOF (0.313 → 0.296): those counts overfit hospital A's ordering cadence.
+- Removing all missingness splitting too (`port_clean`) still scores **0.105** at B's mix (+0.030 over XGBoost's 0.075), with 4.84 false alarms/pt-day (5.43 alerts/nurse/shift) — clean of time, count and missingness shortcuts, and adopted as the pinned screener (`models/signature-clean`, 1.46 MB). Cost: $0 (local CPU).

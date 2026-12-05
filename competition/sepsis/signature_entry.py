@@ -106,6 +106,13 @@ def train(args):
     x = features(frame)
     if args.no_time:
         x = x.drop(columns=TIME)
+    if args.no_counts:
+        x = x.drop(columns=[c for c in x.columns if c.startswith("count8_")])
+    medians = None
+    if args.impute:
+        med = x.median().fillna(0.0)
+        x = x.fillna(med)
+        medians = {c: float(v) for c, v in med.items()}
     labels, pids = frame.SepsisLabel.to_numpy(), frame.pid.to_numpy()
     u_alarm, u_hold, best = utility_rows(labels, pids)
     y = u_alarm - u_hold  # their target: what alarming at this hour gains over holding
@@ -121,11 +128,14 @@ def train(args):
     out.mkdir(parents=True, exist_ok=True)
     model.booster_.save_model(str(out / "model.txt"))
     meta = {"features": list(x.columns), "threshold": threshold, "scale": float(oof.std()), "lgbm": LGBM,
-            "no_time": args.no_time, "train_patients": len(a_train), "train_rows": len(x),
+            "no_time": args.no_time, "no_counts": args.no_counts, "impute": args.impute,
+            "train_patients": len(a_train), "train_rows": len(x),
             "oof_auroc_vs_label": round(roc_auc_score(labels, oof), 4), "oof_utility": round(max(curve), 4),
             "oof_alarm_rate": round(float((oof >= threshold).mean()), 4), "seconds": round(time.time() - t0, 1)}  # fmt: skip
+    if medians is not None:
+        meta["medians"] = medians
     (out / "meta.json").write_text(json.dumps(meta, indent=1) + "\n", encoding="utf-8")
-    print(json.dumps({k: v for k, v in meta.items() if k != "features"}))
+    print(json.dumps({k: v for k, v in meta.items() if k not in ("features", "medians")}))
 
 
 def predict(args):
@@ -134,7 +144,10 @@ def predict(args):
     hours = pd.read_csv(args.hours)
     frame = load_stays("B", set(hours.pid))
     frame["row"] = frame.groupby("pid").cumcount()
-    frame["gain"] = model.predict(features(frame)[meta["features"]])
+    x = features(frame)[meta["features"]]
+    if meta.get("medians"):
+        x = x.fillna(pd.Series(meta["medians"]))
+    frame["gain"] = model.predict(x)
     gain = hours[["pid", "row"]].merge(frame[["pid", "row", "gain"]], on=["pid", "row"], how="left").gain.to_numpy()
     if np.isnan(gain).any():
         raise ValueError(f"{int(np.isnan(gain).sum())} M hours have no B stay row")
@@ -152,6 +165,8 @@ def main():
     tr.add_argument("--out", required=True)
     tr.add_argument("--data", default="data/f-fold", help="holds tabular-A-train-all.csv (the A-train patients)")
     tr.add_argument("--no-time", action="store_true", help="drop ICULOS and HospAdmTime, as L's XGBoost does")
+    tr.add_argument("--no-counts", action="store_true", help="drop 8 h lab/Temp measurement-count features")
+    tr.add_argument("--impute", action="store_true", help="fill NaNs with A-train medians so LightGBM cannot split on missingness")
     pr = sub.add_parser("predict")
     pr.add_argument("--model", required=True)
     pr.add_argument("--hours", required=True)
