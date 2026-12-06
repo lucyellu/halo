@@ -1177,3 +1177,118 @@ def general(trained_model: str = "/mnt/halo/port-veto/gpt-oss-20b/merged-grpo-wc
         run_general_check.spawn("trained", trained_model),
     ]
     print(json.dumps([c.get() for c in calls], indent=1))
+
+
+@app.function(
+    image=train_image,
+    cpu=4,
+    memory=16384,
+    volumes=VOL,
+    secrets=[modal.Secret.from_name("hf-secret")],
+    timeout=45 * 60,
+)
+def stage_hf_model_and_data(
+    model_dir: str,
+    model_repo: str,
+    dataset_repo: str,
+    model_card_text: str,
+    dataset_card_text: str,
+    private: bool = True,
+    skip_safetensors: bool = True,
+) -> dict:
+    """Upload model (metadata-only while private to respect HF free private cap, or full BF16 when public) + Hospital-A datasets."""
+    from huggingface_hub import HfApi  # noqa: PLC0415
+
+    tok = os.environ.get("HF_TOKEN", "").strip()
+    if not tok:
+        raise RuntimeError("HF_TOKEN missing from hf-secret")
+    api = HfApi(token=tok)
+    out = {}
+
+    # 1. Model repo
+    t0 = time.time()
+    api.create_repo(repo_id=model_repo, repo_type="model", private=private, exist_ok=True)
+    ignore = ["README.md", ".gitattributes"]
+    if skip_safetensors:
+        ignore.append("*.safetensors")
+    api.upload_folder(
+        folder_path=model_dir,
+        repo_id=model_repo,
+        repo_type="model",
+        ignore_patterns=ignore,
+        commit_message="Pre-stage grpo-wc-live-r1 config/tokenizer/provenance (private draft)"
+        if skip_safetensors
+        else "Upload full grpo-wc-live-r1 merged BF16 checkpoint",
+    )
+    api.upload_file(
+        path_or_fileobj=model_card_text.encode("utf-8"),
+        path_in_repo="README.md",
+        repo_id=model_repo,
+        repo_type="model",
+        commit_message="Upload model card",
+    )
+    info_m = api.repo_info(repo_id=model_repo, repo_type="model")
+    out["model"] = {
+        "repo": model_repo,
+        "private": bool(info_m.private),
+        "weights_uploaded": not skip_safetensors,
+        "files": sorted(s.rfilename for s in (info_m.siblings or [])),
+        "seconds": round(time.time() - t0, 1),
+    }
+
+    # 2. Dataset repo (Hospital A training splits ONLY — never Hospital B)
+    t1 = time.time()
+    api.create_repo(repo_id=dataset_repo, repo_type="dataset", private=private, exist_ok=True)
+    data_dir = ROOT / "port-veto" / "data"
+    for fname in ["sft-train.jsonl", "sft-train-bal.jsonl", "sft-val.jsonl", "grpo-prompts.jsonl"]:
+        p = data_dir / fname
+        if not p.exists():
+            raise FileNotFoundError(f"Missing dataset file on volume: {p}")
+        api.upload_file(
+            path_or_fileobj=str(p),
+            path_in_repo=fname,
+            repo_id=dataset_repo,
+            repo_type="dataset",
+            commit_message=f"Pre-stage {fname} (Hospital A only)",
+        )
+    api.upload_file(
+        path_or_fileobj=dataset_card_text.encode("utf-8"),
+        path_in_repo="README.md",
+        repo_id=dataset_repo,
+        repo_type="dataset",
+        commit_message="Upload dataset card",
+    )
+    info_d = api.repo_info(repo_id=dataset_repo, repo_type="dataset")
+    out["dataset"] = {
+        "repo": dataset_repo,
+        "private": bool(info_d.private),
+        "files": sorted(s.rfilename for s in (info_d.siblings or [])),
+        "seconds": round(time.time() - t1, 1),
+    }
+    return out
+
+
+@app.local_entrypoint()
+def stage_hf_private(
+    model_dir: str = "/mnt/halo/port-veto/gpt-oss-20b/merged-grpo-wc-live-r1",
+    model_repo: str = "lucy143/gpt-oss-20b-sepsis-veto",
+    dataset_repo: str = "lucy143/halo-sepsis-veto-data",
+    public: bool = False,
+    full_weights: bool = False,
+) -> None:
+    model_card = (repo / "competition" / "drafts" / "MODEL_CARD.md").read_text(encoding="utf-8")
+    dataset_card = (repo / "competition" / "drafts" / "DATASET_CARD.md").read_text(encoding="utf-8")
+    print(
+        json.dumps(
+            stage_hf_model_and_data.remote(
+                model_dir,
+                model_repo,
+                dataset_repo,
+                model_card,
+                dataset_card,
+                private=not public,
+                skip_safetensors=not full_weights,
+            ),
+            indent=1,
+        )
+    )
