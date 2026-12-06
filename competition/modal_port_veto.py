@@ -1268,6 +1268,110 @@ def stage_hf_model_and_data(
     return out
 
 
+@app.function(image=train_image, cpu=1, memory=2048, volumes=VOL, timeout=4 * 60 * 60)
+def replay_wc_pipeline(
+    exp: str = "port-veto",
+    sft_variant: str = "sft-live-replay",
+    grpo_prefix: str = "grpo-wc-replay",
+    environment_id: str = "8d39fdd5-ec3b-4b49-9ee8-a6cb289d2fb8",
+    region: str = "us",
+    policies: str = "0a39c7ef-d61b-4dda-9ff0-a7c569e01012,1a9a1948-c6ea-4b8a-ad38-fa335feac3fe",
+    wc_weight: float = 0.6,
+    target_true_share: float = 0.52,
+    lr: float = 2.0e-6,
+    kl_beta: float = 0.08,
+) -> dict:
+    """End-to-end instant-JSON + math-replay SFT -> 1-round White Circle GRPO -> general_check + B eval + judge_eval s0."""
+    t_all = time.time()
+    report = {"exp": exp, "sft_variant": sft_variant, "grpo_prefix": grpo_prefix, "stages": {}}
+
+    # Stage 1: Instant-JSON + math-replay SFT (Blackwell FA4, live sinks)
+    t0 = time.time()
+    tr_sft = sft_train_live.remote(
+        exp, max_steps=350, lr=3.0e-5, train_file="sft-train-replay.jsonl", variant=sft_variant, grad_accum=4
+    )
+    print(f"[RUNTIME] {sft_variant} SFT train: {time.time() - t0:.1f}s ({(time.time() - t0)/60:.1f} min)", flush=True)
+    report["stages"]["sft_train"] = tr_sft
+    if not tr_sft.get("adapter"):
+        return report
+
+    t1 = time.time()
+    mg_sft = merge.remote(exp, tr_sft["adapter"], f"merged-{sft_variant}")
+    print(f"[RUNTIME] {sft_variant} merge: {time.time() - t1:.1f}s ({(time.time() - t1)/60:.1f} min)", flush=True)
+    report["stages"]["sft_merge"] = mg_sft
+    if not mg_sft.get("merged"):
+        return report
+
+    # Spawn general_check on SFT in parallel with GRPO rollout!
+    sft_gen_call = run_general_check.spawn(sft_variant, mg_sft["merged"])
+
+    # Stage 2: Rollout -> White Circle Policy Scoring -> Blackwell Live-Sinks GRPO
+    variant = f"{grpo_prefix}-r1"
+    t2 = time.time()
+    ro = rollout_sample.remote(
+        exp,
+        variant,
+        mg_sft["merged"],
+        seed=101,
+        n_true=800,
+        n_false=800,
+        max_mixed=200,
+        max_unanimous=40,
+        target_true_share=target_true_share,
+        temperature=1.0,
+    )
+    print(f"[RUNTIME] {variant} rollout: {time.time() - t2:.1f}s ({(time.time() - t2)/60:.1f} min)", flush=True)
+    report["stages"]["rollout"] = ro
+    report["stages"]["sft_general_check"] = sft_gen_call.get()
+    if not ro.get("raw_groups"):
+        return report
+
+    t3 = time.time()
+    sc = score_wc.remote(
+        exp, variant, ro["raw_groups"], environment_id, region, policies, False, wc_weight, 1
+    )
+    print(f"[RUNTIME] {variant} White Circle score: {time.time() - t3:.1f}s ({(time.time() - t3)/60:.1f} min)", flush=True)
+    report["stages"]["whitecircle"] = sc
+    if not sc.get("groups"):
+        return report
+
+    t4 = time.time()
+    tr_grpo = grpo_train_live.remote(exp, variant, mg_sft["merged"], sc["groups"], lr=lr, kl_beta=kl_beta, seed=1)
+    print(f"[RUNTIME] {variant} GRPO train: {time.time() - t4:.1f}s ({(time.time() - t4)/60:.1f} min)", flush=True)
+    report["stages"]["grpo_train"] = tr_grpo
+    if not tr_grpo.get("adapter"):
+        return report
+
+    t5 = time.time()
+    mg_grpo = merge.remote(exp, tr_grpo["adapter"], f"merged-{variant}")
+    print(f"[RUNTIME] {variant} merge: {time.time() - t5:.1f}s ({(time.time() - t5)/60:.1f} min)", flush=True)
+    report["stages"]["grpo_merge"] = mg_grpo
+    if not mg_grpo.get("merged"):
+        return report
+
+    # Stage 3: Parallel general_check + full B M-sample eval + judge_eval seed 0!
+    t6 = time.time()
+    g_call = run_general_check.spawn(variant, mg_grpo["merged"])
+    b_call = eval_veto.spawn(exp, variant, mg_grpo["merged"], 96)
+    j_call = run_judge_eval.spawn(variant, mg_grpo["merged"], 0, 3000)
+    report["stages"]["general_check"] = g_call.get()
+    report["stages"]["eval_veto"] = b_call.get()
+    report["stages"]["judge_eval_s0"] = j_call.get()
+    print(f"[RUNTIME] {variant} parallel evals: {time.time() - t6:.1f}s ({(time.time() - t6)/60:.1f} min)", flush=True)
+    print(f"[RUNTIME] TOTAL replay_wc_pipeline: {time.time() - t_all:.1f}s ({(time.time() - t_all)/60:.1f} min)", flush=True)
+
+    report["finished"] = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
+    out = ROOT / exp / "gpt-oss-20b" / f"{grpo_prefix}-report.json"
+    out.write_text(json.dumps(report, indent=1) + "\n")
+    volume.commit()
+    return report
+
+
+@app.local_entrypoint()
+def replay_wc() -> None:
+    print(json.dumps(replay_wc_pipeline.remote(), indent=1))
+
+
 @app.local_entrypoint()
 def stage_hf_private(
     model_dir: str = "/mnt/halo/port-veto/gpt-oss-20b/merged-grpo-wc-live-r1",

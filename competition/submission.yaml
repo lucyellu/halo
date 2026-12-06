@@ -54,7 +54,7 @@ base_commit: "a7d02b5d56f41fd53ab51a26f8fa7770c5405388"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: "python competition/sepsis/judge_eval.py --model unsloth/gpt-oss-20b-BF16 --seed 0 --out /tmp/sepsis-eval"
+  command: "python -m modal run --detach competition/modal_port_veto.py::sft_live && python -m modal run --detach competition/modal_port_veto.py::grpo --rounds 1 --start-model /mnt/halo/port-veto/gpt-oss-20b/merged-sft-live --prefix grpo-wc-live --environment-id 8d39fdd5-ec3b-4b49-9ee8-a6cb289d2fb8 --region us --policies 0a39c7ef-d61b-4dda-9ff0-a7c569e01012,1a9a1948-c6ea-4b8a-ad38-fa335feac3fe --wc-weight 0.6 --target-true-share 0.52 --max-mixed 200 --max-unanimous 40 --lr 2e-6 --kl-beta 0.08 --live-sinks"
   config: "competition/modal_port_veto.py"
   gpus: 1
   hardware: "H100"
@@ -134,7 +134,7 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: "Modal (H100 + B200 GPU training, vLLM rollouts, hospital B evaluations, general-skills checks on Halo 1.3.0 ECR images + halo-runs Volume) and White Circle (POST /api/events policy API during offline GRPO to score veto-reason chart grounding and decision consistency)."
+  used: "Modal (competition/modal_port_veto.py: H100 + B200 GPU LoRA SFT/GRPO training, vLLM rollouts, 3-seed Hospital B evaluations, and general-skills checks on Halo 1.3.0 ECR images + halo-runs Volume; $80.93 verified spend Dec 1-6) and White Circle (competition/sepsis/score_wc_groups.py and audit_wc_hospital_b.py: POST /api/events Policy API during offline GRPO + held-out Hospital B audit on two registered clinical grounding policies; 4,440 checks, $11.10 total)."
   url: ""
   video: ""
 
@@ -184,7 +184,7 @@ artifacts:
 agents:
   - {name: "Claude Code", model: "claude-opus-5-5"}
   - {name: "Antigravity", model: "Gemini"}
-notes: "PRIVATE DRAFT (final_review: false). 3-seed judge_eval.py (base 0.0866 vs grpo-wc-live-r1 0.1160, +33.9%) and held-out Hospital B White Circle audit (600/600 scored, 17.0% -> 14.0%) verified. Ready to stage HF model/dataset/Space and set final_review: true when user approves publish on Dec 7."
+notes: "PRIVATE DRAFT (final_review: false). Confirmed deadline Dec 13, 11:59 PM PT (Dec 14, 08:59 CET); pushes allowed after final_review: true until deadline. 3-seed judge_eval.py (base 0.0866 vs grpo-wc-live-r1 0.1160, +33.9%, 11.6 min/seed) and held-out Hospital B White Circle audit (600/600 scored, 17.0% -> 14.0%) verified."
 limitations: "Retrospective ICU dataset only (not cleared for clinical deployment). Aggressive vetoing (grpo-wc-live-r1) trades off utility under doubled sepsis prevalence (simulated 10.8% flu season, -0.0666 vs screener), whereas the gentler 60/40 GRPO variant (grpo-live-v6-r1) beats the screener in all 6 units including flu season with smaller alert reduction. No-reasoning SFT reduced mental arithmetic accuracy (1.00 -> 0.68) while keeping tool use (1.00), IFEval (0.94), and MMLU (0.68) intact or higher."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.

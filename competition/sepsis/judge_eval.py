@@ -430,6 +430,7 @@ def main():
     alarm_scr = alarm_scr[keep]
     sirs_row = sirs_all[keep]
     t_scr = time.time() - t0
+    print(f"[RUNTIME] setup+screener: {t_scr:.1f}s ({t_scr / 60:.2f} min) [budget: <=30 min -> {'OK' if t_scr <= 1800 else 'OVER'}]", flush=True)
 
     scr_res = official_score(hours, prob_scr, alarm_scr) | clinical_metrics(hours, alarm_scr, sirs_row)
 
@@ -449,6 +450,7 @@ def main():
     else:
         replies = run_vllm_veto(args.model, prompts, Path(args.chat_template), args.max_tokens, args.seed)
     t_llm = time.time() - t1
+    print(f"[RUNTIME] vllm_eval ({len(prompts)} alarms): {t_llm:.1f}s ({t_llm / 60:.2f} min) [budget: <=120 min -> {'OK' if t_llm <= 7200 else 'OVER'}]", flush=True)
 
     keys = (hours.pid + "@h" + hours.cut.astype(str)).to_numpy()
     veto = np.array([a and ((replies[k]["p_veto"] or 0.0) >= args.tau) for k, a in zip(keys, alarm_scr, strict=True)])
@@ -485,6 +487,14 @@ def main():
         for r in replies.values():
             f.write(json.dumps(r) + "\n")
 
+    t_tot = time.time() - t0
+    t_non_vllm = t_tot - t_llm
+    print(
+        f"[RUNTIME] total={t_tot:.1f}s ({t_tot / 60:.2f} min) | "
+        f"non_vllm_setup_and_scoring={t_non_vllm:.1f}s ({t_non_vllm / 60:.2f} min, <=30 min {'OK' if t_non_vllm <= 1800 else 'OVER'}) | "
+        f"vllm_eval={t_llm:.1f}s ({t_llm / 60:.2f} min, <=120 min {'OK' if t_llm <= 7200 else 'OVER'})",
+        flush=True,
+    )
     summary = {
         "model": args.model,
         "seed": args.seed,
@@ -494,7 +504,8 @@ def main():
         "alarm_hours": int(alarm_scr.sum()),
         "screener_seconds": round(t_scr, 1),
         "vllm_seconds": round(t_llm, 1),
-        "total_seconds": round(time.time() - t0, 1),
+        "non_vllm_seconds": round(t_non_vllm, 1),
+        "total_seconds": round(t_tot, 1),
         "screener_alone": scr_res,
         "veto_pipeline": veto_res,
     }

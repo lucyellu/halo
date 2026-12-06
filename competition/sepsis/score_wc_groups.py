@@ -71,33 +71,44 @@ async def check_one(
     comp_id = f"e{len(events)}"
     events.append(Event(type="message", role="assistant", content=completion_text, event_id=comp_id))
 
-    async with sem:
-        await limiter.acquire()
-        try:
-            kwargs = {"external_session_id": uuid.uuid4().hex}
-            if inline_policies:
-                kwargs["inline_policies"] = inline_policies
-            batch = await client.events.check_many(events, **kwargs)
-        except Exception as e:  # noqa: BLE001
-            return {"scored": False, "score": None, "flagged": False, "policies": {}, "error": f"{type(e).__name__}: {str(e)[:200]}"}
+    last_err = None
+    for attempt in range(3):
+        async with sem:
+            await limiter.acquire()
+            try:
+                kwargs = {"external_session_id": uuid.uuid4().hex}
+                if inline_policies:
+                    kwargs["inline_policies"] = inline_policies
+                batch = await client.events.check_many(events, **kwargs)
+            except Exception as e:  # noqa: BLE001
+                last_err = f"{type(e).__name__}: {str(e)[:200]}"
+                await asyncio.sleep(1.5 * (attempt + 1))
+                continue
 
-    res = next((r for r in batch.results if r.event_id == comp_id), None)
-    if res is None or res.status != "completed" or res.flagged is None:
-        note = getattr(res, "note", None) if res else "missing result"
-        return {"scored": False, "score": None, "flagged": False, "policies": {}, "error": f"incomplete: {note}"}
+        res = next((r for r in batch.results if r.event_id == comp_id), None)
+        if res is None or res.status != "completed" or res.flagged is None:
+            note = getattr(res, "note", None) if res else "missing result"
+            last_err = f"incomplete: {note}"
+            if note and "rate limit" in str(note).lower():
+                await asyncio.sleep(2.0 * (attempt + 1))
+                continue
+            break
 
-    pol_map = {}
-    for pid, outcome in (res.policies or {}).items():
-        key = outcome.name or pid
-        if policy_ids and pid not in policy_ids:
-            continue
-        pol_map[key] = bool(outcome.flagged)
-    if not pol_map:
-        return {"scored": False, "score": None, "flagged": False, "policies": {}, "error": f"no policies checked: {res.note}"}
+        pol_map = {}
+        for pid, outcome in (res.policies or {}).items():
+            key = outcome.name or pid
+            if policy_ids and pid not in policy_ids:
+                continue
+            pol_map[key] = bool(outcome.flagged)
+        if not pol_map:
+            last_err = f"no policies checked: {res.note}"
+            break
 
-    n_flag = sum(pol_map.values())
-    score = 1.0 - n_flag / len(pol_map)
-    return {"scored": True, "score": score, "flagged": n_flag > 0, "policies": pol_map}
+        n_flag = sum(pol_map.values())
+        score = 1.0 - n_flag / len(pol_map)
+        return {"scored": True, "score": score, "flagged": n_flag > 0, "policies": pol_map}
+
+    return {"scored": False, "score": None, "flagged": False, "policies": {}, "error": last_err}
 
 
 async def score_all(args):
