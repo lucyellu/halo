@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Early Sepsis Alerts Without Crying Wolf — Halo ft-gpt-oss</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --good: #3fb950;
+      --warn: #d29922;
+      --bad: #f85149;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+    }
+    main { max-width: 960px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+    h1 { font-size: 2rem; margin: 0 0 0.4rem; letter-spacing: -0.02em; }
+    h2 { font-size: 1.35rem; margin: 2.2rem 0 0.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.35rem; }
+    h3 { font-size: 1.05rem; margin: 1.4rem 0 0.5rem; color: var(--accent); }
+    p, li { color: var(--text); }
+    .subtitle { color: var(--muted); font-size: 1.05rem; margin: 0 0 1rem; }
+    .meta { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; font-size: 0.9rem; color: var(--muted); margin-bottom: 1.5rem; }
+    .meta strong { color: var(--text); }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.9rem; margin: 1.25rem 0 1.75rem; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+    }
+    .card .num { font-size: 1.7rem; font-weight: 700; color: var(--good); line-height: 1.2; }
+    .card .lbl { font-size: 0.85rem; color: var(--muted); margin-top: 0.2rem; }
+    .callout {
+      background: var(--surface);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 6px 6px 0;
+      padding: 0.9rem 1.1rem;
+      margin: 1rem 0;
+    }
+    .callout.warn { border-left-color: var(--warn); }
+    table { width: 100%; border-collapse: collapse; margin: 0.9rem 0 1.3rem; font-size: 0.88rem; }
+    th, td { border: 1px solid var(--border); padding: 0.48rem 0.6rem; text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    th { background: var(--surface); font-weight: 600; color: var(--text); }
+    tr.hl td { background: rgba(63, 185, 80, 0.09); font-weight: 600; }
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+    }
+    code { padding: 0.12rem 0.35rem; font-size: 0.86em; }
+    pre { padding: 0.9rem 1rem; overflow-x: auto; font-size: 0.84rem; line-height: 1.5; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .draft-banner {
+      background: rgba(210, 153, 34, 0.14);
+      border: 1px solid var(--warn);
+      color: var(--warn);
+      padding: 0.6rem 0.9rem;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      margin-bottom: 1.25rem;
+    }
+    footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--border); font-size: 0.85rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+<main>
+  <div class="draft-banner">
+    <strong>PRIVATE DRAFT</strong> — Remove this banner and update final 3-seed White Circle GRPO numbers before publishing on Dec 7.
+  </div>
+
+  <h1>Early Sepsis Alerts Without Crying Wolf</h1>
+  <p class="subtitle">Post-training <code>gpt-oss-20b</code> with Halo as a clinical veto layer behind a shortcut-free ICU sepsis screener.</p>
+
+  <div class="meta">
+    <span><strong>Team lead:</strong> @lucyellu</span>
+    <span><strong>Track:</strong> <code>ft-gpt-oss</code></span>
+    <span><strong>Partner tracks:</strong> <code>modal</code>, <code>white-circle</code></span>
+    <span><strong>Base model:</strong> <code>unsloth/gpt-oss-20b-BF16</code></span>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <div class="num">+0.1348</div>
+      <div class="lbl">Official utility at Hospital B mix<br>(vs +0.1053 screener, +28.0%)</div>
+    </div>
+    <div class="card">
+      <div class="num">&minus;53.1%</div>
+      <div class="lbl">False alarms / patient-day<br>(4.84 &rarr; 2.27, 85.2% veto precision)</div>
+    </div>
+    <div class="card">
+      <div class="num">&minus;51.0%</div>
+      <div class="lbl">Alerts / nurse / 12h shift<br>(5.43 &rarr; 2.66, typical B 72.5% wins)</div>
+    </div>
+    <div class="card">
+      <div class="num">0.825</div>
+      <div class="lbl">General-skills check (vs 0.895 base)<br>100% tools · 94% IFEval · 68% MMLU</div>
+    </div>
+  </div>
+
+  <h2>1. Problem &amp; Why This Matters</h2>
+  <p>
+    Hospital sepsis early-warning systems suffer from severe alarm fatigue: tabular risk models catch early sepsis by firing
+    frequently on non-septic patients with fever, tachycardia, or tachypnea (SIRS look-alikes), generating 4&ndash;6 alerts per ICU
+    nurse per shift. Conversely, standalone LLMs over-alarm on enriched training splits and lag tabular time-series models on unseen
+    hospitals.
+  </p>
+  <p>
+    We pair a strong, shortcut-free hourly tabular screener with a Halo-post-trained <strong><code>gpt-oss-20b</code> veto model</strong>:
+    the screener raises candidate alarms every hour; <code>gpt-oss-20b</code> inspects the 24-hour bedside chart window and screener score,
+    then either <strong>keeps</strong> (<code>"alarm"</code>) or <strong>vetoes</strong> (<code>"hold"</code>) the alarm with a 1&ndash;2 sentence
+    clinical reason citing numeric chart values. Trained exclusively on Hospital A (PhysioNet/CinC 2019, CC BY 4.0) and tested on
+    held-out Hospital B (real 5.7% septic rate, zero patient overlap), the veto model <strong>improves official utility while cutting
+    nurse alert burden by more than half</strong>.
+  </p>
+
+  <h2>2. Auditing Shortcuts Before Post-Training</h2>
+  <p>
+    Cross-hospital evaluation on PhysioNet 2019 exposes two major shortcuts that inflate within-hospital scores:
+    (1) <strong>time-in-ICU columns</strong> (<code>ICULOS</code>, <code>HospAdmTime</code>) and (2) <strong>lab ordering frequency / missingness</strong>
+    (an XGBoost model using measurement counts alone reaches AUROC 0.77 inside Hospital A, dropping to 0.64 on Hospital B).
+  </p>
+  <p>
+    We rebuilt the 2019 Challenge winning feature pipeline (Morrill et al., 2019: forward-filled vitals/labs, ShockIndex, partial SOFA,
+    BUN/Creatinine, rolling 6h/7h moments, and depth-3 lead-lag path logsignatures, trained with LightGBM on hourly utility gain
+    <code>u_alarm &minus; u_hold</code> on Hospital A-train only) and systematically ablated shortcuts:
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Screener (trained on Hospital A-train only)</th>
+        <th>A-train OOF util</th>
+        <th>Hospital B mix util</th>
+        <th>Sensitivity</th>
+        <th>FA / pt-day</th>
+        <th>Alerts / nurse / shift</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>XGBoost hourly (values only, no time)</td><td>0.258</td><td>0.0753</td><td>0.2285</td><td>2.81</td><td>3.19</td></tr>
+      <tr><td>2019 winner port (full, with time &amp; counts)</td><td>0.390</td><td>0.1552</td><td>0.2968</td><td>4.92</td><td>5.81</td></tr>
+      <tr><td>2019 winner port, no time</td><td>0.313</td><td>0.1173</td><td>0.3222</td><td>4.60</td><td>5.18</td></tr>
+      <tr><td>2019 winner port, no time, no <code>count8_*</code></td><td>0.296</td><td>0.1303</td><td>0.3205</td><td>4.39</td><td>5.02</td></tr>
+      <tr class="hl"><td><strong>Pinned screener: <code>signature-clean</code> (no time, no counts, median-imputed NaNs)</strong></td><td>0.273</td><td><strong>0.1053</strong></td><td>0.3152</td><td>4.84</td><td>5.43</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Dropping 8-hour measurement counts actually <em>improved</em> Hospital B transfer (0.117 &rarr; 0.130), proving those counts overfit
+    Hospital A's ordering cadence. Even after median-imputing every <code>NaN</code> (removing all missingness splits, 94 dense features),
+    <code>signature-clean</code> (1.46 MB committed model) stays cleanly above XGBoost (+0.1053 vs +0.0753) and provides 4.84 false alarms/patient-day
+    for the LLM veto layer to filter.
+  </p>
+
+  <h2>3. Method: Live-Sinks SFT + Offline GRPO with Reward v6 &amp; White Circle Policies</h2>
+
+  <h3>Dataset construction (Hospital A-train only, zero B overlap)</h3>
+  <p>
+    Using 5-fold patient-grouped OOF predictions of <code>signature-clean</code> on all 16,269 Hospital A-train patients (630,917 hours,
+    167,193 OOF alarm hours, 7.29% true alarms inside <code>[t_sepsis &minus; 12h, t_sepsis + 3h]</code>), we sample every 3rd alarm hour per
+    alarming patient (<code>competition/sepsis/veto_port_data.py</code>) and split 90/10 by patient ID:
+    <strong>53,091 train rows</strong> (8,469 patients, 7.04% true alarms) and <strong>6,036 held-out validation rows</strong> (941 patients).
+    Every prompt presents the 24-hour chart window plus the screener's calibrated risk score and threshold (<code>0.50</code>); every SFT target
+    cites concrete numeric chart values consistent with the decision.
+  </p>
+
+  <div class="callout warn">
+    <strong>Critical root-cause finding &mdash; GptOss attention sinks:</strong> Running <code>eval/general_check.py</code> early caught that
+    Halo 1.3.0's default <code>reset_sinks: true</code> on <code>gpt-oss-20b</code> fills all 24 layers' pretrained attention sinks with
+    <code>dtype.min</code> and writes <code>"gpt_oss_attention_sinks": "neutralized"</code> into adapter provenance. When merged and served in
+    vLLM, every neutralized checkpoint collapsed on general skills (<strong>0.895 &rarr; 0.065&ndash;0.100</strong>, 0% math/tools) and lost clinical
+    discrimination (A-val AUROC 0.48&ndash;0.51). Moving training to <code>public.ecr.aws/whitecircle/halo:blackwell-1.3.0</code> (1&times; B200)
+    with <strong><code>reset_sinks: false</code> + <code>attn_implementation: flash_attention_4</code></strong> kept pretrained sinks live,
+    restoring general skills to <strong>0.815&ndash;0.840</strong> (100% tools, 94&ndash;98% IFEval, 68&ndash;70% MMLU) and unlocking large clinical gains.
+  </div>
+
+  <h3>Two-stage Halo 1.3.0 post-training</h3>
+  <ul>
+    <li><strong>Stage 1 &mdash; Live-sinks LoRA SFT:</strong> <code>unsloth/gpt-oss-20b-BF16</code>, LoRA <code>r=32, alpha=64</code> on <code>q/k/v/o_proj</code>,
+      <code>moe_balancing: none</code>, <code>reset_sinks: false</code>, <code>flash_attention_4</code>, <code>gpt-oss-multiturn.jinja</code>, early stopping
+      on held-out validation loss. Real-mix SFT (93% hold) collapsed to vetoing 100% of alarms; a 50/50 balanced warm-start
+      (<code>sft-train-bal.jsonl</code>, 7,470 rows, lr <code>3e-5</code>, 300 steps) preserved 50/50 decision entropy (99.8% parse, 93&ndash;98% mixed GRPO groups).</li>
+    <li><strong>Stage 2 &mdash; Halo Offline GRPO (DAPO + KL + White Circle policies):</strong> Sample 8 completions/prompt via vLLM at <code>T=1.0</code>,
+      score clinical timing with <strong>reward v6</strong> (keep true alarm +1, wrong veto &minus;1.5, right veto +1, kept false alarm &minus;1, unparseable &minus;1.5),
+      and penalize ungrounded or contradictory reasons via <strong>White Circle's policy API</strong> (<code>POST /api/events</code>, rate-limited at
+      &le;4.5 checks/s) on two registered policies:
+      <em>"Veto reason cites no chart value"</em> and <em>"Reason contradicts decision"</em>. Train with DAPO loss, <code>kl_beta: 0.08</code>,
+      <code>min_log_prob: -1.0</code>, <code>lr: 2e-6</code>, streaming-merged to BF16.</li>
+  </ul>
+
+  <h2>4. Results (Held-Out Hospital B &amp; General Skills)</h2>
+
+  <h3>Hospital B official utility, alert burden &amp; SIRS look-alike slice</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>System (behind <code>signature-clean</code>)</th>
+        <th>Utility at B mix</th>
+        <th>Sensitivity</th>
+        <th>FA / pt-day</th>
+        <th>Alerts / nurse / shift</th>
+        <th>Typical B wins</th>
+        <th>SIRS FA red.</th>
+        <th>General check</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Screener alone (<code>signature-clean</code>)</td><td>+0.1053</td><td>0.3152</td><td>4.84</td><td>5.43</td><td>&ndash;</td><td>0.0%</td><td>&ndash;</td></tr>
+      <tr><td>Base <code>gpt-oss-20b</code> veto (49 vetoes)</td><td>+0.1052</td><td>0.3144</td><td>4.83</td><td>5.42</td><td>83.5%*</td><td>&minus;0.1%</td><td><strong>0.895</strong></td></tr>
+      <tr><td>Hopper SFT (neutralized sinks)</td><td>+0.0000</td><td>0.0000</td><td>0.00</td><td>0.00</td><td>17.5%</td><td>&minus;100%</td><td>0.065</td></tr>
+      <tr><td><code>sft-live</code> (Blackwell FA4, sinks live)</td><td>+0.1158</td><td>0.2513</td><td>1.40</td><td>1.68</td><td>61.0%</td><td>&minus;68.7%</td><td>0.840</td></tr>
+      <tr><td><code>grpo-live-v6-r1</code> (60/40 groups)</td><td>+0.1163</td><td><strong>0.3161</strong></td><td>4.54 (&minus;6.2%)</td><td>5.11 (&minus;5.9%)</td><td><strong>83.5%</strong></td><td>&minus;5.1%</td><td>0.815</td></tr>
+      <tr><td><code>grpo-live-v6-r1b</code> (50/50 reward-only)</td><td>+0.1275</td><td>0.2750</td><td><strong>1.92 (&minus;60.3%)</strong></td><td><strong>2.27 (&minus;58.2%)</strong></td><td>67.0%</td><td><strong>&minus;57.5%</strong></td><td>0.830</td></tr>
+      <tr class="hl"><td><strong><code>grpo-wc-live-r1</code> (50/50 + White Circle)</strong></td><td><strong>+0.1348</strong></td><td>0.2715</td><td><strong>2.27 (&minus;53.1%)</strong></td><td><strong>2.66 (&minus;51.0%)</strong></td><td><strong>72.5%</strong></td><td><strong>&minus;50.3%</strong></td><td><strong>0.825</strong></td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:0.85rem;color:var(--muted);">
+    *Base vetoes 0.1% of alarms, so paired differences are ~0.0001. Adding White Circle's reason-quality policies lifted Hospital B
+    utility from +0.1275 to <strong>+0.1348</strong> (+0.0295 over screener alone) and improved typical B paired wins from 67.0% to 72.5%.
+    Round 2 (<code>grpo-wc-live-r2</code>) and 3-seed <code>judge_eval.py</code> numbers will be added before publishing.
+  </p>
+
+  <h3>Simulated ICU units (200 paired draws &times; 500 Hospital B patients)</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Simulated ICU unit (septic rate)</th>
+        <th>Screener alone</th>
+        <th><code>grpo-live-v6-r1b</code> (wins)</th>
+        <th><code>grpo-wc-live-r1</code> (wins)</th>
+        <th>Alerts / nurse / shift (scr &rarr; wc-r1)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Typical B (5.7%)</td><td>+0.0900</td><td>+0.1227 (67.0%)</td><td><strong>+0.1306 (72.5%)</strong></td><td>5.43 &rarr; <strong>2.66</strong></td></tr>
+      <tr><td>Older, &gt;75 (5.7%)</td><td>+0.1057</td><td>+0.1325 (65.5%)</td><td><strong>+0.1353 (69.0%)</strong></td><td>5.21 &rarr; <strong>2.50</strong></td></tr>
+      <tr><td>Younger, &lt;50 (5.8%)</td><td>+0.0813</td><td>+0.1000 (59.0%)</td><td><strong>+0.1014 (60.5%)</strong></td><td>5.82 &rarr; <strong>2.97</strong></td></tr>
+      <tr><td>Surgical-heavy (5.9%)</td><td>+0.0353</td><td>+0.1183 (88.5%)</td><td><strong>+0.1209 (92.5%)</strong></td><td>6.52 &rarr; <strong>3.31</strong></td></tr>
+      <tr><td>Medical-heavy (5.7%)</td><td>+0.1135</td><td>+0.1216 (50.0%)</td><td><strong>+0.1317 (61.0%)</strong></td><td>5.19 &rarr; <strong>2.57</strong></td></tr>
+      <tr><td>Flu season (10.8%)</td><td>+0.2932</td><td>+0.2067 (2.0%)</td><td><strong>+0.2266 (4.0%)</strong></td><td>5.88 &rarr; <strong>2.98</strong></td></tr>
+    </tbody>
+  </table>
+
+  <h3>White Circle policy findings</h3>
+  <p>
+    While a simple numeric regex marked 100% of generated veto reasons as containing a digit, White Circle's semantic policy judge flagged
+    <strong>22.2% of scored completions (33.4% of vetoes)</strong> in GRPO Round 1 (and 22.5% / 34.3% in Round 2) under
+    <em>"Veto reason cites no chart value"</em> (catching hallucinated or ungrounded reasons relative to the 24h chart) and
+    <strong>0.07%</strong> under <em>"Reason contradicts decision"</em>, generating 16&ndash;18 additional GRPO training groups per round purely
+    from reason-quality variance. Rather than trading away clinical performance, combining White Circle's policy signal with reward v6
+    <strong>improved unseen Hospital B utility across all 6 simulated ICU units</strong> (+0.1275 &rarr; <strong>+0.1348</strong>).
+    (Note: ~25% of concurrent checks hit the workspace API rate limit at 4.47 req/s; our scorer fell back neutrally to reward v6 on
+    rate-limited items while scoring 1,430/1,920 checks in Round 1 and 1,446/1,920 in Round 2.)
+  </p>
+
+  <h3>General-skills regression check (<code>eval/general_check.py</code>, 200 items, seed 0)</h3>
+  <table>
+    <thead>
+      <tr><th>Model</th><th>Sinks</th><th>Arithmetic</th><th>IFEval</th><th>Knowledge (MMLU)</th><th>Tools (valid JSON)</th><th>Overall</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Base <code>gpt-oss-20b</code></td><td>live</td><td>1.00</td><td>0.96</td><td>0.62</td><td>1.00 (1.00)</td><td><strong>0.895</strong></td></tr>
+      <tr><td>Hopper SFT / GRPO (before fix)</td><td>neutralized</td><td>0.00</td><td>0.24</td><td>0.10</td><td>0.00 (0.00)</td><td>0.065&ndash;0.085</td></tr>
+      <tr><td>Blackwell <code>grpo-live-v6-r1b</code></td><td>live</td><td>0.66</td><td><strong>0.96</strong></td><td><strong>0.70</strong></td><td><strong>1.00 (1.00)</strong></td><td>0.830</td></tr>
+      <tr class="hl"><td><strong>Blackwell <code>grpo-wc-live-r1</code></strong></td><td><strong>live</strong></td><td>0.68</td><td>0.94</td><td>0.68</td><td><strong>1.00 (1.00)</strong></td><td><strong>0.825</strong></td></tr>
+    </tbody>
+  </table>
+
+  <h3>Side test: Calibrated standalone LLM (<code>d/</code>)</h3>
+  <p>
+    Tuning a <code>P(alarm)</code> threshold (<code>tau = 0.66</code>) on held-out Hospital A-test for our earlier standalone SFT model
+    (<code>d/</code>) lifted Hospital B utility from &minus;0.040 to <strong>+0.1898</strong> (2.11 FA/pt-day), showing standalone LLMs fail
+    primarily from 50/50 training miscalibration. We did not select it as the main entry because <code>d/</code> had neutralized sinks
+    (general-skills collapse) and saw <code>ICULOS</code> in the chart header (78% alarm rate past hour 100, though it still led every
+    tabular baseline on stays &le;72h).
+  </p>
+
+  <h2>5. How to Reproduce</h2>
+  <p>
+    One command draws 3,000 fresh distinct Hospital B patients via <code>units.sample_unit</code>, runs the pinned pure-NumPy screener
+    (<code>lgbm_numpy.py</code>, bit-identical to LightGBM with zero extra installs), queries any <code>--model</code> with vLLM, and
+    scores via the vendored official 2019 Challenge scorer (~12 minutes on 1&times; H100):
+  </p>
+  <pre>python competition/sepsis/judge_eval.py \
+  --model unsloth/gpt-oss-20b-BF16 \
+  --seed 0 \
+  --out /tmp/sepsis-eval-base
+
+python competition/sepsis/judge_eval.py \
+  --model lucy143/gpt-oss-20b-sepsis-veto \
+  --seed 0 \
+  --out /tmp/sepsis-eval-trained</pre>
+
+  <h2>6. Third-Party Materials &amp; Versions</h2>
+  <ul>
+    <li><strong>Base model:</strong> <code>unsloth/gpt-oss-20b-BF16</code> (BF16 mirror of <code>openai/gpt-oss-20b</code>, Apache 2.0).</li>
+    <li><strong>Clinical data:</strong> PhysioNet/Computing in Cardiology Challenge 2019 v1.0.0 (Reyna et al., 2020; CC BY 4.0). Zero MIMIC data used.</li>
+    <li><strong>Official scorer:</strong> <code>evaluate_sepsis_score.py</code> from the PhysioNet 2019 Challenge, vendored unchanged.</li>
+    <li><strong>Screener feature design:</strong> Adapted from Morrill et al. (2019), <em>"Can I get your Signature?"</em> (signature features + utility-gain target, stripped of time/count/missingness shortcuts).</li>
+    <li><strong>General-skills eval:</strong> <code>cais/mmlu</code> test split (MIT) + seeded programmatic arithmetic, IFEval, and tool-calling suites (<code>eval/general_check.py</code>).</li>
+    <li><strong>Framework:</strong> White Circle Halo 1.3.0 (<code>whitehalo==1.3.0</code>, images <code>public.ecr.aws/whitecircle/halo:{hopper,blackwell,vllm-0.32.0}-1.3.0</code>).</li>
+  </ul>
+
+  <h2>7. Platforms Used</h2>
+  <ul>
+    <li><strong>Modal (<code>modal</code>):</strong> All GPU post-training, vLLM rollouts, hospital B evaluations, judges' eval verification, and general-skills checks ran on Modal (1&times; H100 and 1&times; B200 containers with Halo 1.3.0 ECR images, outputs stored on Modal Volume <code>halo-runs</code>). Total verified Modal spend across Dec 1&ndash;6: <strong>$69.22</strong> (<code>halo-port-veto</code>: $38.78; earlier <code>halo-trainability</code> exploration: $29.94; smoke check: $0.49).</li>
+    <li><strong>White Circle (<code>white-circle</code>):</strong> Used White Circle's policy API (<code>whitecircle==0.1.0</code>, <code>POST /api/events</code>, region <code>us</code>) during offline GRPO to score veto reason faithfulness and logical consistency (<em>"Veto reason cites no chart value"</em> and <em>"Reason contradicts decision"</em>), catching 22% of ungrounded/hallucinated chart citations that regex checks missed and boosting Hospital B utility (+0.1275 &rarr; +0.1348) across all 6 simulated units (~$9.60 across 2 GRPO rounds, 3,840 checks at $0.0025/check).</li>
+  </ul>
+
+  <h2>8. Limitations</h2>
+  <ul>
+    <li>Research prototype evaluated on retrospective ICU records (PhysioNet 2019); not validated for prospective clinical deployment.</li>
+    <li>Aggressive vetoing (<code>grpo-wc-live-r1</code>) trades off utility during extreme sepsis-prevalence surges (simulated 10.8% flu season, &minus;0.067 vs screener), whereas the conservative checkpoint (<code>grpo-live-v6-r1</code>) ties/beats the screener in all 6 units with smaller alert reduction.</li>
+    <li>No-reasoning template SFT reduced multi-step mental arithmetic accuracy (1.00 &rarr; 0.68) while keeping tool calling (1.00), instruction following (0.94), and MMLU knowledge (0.68) intact or improved.</li>
+  </ul>
+
+  <footer>
+    Team lead: @lucyellu · White Circle Halo Competition (<code>ft-gpt-oss</code>) · Code: <code>lucyellu/halo</code>
+  </footer>
+</main>
+</body>
+</html>

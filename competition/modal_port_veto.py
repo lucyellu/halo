@@ -400,15 +400,12 @@ def rollout_sample(
     }
 
 
-WC_SECRETS = [modal.Secret.from_name("whitecircle-secret")] if os.environ.get("WC_SECRET") else []
-
-
 @app.function(
     image=train_image,
     cpu=2,
     memory=8192,
     volumes=VOL,
-    secrets=WC_SECRETS,
+    secrets=[modal.Secret.from_name("whitecircle-secret")],
     timeout=45 * 60,
 )
 def score_wc(
@@ -561,16 +558,20 @@ def grpo_pipeline(
     for r in range(1, rounds + 1):
         variant = f"{prefix}-r{r}"
         r_rep = {"round": r, "variant": variant, "start_model": current_model}
-        roll = rollout_sample.remote(
-            exp,
-            variant,
-            current_model,
-            seed=r * 100,
-            max_mixed=max_mixed,
-            max_unanimous=max_unanimous,
-            target_true_share=target_true_share,
-            temperature=temperature,
-        )
+        raw_existing = ROOT / exp / "gpt-oss-20b" / variant / "raw_groups.jsonl"
+        if raw_existing.exists():
+            roll = {"reused": str(raw_existing), "raw_groups": str(raw_existing)}
+        else:
+            roll = rollout_sample.remote(
+                exp,
+                variant,
+                current_model,
+                seed=r * 100,
+                max_mixed=max_mixed,
+                max_unanimous=max_unanimous,
+                target_true_share=target_true_share,
+                temperature=temperature,
+            )
         r_rep["rollout"] = roll
         if not roll.get("raw_groups"):
             report["rounds"].append(r_rep)
@@ -601,7 +602,10 @@ def grpo_pipeline(
             report["rounds"].append(r_rep)
             break
         current_model = mg["merged"]
-        r_rep["eval"] = eval_veto.remote(exp, variant, current_model, 96)
+        gen_call = run_general_check.spawn(variant, current_model)
+        eval_call = eval_veto.spawn(exp, variant, current_model, 96)
+        r_rep["general_check"] = gen_call.get()
+        r_rep["eval"] = eval_call.get()
         report["rounds"].append(r_rep)
         out = ROOT / exp / "gpt-oss-20b" / f"{prefix}-report.json"
         out.write_text(json.dumps(report, indent=1) + "\n")
@@ -739,8 +743,9 @@ def grpo(
     max_mixed: int = 250,
     max_unanimous: int = 50,
     temperature: float = 1.0,
-    lr: float = 5.0e-6,
-    kl_beta: float = 0.05,
+    lr: float = 2.0e-6,
+    kl_beta: float = 0.08,
+    live_sinks: bool = True,
 ) -> None:
     print(
         json.dumps(
@@ -760,6 +765,7 @@ def grpo(
                 temperature,
                 lr,
                 kl_beta,
+                live_sinks,
             ),
             indent=1,
         )
