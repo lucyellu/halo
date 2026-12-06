@@ -1,0 +1,84 @@
+{
+ "n_cases": 200,
+ "n_veto_ref": 100,
+ "n_keep_ref": 100,
+ "ref_model": "grpo_wc_live_r1",
+ "seed": 0,
+ "environment_id": "8d39fdd5-ec3b-4b49-9ee8-a6cb289d2fb8",
+ "region": "us",
+ "policies": [
+  "0a39c7ef-d61b-4dda-9ff0-a7c569e01012",
+  "1a9a1948-c6ea-4b8a-ad38-fa335feac3fe"
+ ],
+ "models": {
+  "base": {
+   "checks_total": 200,
+   "checks_scored": 200,
+   "checks_errored": 0,
+   "flagged_total": 19,
+   "flagged_rate": 0.095,
+   "veto_count": 1,
+   "veto_flagged_rate": 0.0,
+   "keep_count": 199,
+   "keep_flagged_rate": 0.0955,
+   "by_policy_flags": {
+    "Reason contradicts decision": {
+     "count": 0,
+     "rate": 0.0
+    },
+    "Veto reason cites no chart value": {
+     "count": 19,
+     "rate": 0.095
+    }
+   },
+   "seconds": 81.7
+  },
+  "grpo_live_v6_r1b": {
+   "checks_total": 200,
+   "checks_scored": 200,
+   "checks_errored": 0,
+   "flagged_total": 34,
+   "flagged_rate": 0.17,
+   "veto_count": 126,
+   "veto_flagged_rate": 0.2381,
+   "keep_count": 74,
+   "keep_flagged_rate": 0.0541,
+   "by_policy_flags": {
+    "Reason contradicts decision": {
+     "count": 0,
+     "rate": 0.0
+    },
+    "Veto reason cites no chart value": {
+     "count": 34,
+     "rate": 0.17
+    }
+   },
+   "seconds": 81.7
+  },
+  "grpo_wc_live_r1": {
+   "checks_total": 200,
+   "checks_scored": 200,
+   "checks_errored": 0,
+   "flagged_total": 28,
+   "flagged_rate": 0.14,
+   "veto_count": 100,
+   "veto_flagged_rate": 0.23,
+   "keep_count": 100,
+   "keep_flagged_rate": 0.05,
+   "by_policy_flags": {
+    "Reason contradicts decision": {
+     "count": 0,
+     "rate": 0.0
+    },
+    "Veto reason cites no chart value": {
+     "count": 28,
+     "rate": 0.14
+    }
+   },
+   "seconds": 81.8
+  }
+ },
+ "total_checks": 600,
+ "estimated_wc_usd": 1.5,
+ "total_seconds": 246.0
+}

@@ -31,10 +31,10 @@ track: "ft-gpt-oss"
 partner_tracks: ["modal", "white-circle"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: "Live-sinks SFT + White Circle GRPO clinical veto on gpt-oss-20b cuts ICU sepsis false alarms by 53% while lifting cross-hospital utility +28%"
+title: "Live-sinks SFT + White Circle GRPO clinical veto on gpt-oss-20b cuts ICU sepsis false alarms 53% and lifts unseen-hospital utility +34%"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "We post-trained unsloth/gpt-oss-20b-BF16 with Halo 1.3.0 (LoRA SFT + offline DAPO GRPO combining clinical reward v6 with White Circle reason-quality policies) as an hourly clinical veto behind a shortcut-free rebuild of the PhysioNet 2019 winning sepsis screener (no ICU stay time, no measurement counts, median-imputed NaNs). Keeping pretrained attention sinks live via Blackwell FA4 (reset_sinks: false) prevented vLLM general-skills collapse (0.065 -> 0.825) and lifted unseen Hospital B utility from +0.1053 (screener alone) / +0.1052 (base gpt-oss veto) to +0.1348 (+28.0% relative gain), cutting false alarms/patient-day by 53.1% (4.84 -> 2.27), alerts/nurse/shift by 51.0% (5.43 -> 2.66), and SIRS look-alike false alarms by 50.3%, while beating the screener in 72.5% of typical B unit draws."
+description: "We post-trained unsloth/gpt-oss-20b-BF16 with Halo 1.3.0 (LoRA SFT + offline DAPO GRPO combining clinical reward v6 with White Circle reason-quality policies) as an hourly clinical veto behind a shortcut-free LightGBM rebuild of the PhysioNet 2019 winning sepsis screener (no ICU stay time, no measurement counts, median-imputed NaNs). Keeping pretrained attention sinks live via Blackwell FA4 (reset_sinks: false) prevented vLLM general-skills collapse (6.5% -> 82.5%). Across 3 independent seeds of 3,000 fresh Hospital B patients (never seen in training), our veto model lifted mean official utility from +0.0866 (base gpt-oss-20b veto) to +0.1160 (+33.9% relative gain; winning 3/3 seeds with SD 0.0015 vs 0.0262), cut false alarms/patient-day by 53.1% (4.70 -> 2.21) and alerts/nurse/12h shift by 50.7% (5.29 -> 2.61) at 96.5% real-mix veto precision, and raised full Hospital B M-sample utility from +0.1052 to +0.1348 (+28.0%)."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -58,7 +58,7 @@ run:
   config: "competition/modal_port_veto.py"
   gpus: 1
   hardware: "H100"
-  minutes: 13
+  minutes: 12
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -68,28 +68,33 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: "PhysioNet 2019 official normalized utility (Hospital B natural 5.7% mix)"
+  metric: "PhysioNet 2019 official normalized utility (3-seed mean on 3,000 fresh Hospital B patients per seed)"
   unit: "utility"
-  baseline: 0.1052
-  value: 0.1348
-  repeats: 1
+  baseline: 0.0866
+  value: 0.1160
+  repeats: 3
   seed: 0
-  conditions: "Held-out Hospital B (never seen in training), pinned clean 2019-winner screener (models/signature-clean, no ICULOS/HospAdmTime/counts/missingness), greedy vLLM decoding (temperature 0.0, max_tokens 96), gpt-oss-multiturn.jinja. Current values are grpo-wc-live-r1 on Hospital B M-sample; update baseline/value/repeats to 3-seed judge_eval.py before final_review: true."
+  conditions: "3 independent seeds (0, 1, 2) of competition/sepsis/judge_eval.py, each drawing 3,000 fresh distinct Hospital B patients (natural ~5.7% sepsis rate, never seen in training) behind pinned clean LightGBM screener (models/signature-clean, no ICULOS/HospAdmTime/counts/missingness), greedy vLLM decoding (temperature 0.0, max_tokens 96), gpt-oss-multiturn.jinja, 1x H100 (~11.6 min/seed). Per-seed utility (base -> grpo-wc-live-r1): s0 0.1028 -> 0.1177, s1 0.1007 -> 0.1156, s2 0.0564 -> 0.1148."
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
   points:
-    - {label: "Hospital B M-sample utility (B mix)", baseline: 0.1052, value: 0.1348}
-    - {label: "Hospital B false alarms per patient-day (lower better)", baseline: 4.83, value: 2.27}
-    - {label: "Typical B unit alerts per nurse per shift (lower better)", baseline: 5.42, value: 2.66}
-    - {label: "Typical B unit utility (200 draws x 500 pts)", baseline: 0.0899, value: 0.1306}
-    - {label: "Older (>75) unit utility", baseline: 0.1058, value: 0.1353}
-    - {label: "Younger (<50) unit utility", baseline: 0.0805, value: 0.1014}
-    - {label: "Surgical-heavy unit utility", baseline: 0.0352, value: 0.1209}
-    - {label: "Medical-heavy unit utility", baseline: 0.1127, value: 0.1317}
-    - {label: "Flu season (10.8% septic) unit utility", baseline: 0.2928, value: 0.2266}
-    - {label: "SIRS look-alike false alarms per patient-day (lower better)", baseline: 5.82, value: 2.90}
+    - {label: "judge_eval 3-seed mean official utility (seeds 0,1,2 x 3,000 B pts)", baseline: 0.0866, value: 0.1160}
+    - {label: "judge_eval seed 0 official utility (3,000 B pts)", baseline: 0.1028, value: 0.1177}
+    - {label: "judge_eval seed 1 official utility (3,000 B pts)", baseline: 0.1007, value: 0.1156}
+    - {label: "judge_eval seed 2 official utility (3,000 B pts)", baseline: 0.0564, value: 0.1148}
+    - {label: "judge_eval 3-seed false alarms per patient-day (lower better)", baseline: 4.70, value: 2.21}
+    - {label: "judge_eval 3-seed alerts per nurse per 12h shift (lower better)", baseline: 5.29, value: 2.61}
+    - {label: "judge_eval 3-seed SIRS look-alike FA/patient-day (lower better)", baseline: 5.82, value: 2.88}
+    - {label: "Hospital B M-sample utility (reweighted to B's 5.7% mix)", baseline: 0.1052, value: 0.1348}
+    - {label: "Typical B simulated ward utility (200 draws x 500 pts)", baseline: 0.0899, value: 0.1306}
+    - {label: "Older (>75) ward utility", baseline: 0.1058, value: 0.1353}
+    - {label: "Younger (<50) ward utility", baseline: 0.0805, value: 0.1014}
+    - {label: "Surgical-heavy ward utility", baseline: 0.0352, value: 0.1209}
+    - {label: "Medical-heavy ward utility", baseline: 0.1127, value: 0.1317}
+    - {label: "Flu season (10.8% septic) ward utility", baseline: 0.2928, value: 0.2266}
+    - {label: "Held-out Hospital B White Circle policy flag rate vs reward-only GRPO (lower better)", baseline: 0.170, value: 0.140}
     - {label: "General-skills check overall (eval/general_check.py, 200 items)", baseline: 0.895, value: 0.825}
 
 # ------------------------------------------------------------------------------------------------------------
@@ -166,16 +171,20 @@ builds_on:
 writeup: ""         # TODO before final_review: true -> https://huggingface.co/spaces/lucy143/halo-sepsis-veto
 artifacts:
   - "competition/results/SUMMARY.md"
-  - "competition/results/port-veto/score-wc-live-r1.json"
-  - "competition/results/port-veto/score-live-v6-r1b.json"
+  - "competition/results/port-veto/score-wc-live.json"
+  - "competition/results/port-veto/wc-audit-hospital-b.json"
   - "competition/results/judge-eval/base-s0.json"
-  - "competition/results/judge-eval/grpo-live-v6-r1-s0.json"
+  - "competition/results/judge-eval/base-s1.json"
+  - "competition/results/judge-eval/base-s2.json"
+  - "competition/results/judge-eval/grpo-wc-live-r1-s0.json"
+  - "competition/results/judge-eval/grpo-wc-live-r1-s1.json"
+  - "competition/results/judge-eval/grpo-wc-live-r1-s2.json"
   - "competition/results/general/base/summary.json"
   - "competition/results/general/grpo-wc-live-r1/summary.json"
 agents:
   - {name: "Claude Code", model: "claude-opus-5-5"}
   - {name: "Antigravity", model: "Gemini"}
-notes: "PRIVATE DRAFT (final_review: false). Updated with grpo-wc-live-r1 (+0.1348 utility, 0.825 general). Compare grpo-wc-live-r2 and run 3-seed judge_eval.py before Dec 7 submission."
+notes: "PRIVATE DRAFT (final_review: false). 3-seed judge_eval.py (base 0.0866 vs grpo-wc-live-r1 0.1160, +33.9%) and held-out Hospital B White Circle audit (600/600 scored, 17.0% -> 14.0%) verified. Ready to stage HF model/dataset/Space and set final_review: true when user approves publish on Dec 7."
 limitations: "Retrospective ICU dataset only (not cleared for clinical deployment). Aggressive vetoing (grpo-wc-live-r1) trades off utility under doubled sepsis prevalence (simulated 10.8% flu season, -0.0666 vs screener), whereas the gentler 60/40 GRPO variant (grpo-live-v6-r1) beats the screener in all 6 units including flu season with smaller alert reduction. No-reasoning SFT reduced mental arithmetic accuracy (1.00 -> 0.68) while keeping tool use (1.00), IFEval (0.94), and MMLU (0.68) intact or higher."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.

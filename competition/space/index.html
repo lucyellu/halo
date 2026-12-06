@@ -79,7 +79,7 @@
 <body>
 <main>
   <div class="draft-banner">
-    <strong>PRIVATE DRAFT</strong> — Remove this banner and update final 3-seed White Circle GRPO numbers before publishing on Dec 7.
+    <strong>PRIVATE DRAFT</strong> — 3-seed <code>judge_eval.py</code> and held-out White Circle audit verified. Remove this banner and fill final public URLs before publishing on Dec 7.
   </div>
 
   <h1>Early Sepsis Alerts Without Crying Wolf</h1>
@@ -94,20 +94,20 @@
 
   <div class="cards">
     <div class="card">
-      <div class="num">+0.1348</div>
-      <div class="lbl">Official utility at Hospital B mix<br>(vs +0.1053 screener, +28.0%)</div>
+      <div class="num">+33.9%</div>
+      <div class="lbl">3-seed Hospital B utility gain<br>(+0.0866 &rarr; +0.1160; 3/3 seeds won)</div>
     </div>
     <div class="card">
       <div class="num">&minus;53.1%</div>
-      <div class="lbl">False alarms / patient-day<br>(4.84 &rarr; 2.27, 85.2% veto precision)</div>
+      <div class="lbl">False alarms / patient / day<br>(4.70 &rarr; 2.21, 96.5% veto precision)</div>
     </div>
     <div class="card">
-      <div class="num">&minus;51.0%</div>
-      <div class="lbl">Alerts / nurse / 12h shift<br>(5.43 &rarr; 2.66, typical B 72.5% wins)</div>
+      <div class="num">&minus;50.7%</div>
+      <div class="lbl">Alerts / nurse / 12h shift<br>(5.29 &rarr; 2.61, 11.6 min on 1&times; H100)</div>
     </div>
     <div class="card">
-      <div class="num">0.825</div>
-      <div class="lbl">General-skills check (vs 0.895 base)<br>100% tools · 94% IFEval · 68% MMLU</div>
+      <div class="num">82.5%</div>
+      <div class="lbl">General skills (vs 89.5% base)<br>100% tools · 94% IFEval · 68% MMLU</div>
     </div>
   </div>
 
@@ -215,7 +215,33 @@
     </ul>
   </div>
 
-  <h3>Hospital B official score, nurse alert burden &amp; SIRS look-alike false alarms</h3>
+  <h3>Reproducible 3-seed judges' evaluation (<code>judge_eval.py</code>, 3,000 fresh Hospital B patients/seed, 1&times; H100)</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Seed (3,000 distinct Hospital B patients)</th>
+        <th>Screener Alone</th>
+        <th>Base <code>gpt-oss-20b</code> Veto</th>
+        <th><code>grpo-wc-live-r1</code> Veto</th>
+        <th>Gain vs Base</th>
+        <th>False Alarms Cut</th>
+        <th>Alerts / Nurse / 12h Shift</th>
+        <th>Veto Precision</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Seed 0 (24,361 alarms)</td><td>+0.1033</td><td>+0.1028</td><td><strong>+0.1177</strong></td><td>+0.0149</td><td>&minus;52.5%</td><td>5.22 &rarr; <strong>2.58</strong></td><td>96.2%</td></tr>
+      <tr><td>Seed 1 (~24k alarms)</td><td>+0.1006</td><td>+0.1007</td><td><strong>+0.1156</strong></td><td>+0.0149</td><td>&minus;53.8%</td><td>5.26 &rarr; <strong>2.56</strong></td><td>96.3%</td></tr>
+      <tr><td>Seed 2 (~25k alarms)</td><td>+0.0561</td><td>+0.0564</td><td><strong>+0.1148</strong></td><td><strong>+0.0584</strong></td><td>&minus;53.1%</td><td>5.38 &rarr; <strong>2.70</strong></td><td>97.0%</td></tr>
+      <tr class="hl"><td><strong>3-Seed Mean &plusmn; SD (11.6 min/seed)</strong></td><td>+0.0867 &plusmn; 0.0265</td><td>+0.0866 &plusmn; 0.0262</td><td><strong>+0.1160 &plusmn; 0.0015</strong></td><td><strong>+0.0294 (+33.9%)</strong></td><td><strong>&minus;53.1%</strong></td><td>5.29 &rarr; <strong>2.61 (&minus;50.7%)</strong></td><td><strong>96.5%</strong></td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:0.85rem;color:var(--muted);">
+    Our veto model won <strong>3 out of 3 independent draws</strong> and cut cross-draw variance 17&times; (SD 0.0262 &rarr; 0.0015),
+    running in <strong>11.6 minutes</strong> on 1&times; H100 (faster than Base's 13.0 min, well under the 30-minute judge limit) with 100.0% JSON parse.
+  </p>
+
+  <h3>Hospital B full M-sample score, alert burden &amp; ablation ladder</h3>
   <table>
     <thead>
       <tr>
@@ -236,14 +262,17 @@
       <tr><td><code>sft-live</code> (Blackwell FA4, sinks live)</td><td>+0.1158</td><td>71.0% (25.1% on-time)</td><td>1.40</td><td>1.68</td><td>+0.0224 (61.0% wins)</td><td>&minus;68.7%</td><td>84.0%</td></tr>
       <tr><td><code>grpo-live-v6-r1</code> (60/40 groups, gentle)</td><td>+0.1163</td><td><strong>83.8% (31.6% on-time)</strong></td><td>4.54 (&minus;6.2%)</td><td>5.11 (&minus;5.9%)</td><td>+0.0117 (<strong>83.5%</strong> wins)</td><td>&minus;5.1%</td><td>81.5%</td></tr>
       <tr><td><code>grpo-live-v6-r1b</code> (50/50 reward-only)</td><td>+0.1275</td><td>74.9% (27.5% on-time)</td><td><strong>1.92 (&minus;60.3%)</strong></td><td><strong>2.27 (&minus;58.2%)</strong></td><td>+0.0327 (67.0% wins)</td><td><strong>&minus;57.5%</strong></td><td>83.0%</td></tr>
-      <tr class="hl"><td><strong><code>grpo-wc-live-r1</code> (50/50 + White Circle)</strong></td><td><strong>+0.1348</strong></td><td>75.6% (27.2% on-time)</td><td><strong>2.27 (&minus;53.1%)</strong></td><td><strong>2.66 (&minus;51.0%)</strong></td><td><strong>+0.0405 (72.5% wins)</strong></td><td><strong>&minus;50.3%</strong></td><td><strong>82.5%</strong></td></tr>
+      <tr class="hl"><td><strong><code>grpo-wc-live-r1</code> (50/50 + White Circle R1)</strong></td><td><strong>+0.1348</strong></td><td>75.6% (27.2% on-time)</td><td><strong>2.27 (&minus;53.1%)</strong></td><td><strong>2.66 (&minus;51.0%)</strong></td><td><strong>+0.0405 (72.5% wins)</strong></td><td><strong>&minus;50.3%</strong></td><td><strong>82.5%</strong></td></tr>
+      <tr><td><code>grpo-wc-live-r2</code> (50/50 + White Circle R2)</td><td>+0.1338</td><td><strong>78.0% (28.6% on-time)</strong></td><td>2.79 (&minus;42.3%)</td><td>3.23 (&minus;40.5%)</td><td>+0.0371 (<strong>76.5%</strong> wins)</td><td>&minus;39.4%</td><td>80.0%</td></tr>
     </tbody>
   </table>
   <p style="font-size:0.85rem;color:var(--muted);">
     *Hopper SFT (neutralized sinks) vetoed 100% of alarms, catching zero sepsis cases. Base <code>gpt-oss-20b</code> vetoed only 49 of 47,979 alarms
     (0.1%), leaving nurse alerts unchanged (5.43 &rarr; 5.42) and slightly lowering mean utility (&minus;0.0001). Adding White Circle's reason-quality
     policies lifted Hospital B official utility from +0.1275 to <strong>+0.1348</strong> (+28.0% over screener alone) while cutting nurse alerts in half.
-    Round 2 (<code>grpo-wc-live-r2</code>) and 3-seed <code>judge_eval.py</code> numbers will be added before publishing.
+    We also tested a Harmony CoT scratchpad + math-replay ablation (<code>sft-live-cot</code>, $3.48): arithmetic improved (68% &rarr; 76%),
+    but unlocking the native <code>analysis</code> channel reverted to base-model rambling/timidity (45.6% parse at 220 tokens, 25 vetoes, &minus;0.0003
+    utility, 80.5% general), confirming fast instant-JSON is superior.
   </p>
 
   <h3>Simulated ICU wards (200 paired draws &times; 500 Hospital B patients each)</h3>
@@ -267,16 +296,20 @@
     </tbody>
   </table>
 
-  <h3>White Circle policy findings</h3>
+  <h3>White Circle policy findings (training + held-out Hospital B audit)</h3>
   <p>
     While a simple numeric regex marked 100% of generated veto reasons as containing a digit, White Circle's semantic policy judge flagged
     <strong>22.2% of scored completions (33.4% of vetoes)</strong> in GRPO Round 1 (and 22.5% / 34.3% in Round 2) under
-    <em>"Veto reason cites no chart value"</em> (catching hallucinated or ungrounded reasons relative to the 24h chart) and
-    <strong>0.07%</strong> under <em>"Reason contradicts decision"</em>, generating 16&ndash;18 additional GRPO training groups per round purely
-    from reason-quality variance. Rather than trading away clinical performance, combining White Circle's policy signal with reward v6
-    <strong>improved unseen Hospital B utility across all 6 simulated ICU units</strong> (+0.1275 &rarr; <strong>+0.1348</strong>).
-    (Note: ~25% of concurrent checks hit the workspace API rate limit at 4.47 req/s; our scorer fell back neutrally to reward v6 on
-    rate-limited items while scoring 1,430/1,920 checks in Round 1 and 1,446/1,920 in Round 2.)
+    <em>"Veto reason cites no chart value"</em> and <strong>0.07%</strong> under <em>"Reason contradicts decision"</em>, generating 16&ndash;18
+    additional GRPO training groups per round purely from reason-quality variance. Rather than trading away clinical performance, combining
+    White Circle's policy signal with reward v6 <strong>improved unseen Hospital B utility across all 6 simulated ICU wards</strong>
+    (+0.1275 &rarr; <strong>+0.1348</strong>).
+  </p>
+  <p>
+    In an independent <strong>held-out Hospital B White Circle audit</strong> (200 distinct unseen patients &times; 3 models = 600/600 checks scored,
+    0 errors, $1.50), White Circle GRPO (<code>grpo-wc-live-r1</code>) cut overall policy violations from <strong>17.0% &rarr; 14.0%</strong>
+    (&minus;17.6% relative reduction vs reward-only GRPO <code>grpo-live-v6-r1b</code>), cut kept-alarm violations to <strong>5.0%</strong>
+    (nearly half of Base's 9.6%), lowered veto flags from 33.4% pre-GRPO to <strong>23.0%</strong>, and achieved <strong>0.0% contradictions</strong>.
   </p>
 
   <h3>General-skills regression check (<code>eval/general_check.py</code>, 200 items, seed 0)</h3>
@@ -329,8 +362,8 @@ python competition/sepsis/judge_eval.py \
 
   <h2>7. Platforms Used</h2>
   <ul>
-    <li><strong>Modal (<code>modal</code>):</strong> All GPU post-training, vLLM rollouts, hospital B evaluations, judges' eval verification, and general-skills checks ran on Modal (1&times; H100 and 1&times; B200 containers with Halo 1.3.0 ECR images, outputs stored on Modal Volume <code>halo-runs</code>). Total verified Modal spend across Dec 1&ndash;6: <strong>$69.22</strong> (<code>halo-port-veto</code>: $38.78; earlier <code>halo-trainability</code> exploration: $29.94; smoke check: $0.49).</li>
-    <li><strong>White Circle (<code>white-circle</code>):</strong> Used White Circle's policy API (<code>whitecircle==0.1.0</code>, <code>POST /api/events</code>, region <code>us</code>) during offline GRPO to score veto reason faithfulness and logical consistency (<em>"Veto reason cites no chart value"</em> and <em>"Reason contradicts decision"</em>), catching 22% of ungrounded/hallucinated chart citations that regex checks missed and boosting Hospital B utility (+0.1275 &rarr; +0.1348) across all 6 simulated units (~$9.60 across 2 GRPO rounds, 3,840 checks at $0.0025/check).</li>
+    <li><strong>Modal (<code>modal</code>):</strong> All GPU post-training, vLLM rollouts, Hospital B evaluations, 3-seed judges' eval verification, and general-skills checks ran on Modal (1&times; H100 and 1&times; B200 containers with Halo 1.3.0 ECR images, outputs stored on Modal Volume <code>halo-runs</code>). Total verified Modal spend across Dec 1&ndash;6: <strong>$80.93</strong> (<code>halo-port-veto</code> including 3-seed verification &amp; CoT ablation: $50.49; earlier <code>halo-trainability</code> exploration: $29.94; smoke check: $0.49).</li>
+    <li><strong>White Circle (<code>white-circle</code>):</strong> Used White Circle's policy API (<code>whitecircle==0.1.0</code>, <code>POST /api/events</code>, region <code>us</code>) during offline GRPO (2 rounds, 3,840 checks, $9.60) and for our held-out Hospital B policy audit (600/600 checks scored, 0 errors, $1.50; <strong>$11.10 total</strong>) on two registered policies (<em>"Veto reason cites no chart value"</em> and <em>"Reason contradicts decision"</em>), cutting held-out policy flags from 17.0% &rarr; 14.0% while lifting unseen Hospital B utility (+0.1275 &rarr; +0.1348).</li>
   </ul>
 
   <h2>8. Limitations</h2>

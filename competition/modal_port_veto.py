@@ -1145,6 +1145,22 @@ def judge_test(trained_model: str = "/mnt/halo/port-veto/gpt-oss-20b/merged-grpo
 
 
 @app.local_entrypoint()
+def judge_3seed(
+    tag: str = "grpo-wc-live-r1",
+    trained_model: str = "/mnt/halo/port-veto/gpt-oss-20b/merged-grpo-wc-live-r1",
+    n_patients: int = 3000,
+    skip_base_s0: bool = True,
+) -> None:
+    """Run 3-seed judges' eval (seeds 0, 1, 2) in parallel on Modal H100s for base vs trained."""
+    calls = []
+    for seed in (0, 1, 2):
+        if not (skip_base_s0 and seed == 0):
+            calls.append(run_judge_eval.spawn("base", BASE_MODEL, seed, n_patients))
+        calls.append(run_judge_eval.spawn(tag, trained_model, seed, n_patients))
+    print(json.dumps([c.get() for c in calls], indent=1))
+
+
+@app.local_entrypoint()
 def general_one(tag: str = "base", model_path: str = BASE_MODEL) -> None:
     print(json.dumps(run_general_check.remote(tag, model_path), indent=1))
 

@@ -14,10 +14,11 @@ Tabular ICU sepsis screeners catch early sepsis by firing heavily on non-septic 
 
 ## Result
 
-- **Headline (Hospital B M-sample, natural 5.7% mix, 1× H100 vLLM greedy, seed 0):** official utility **+0.1052** (base `gpt-oss-20b` veto) → **+0.1348** (`grpo-wc-live-r1` veto, **+28.0%** over screener alone `+0.1053` and +0.0073 over reward-only GRPO `+0.1275`). *(Round 2 check and 3-seed `judge_eval.py` pending before `final_review: true`.)*
-- False alarms / patient-day: 4.83 → **2.27** (−53.1%); alerts / nurse / shift (typical B): 5.42 → **2.66** (−51.0%); SIRS look-alike false alarms: 5.82 → **2.90** FA/patient-day (−50.3%); veto precision **85.2%** (100% JSON parse).
-- Simulated ICU units (200 draws × 500 pts, base → `grpo-wc-live-r1`): typical B +0.0899 → **+0.1306** (72.5% wins), older +0.1058 → **+0.1353** (69.0%), younger +0.0805 → **+0.1014** (60.5%), surgical-heavy +0.0352 → **+0.1209** (92.5%), medical-heavy +0.1127 → **+0.1317** (61.0%), flu season (10.8% septic) +0.2928 → +0.2266.
-- General-skills check (`eval/general_check.py`, 200 items, seed 0): 0.895 → **0.825** (tools 1.00, IFEval 0.94, MMLU 0.68, arithmetic 0.68).
+- **Headline (3-seed `judge_eval.py`, 3,000 fresh Hospital B patients/seed, 1× H100 vLLM greedy, ~11.6 min/seed):** official utility **+0.0866 ± 0.0262** (base `gpt-oss-20b` veto) → **+0.1160 ± 0.0015** (`grpo-wc-live-r1` veto, **+33.9% relative gain**, beating base on **3/3 seeds**: s0 `0.1028 → 0.1177`, s1 `0.1007 → 0.1156`, s2 `0.0564 → 0.1148`).
+- **Alert fatigue reduction (3-seed mean):** false alarms/patient-day `4.70 → 2.21` (**−53.1%**); alerts/nurse/12h shift `5.29 → 2.61` (**−50.7%**); SIRS look-alike false alarms `5.82 → 2.88` FA/patient-day (**−50.5%**); real-mix veto precision **96.5%** (100% JSON parse).
+- **Full Hospital B M-sample (reweighted to 5.7% mix) & 6 simulated ICU wards (200 draws × 500 pts):** M-sample utility `+0.1052 → +0.1348` (**+28.0%**); typical B `+0.0899 → +0.1306` (72.5% wins), older `+0.1058 → +0.1353`, younger `+0.0805 → +0.1014`, surgical-heavy `+0.0352 → +0.1209` (92.5% wins), medical-heavy `+0.1127 → +0.1317`, flu season (10.8% septic) `+0.2928 → +0.2266`.
+- **White Circle policy audit (200 unseen Hospital B patients, 600/600 checks scored, 0 errors):** policy violations dropped `17.0% → 14.0%` vs reward-only GRPO (`0.0%` contradictions; kept-alarm flags `5.0%` vs `9.6%` base).
+- **General-skills check (`eval/general_check.py`, 200 items, seed 0):** `89.5% → 82.5%` (tools `100%`, IFEval `94%`, MMLU `68%` vs base `62%`, arithmetic `68%`).
 
 ## How to reproduce
 

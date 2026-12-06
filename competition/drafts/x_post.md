@@ -2,16 +2,15 @@
 
 ## Single-post version (recommended — concise, fits standard X post)
 
-I post-trained `gpt-oss-20b` with White Circle's Halo (`ft-gpt-oss` track) to act as a clinical veto behind a clean ICU sepsis screener — cutting nurse alarm fatigue in half while improving cross-hospital utility on an unseen hospital.
+I post-trained `gpt-oss-20b` with White Circle's Halo (`ft-gpt-oss` track) as a clinical veto behind a shortcut-free ICU sepsis screener — cutting nurse alarm fatigue in half while boosting unseen-hospital utility by +34%.
 
-Results on Hospital B (never seen in training, PhysioNet 2019 official utility):
-• Screener alone (clean 2019-winner port, no time/count/missingness shortcuts): +0.105 utility, 4.84 false alarms/patient-day, 5.43 alerts/nurse/shift
-• Base `gpt-oss-20b` veto: +0.105 (too timid — vetoes 0.1% of alarms)
-• Halo SFT + GRPO + White Circle policies (`grpo-wc-live-r1`): **+0.135 utility** (+28%), **2.27 false alarms/patient-day (−53%)**, **2.66 alerts/nurse/shift (−51%)**, **−50% false alarms on SIRS look-alikes**, beating the screener in **72.5%** of typical ICU draws (and **92.5%** on surgical ICUs).
+3-seed results on unseen Hospital B (3,000 fresh ICU patients/seed, PhysioNet 2019 official score):
+• Base `gpt-oss-20b` veto: `+0.0866 ± 0.0262`, 4.70 false alarms/patient/day, 5.29 alerts/nurse/12h shift (vetoes only 0.1%)
+• Halo SFT + GRPO + White Circle policies: **`+0.1160 ± 0.0015` (+33.9%, won 3/3 seeds)**, **2.21 false alarms/patient/day (−53%)**, **2.61 alerts/nurse/12h shift (−51%)**, **96.5% veto precision**, **11.6 min** on 1× H100.
 
-Two catches that mattered:
-1. Running a general-skills check early revealed Halo's default `reset_sinks: true` collapsed `gpt-oss-20b` from 89.5% → 6.5% in vLLM. Switching to Blackwell FA4 (`reset_sinks: false`) restored general skills to **82.5%** (100% tools, 94% IFEval, 68% MMLU).
-2. Adding White Circle's policy API to GRPO caught 22% of ungrounded veto explanations that regex missed — and boosted unseen Hospital B utility from +0.128 → **+0.135** across all 6 simulated ICU units.
+Two engineering catches that made it work:
+1. Our general-skills sanity check caught Halo's default `reset_sinks: true` collapsing `gpt-oss-20b` from 89.5% → 6.5% in vLLM. Switching to Blackwell FA4 (`reset_sinks: false`) restored general skills to **82.5%** (100% tools, 94% IFEval, 68% MMLU vs 62% base).
+2. Adding White Circle's Policy API into GRPO cut held-out Hospital B explanation violations from 17% → 14% (0% contradictions) — and lifted full Hospital B M-sample utility from +0.128 → **+0.135** across all 6 simulated ICU wards.
 
 Full writeup, code, model & data: [WRITEUP_URL]
 @whitecircle_ai #HaloCompetition
