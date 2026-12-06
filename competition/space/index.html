@@ -202,54 +202,68 @@
 
   <h2>4. Results (Held-Out Hospital B &amp; General Skills)</h2>
 
-  <h3>Hospital B official utility, alert burden &amp; SIRS look-alike slice</h3>
+  <div class="callout">
+    <strong>How to read these metrics (plain English):</strong>
+    <ul style="margin:0.4rem 0 0;padding-left:1.25rem;">
+      <li><strong>Screener (<code>signature-clean</code>):</strong> A <strong>LightGBM</strong> model (<em>not</em> XGBoost) adapted from the 2019 PhysioNet Challenge winner using 24-hour vital/lab trends &amp; path signatures, stripped of shortcuts (no ICU stay time, no lab-count shortcuts, median-imputed missing values). It raises hourly alarms; our fine-tuned <code>gpt-oss-20b</code> decides whether to keep or veto each alarm.</li>
+      <li><strong>Official Utility Score (Hospital B natural mix):</strong> The official PhysioNet 2019 Challenge score on unseen Hospital B, reweighted to Hospital B's real-world sepsis rate (<strong>5.7%</strong> septic patients, 94.3% non-septic). Higher is better (<code>0.0</code> = never alarm; <code>1.0</code> = perfect oracle): it rewards early sepsis alerts (6&ndash;12h before onset) and penalizes missed cases and false alarms.</li>
+      <li><strong>Timely Detection (Strict Sensitivity):</strong> Share of septic patients whose <em>very first</em> alarm fires inside the ideal window (12h before to 3h after sepsis onset). Note that many additional septic patients are already flagged earlier (&gt;12h before onset); overall, <strong>75.6%</strong> of septic patients receive an alarm by onset + 3h under <code>grpo-wc-live-r1</code>.</li>
+      <li><strong>False Alarms / Patient / Day:</strong> Average number of hourly false alarms per non-septic patient across a <strong>24-hour day</strong> (lower is better).</li>
+      <li><strong>Alerts / Nurse / 12h Shift:</strong> Total alarms (true + false) ringing for one ICU nurse caring for <strong>2 beds over a 12-hour shift</strong> (standard 1:2 ICU staffing; lower is better).</li>
+      <li><strong>Typical ICU Gain &amp; Win Rate vs Screener:</strong> Across 200 simulated 500-patient Hospital B wards, the average utility change compared to running the screener alone (<em>no LLM veto</em>) and the % of wards where the LLM veto beats the screener alone.</li>
+      <li><strong>General Skills Check:</strong> A 200-item sanity test (<code>eval/general_check.py</code>: 50 math, 50 instruction-following, 50 MMLU knowledge, 50 tool-calling JSON) verifying post-training didn't break the model's everyday abilities.</li>
+    </ul>
+  </div>
+
+  <h3>Hospital B official score, nurse alert burden &amp; SIRS look-alike false alarms</h3>
   <table>
     <thead>
       <tr>
-        <th>System (behind <code>signature-clean</code>)</th>
-        <th>Utility at B mix</th>
-        <th>Sensitivity</th>
-        <th>FA / pt-day</th>
-        <th>Alerts / nurse / shift</th>
-        <th>Typical B wins</th>
-        <th>SIRS FA red.</th>
-        <th>General check</th>
+        <th>System (veto behind LightGBM <code>signature-clean</code>)</th>
+        <th>Official Score (B mix)</th>
+        <th>Timely Detection (any by +3h)</th>
+        <th>False Alarms / Patient / Day</th>
+        <th>Alerts / Nurse / 12h Shift</th>
+        <th>Typical ICU Gain vs Screener</th>
+        <th>SIRS False-Alarm Cut</th>
+        <th>General Skills (200 items)</th>
       </tr>
     </thead>
     <tbody>
-      <tr><td>Screener alone (<code>signature-clean</code>)</td><td>+0.1053</td><td>0.3152</td><td>4.84</td><td>5.43</td><td>&ndash;</td><td>0.0%</td><td>&ndash;</td></tr>
-      <tr><td>Base <code>gpt-oss-20b</code> veto (49 vetoes)</td><td>+0.1052</td><td>0.3144</td><td>4.83</td><td>5.42</td><td>83.5%*</td><td>&minus;0.1%</td><td><strong>0.895</strong></td></tr>
-      <tr><td>Hopper SFT (neutralized sinks)</td><td>+0.0000</td><td>0.0000</td><td>0.00</td><td>0.00</td><td>17.5%</td><td>&minus;100%</td><td>0.065</td></tr>
-      <tr><td><code>sft-live</code> (Blackwell FA4, sinks live)</td><td>+0.1158</td><td>0.2513</td><td>1.40</td><td>1.68</td><td>61.0%</td><td>&minus;68.7%</td><td>0.840</td></tr>
-      <tr><td><code>grpo-live-v6-r1</code> (60/40 groups)</td><td>+0.1163</td><td><strong>0.3161</strong></td><td>4.54 (&minus;6.2%)</td><td>5.11 (&minus;5.9%)</td><td><strong>83.5%</strong></td><td>&minus;5.1%</td><td>0.815</td></tr>
-      <tr><td><code>grpo-live-v6-r1b</code> (50/50 reward-only)</td><td>+0.1275</td><td>0.2750</td><td><strong>1.92 (&minus;60.3%)</strong></td><td><strong>2.27 (&minus;58.2%)</strong></td><td>67.0%</td><td><strong>&minus;57.5%</strong></td><td>0.830</td></tr>
-      <tr class="hl"><td><strong><code>grpo-wc-live-r1</code> (50/50 + White Circle)</strong></td><td><strong>+0.1348</strong></td><td>0.2715</td><td><strong>2.27 (&minus;53.1%)</strong></td><td><strong>2.66 (&minus;51.0%)</strong></td><td><strong>72.5%</strong></td><td><strong>&minus;50.3%</strong></td><td><strong>0.825</strong></td></tr>
+      <tr><td>Screener alone (LightGBM <code>signature-clean</code>)</td><td>+0.1053</td><td>31.5% (83.8%)</td><td>4.84</td><td>5.43</td><td>baseline (+0.0000)</td><td>0.0%</td><td>&ndash;</td></tr>
+      <tr><td>Base <code>gpt-oss-20b</code> veto (only 49 vetoes / 0.1%)</td><td>+0.1052</td><td>31.4% (83.7%)</td><td>4.83</td><td>5.42</td><td>&minus;0.0001 (net loss)</td><td>&minus;0.1%</td><td><strong>89.5%</strong></td></tr>
+      <tr><td>Hopper SFT (broken: neutralized sinks)</td><td>+0.0000</td><td>0.0% (0.0%)</td><td>0.00</td><td>0.00</td><td>&minus;0.0900</td><td>&minus;100%*</td><td>6.5%</td></tr>
+      <tr><td><code>sft-live</code> (Blackwell FA4, sinks live)</td><td>+0.1158</td><td>25.1% (71.0%)</td><td>1.40</td><td>1.68</td><td>+0.0224 (61.0% wins)</td><td>&minus;68.7%</td><td>84.0%</td></tr>
+      <tr><td><code>grpo-live-v6-r1</code> (60/40 groups, gentle)</td><td>+0.1163</td><td><strong>31.6% (83.8%)</strong></td><td>4.54 (&minus;6.2%)</td><td>5.11 (&minus;5.9%)</td><td>+0.0117 (<strong>83.5%</strong> wins)</td><td>&minus;5.1%</td><td>81.5%</td></tr>
+      <tr><td><code>grpo-live-v6-r1b</code> (50/50 reward-only)</td><td>+0.1275</td><td>27.5% (74.9%)</td><td><strong>1.92 (&minus;60.3%)</strong></td><td><strong>2.27 (&minus;58.2%)</strong></td><td>+0.0327 (67.0% wins)</td><td><strong>&minus;57.5%</strong></td><td>83.0%</td></tr>
+      <tr class="hl"><td><strong><code>grpo-wc-live-r1</code> (50/50 + White Circle)</strong></td><td><strong>+0.1348</strong></td><td>27.2% (75.6%)</td><td><strong>2.27 (&minus;53.1%)</strong></td><td><strong>2.66 (&minus;51.0%)</strong></td><td><strong>+0.0405 (72.5% wins)</strong></td><td><strong>&minus;50.3%</strong></td><td><strong>82.5%</strong></td></tr>
     </tbody>
   </table>
   <p style="font-size:0.85rem;color:var(--muted);">
-    *Base vetoes 0.1% of alarms, so paired differences are ~0.0001. Adding White Circle's reason-quality policies lifted Hospital B
-    utility from +0.1275 to <strong>+0.1348</strong> (+0.0295 over screener alone) and improved typical B paired wins from 67.0% to 72.5%.
+    *Hopper SFT (neutralized sinks) vetoed 100% of alarms, catching zero sepsis cases. Base <code>gpt-oss-20b</code> vetoed only 49 of 47,979 alarms
+    (0.1%), leaving nurse alerts unchanged (5.43 &rarr; 5.42) and slightly lowering mean utility (&minus;0.0001). Adding White Circle's reason-quality
+    policies lifted Hospital B official utility from +0.1275 to <strong>+0.1348</strong> (+28.0% over screener alone) while cutting nurse alerts in half.
     Round 2 (<code>grpo-wc-live-r2</code>) and 3-seed <code>judge_eval.py</code> numbers will be added before publishing.
   </p>
 
-  <h3>Simulated ICU units (200 paired draws &times; 500 Hospital B patients)</h3>
+  <h3>Simulated ICU wards (200 paired draws &times; 500 Hospital B patients each)</h3>
   <table>
     <thead>
       <tr>
-        <th>Simulated ICU unit (septic rate)</th>
-        <th>Screener alone</th>
-        <th><code>grpo-live-v6-r1b</code> (wins)</th>
-        <th><code>grpo-wc-live-r1</code> (wins)</th>
-        <th>Alerts / nurse / shift (scr &rarr; wc-r1)</th>
+        <th>Simulated ICU ward (sepsis rate)</th>
+        <th>Screener Alone</th>
+        <th><code>grpo-live-v6-r1b</code> (vs screener)</th>
+        <th><code>grpo-wc-live-r1</code> (vs screener)</th>
+        <th>Alerts / Nurse / 12h Shift (screener &rarr; wc-r1)</th>
       </tr>
     </thead>
     <tbody>
-      <tr><td>Typical B (5.7%)</td><td>+0.0900</td><td>+0.1227 (67.0%)</td><td><strong>+0.1306 (72.5%)</strong></td><td>5.43 &rarr; <strong>2.66</strong></td></tr>
-      <tr><td>Older, &gt;75 (5.7%)</td><td>+0.1057</td><td>+0.1325 (65.5%)</td><td><strong>+0.1353 (69.0%)</strong></td><td>5.21 &rarr; <strong>2.50</strong></td></tr>
-      <tr><td>Younger, &lt;50 (5.8%)</td><td>+0.0813</td><td>+0.1000 (59.0%)</td><td><strong>+0.1014 (60.5%)</strong></td><td>5.82 &rarr; <strong>2.97</strong></td></tr>
-      <tr><td>Surgical-heavy (5.9%)</td><td>+0.0353</td><td>+0.1183 (88.5%)</td><td><strong>+0.1209 (92.5%)</strong></td><td>6.52 &rarr; <strong>3.31</strong></td></tr>
-      <tr><td>Medical-heavy (5.7%)</td><td>+0.1135</td><td>+0.1216 (50.0%)</td><td><strong>+0.1317 (61.0%)</strong></td><td>5.19 &rarr; <strong>2.57</strong></td></tr>
-      <tr><td>Flu season (10.8%)</td><td>+0.2932</td><td>+0.2067 (2.0%)</td><td><strong>+0.2266 (4.0%)</strong></td><td>5.88 &rarr; <strong>2.98</strong></td></tr>
+      <tr><td>Typical Hospital B ward (5.7%)</td><td>+0.0900</td><td>+0.1227 (wins 67.0%)</td><td><strong>+0.1306 (wins 72.5%)</strong></td><td>5.43 &rarr; <strong>2.66</strong></td></tr>
+      <tr><td>Older patients, &gt;75 yrs (5.7%)</td><td>+0.1057</td><td>+0.1325 (wins 65.5%)</td><td><strong>+0.1353 (wins 69.0%)</strong></td><td>5.21 &rarr; <strong>2.50</strong></td></tr>
+      <tr><td>Younger patients, &lt;50 yrs (5.8%)</td><td>+0.0813</td><td>+0.1000 (wins 59.0%)</td><td><strong>+0.1014 (wins 60.5%)</strong></td><td>5.82 &rarr; <strong>2.97</strong></td></tr>
+      <tr><td>Surgical-heavy ward (5.9%)</td><td>+0.0353</td><td>+0.1183 (wins 88.5%)</td><td><strong>+0.1209 (wins 92.5%)</strong></td><td>6.52 &rarr; <strong>3.31</strong></td></tr>
+      <tr><td>Medical-heavy ward (5.7%)</td><td>+0.1135</td><td>+0.1216 (wins 50.0%)</td><td><strong>+0.1317 (wins 61.0%)</strong></td><td>5.19 &rarr; <strong>2.57</strong></td></tr>
+      <tr><td>Flu-season surge (10.8%)</td><td>+0.2932</td><td>+0.2067 (wins 2.0%)</td><td><strong>+0.2266 (wins 4.0%)</strong></td><td>5.88 &rarr; <strong>2.98</strong></td></tr>
     </tbody>
   </table>
 

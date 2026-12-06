@@ -28,12 +28,14 @@ Whenever the hourly screener raises an alarm, this model inspects the patient's 
 
 Trained exclusively on PhysioNet/CinC 2019 **Hospital A** (80% split, 8,469 alarming patients), evaluated on **Hospital B** (natural 5.7% septic rate) using the official vendored PhysioNet 2019 utility scorer:
 
-| System (behind `signature-clean`) | Utility at B's mix | Sensitivity | False alarms / pt-day | Alerts / nurse / shift (typical B) | SIRS look-alike FA red. | General check |
+| System (veto behind LightGBM `signature-clean`) | Official Score (B mix) | Timely Detection (any by +3h) | False Alarms / Patient / Day | Alerts / Nurse / 12h Shift | SIRS False-Alarm Cut | General Skills |
 |---|---:|---:|---:|---:|---:|---:|
-| Screener alone (`signature-clean`) | +0.1053 | 0.3152 | 4.84 | 5.43 | 0.0% | – |
-| Base `gpt-oss-20b` veto | +0.1052 | 0.3144 | 4.83 | 5.42 | −0.1% | 0.895 |
-| Reward-only GRPO (`grpo-live-v6-r1b`) | +0.1275 | 0.2750 | 1.92 (−60.3%) | 2.27 (−58.2%) | −57.5% | 0.830 |
-| **White Circle GRPO (`grpo-wc-live-r1`)** | **+0.1348** | 0.2715 | **2.27 (−53.1%)** | **2.66 (−51.0%)** | **−50.3%** | **0.825** |
+| Screener alone (LightGBM `signature-clean`) | +0.1053 | 31.5% (83.8%) | 4.84 | 5.43 | 0.0% | – |
+| Base `gpt-oss-20b` veto (0.1% vetoes) | +0.1052 | 31.4% (83.7%) | 4.83 | 5.42 | −0.1% | 89.5% |
+| Reward-only GRPO (`grpo-live-v6-r1b`) | +0.1275 | 27.5% (74.9%) | 1.92 (−60.3%) | 2.27 (−58.2%) | −57.5% | 83.0% |
+| **White Circle GRPO (`grpo-wc-live-r1`)** | **+0.1348** | 27.2% (75.6%) | **2.27 (−53.1%)** | **2.66 (−51.0%)** | **−50.3%** | **82.5%** |
+
+*Metrics: **Official Score** = PhysioNet 2019 normalized utility at Hospital B's real 5.7% sepsis rate (`0.0` = never alarm, `1.0` = perfect oracle). **Timely Detection** = % of septic patients whose first alarm lands in `[onset − 12h, onset + 3h]` (parentheses = % alarmed at any point by `onset + 3h`). **False Alarms / Patient / Day** = hourly false alarms per non-septic patient per 24h. **Alerts / Nurse / 12h Shift** = total alarms for one ICU nurse caring for 2 patients over a 12-hour shift. **General Skills** = 200-item math/IFEval/MMLU/tool-use sanity suite.*
 
 *(Update table with `grpo-wc-live-r2` comparison and final 3-seed `judge_eval.py` numbers before publishing.)*
 
