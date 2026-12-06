@@ -36,6 +36,8 @@ BASE_MODEL = "unsloth/gpt-oss-20b-BF16"
 LORA_TARGETS = ["q_proj", "k_proj", "v_proj", "o_proj"]
 CHAT_TEMPLATE = "jinja-templates/gpt-oss/gpt-oss-multiturn.jinja"
 ASSISTANT_TMPL = "<|start|>assistant<|channel|>final<|message|>"
+HARMONY_TEMPLATE = "jinja-templates/gpt-oss/gpt-oss-harmony.jinja"
+HARMONY_ASSISTANT_TMPL = "<|start|>assistant"
 
 SFT_RECIPE = {
     "conversation_field": "messages",
@@ -140,6 +142,7 @@ vllm_image = (
     )
     .env({k: v for k, v in HF_ENV.items() if k != "TQDM_DISABLE"} | {"HF_HUB_OFFLINE": "1"})
     .add_local_file(repo / CHAT_TEMPLATE, f"/workspace/{CHAT_TEMPLATE}")
+    .add_local_file(repo / HARMONY_TEMPLATE, f"/workspace/{HARMONY_TEMPLATE}")
     .add_local_file(sepsis / "reward.py", "/opt/sepsis/reward.py")
     .add_local_file(sepsis / "board.py", "/opt/sepsis/board.py")
     .add_local_file(sepsis / "eval_vllm.py", "/opt/sepsis/eval_vllm.py")
@@ -889,6 +892,9 @@ def sft_train_live(
     train_file: str = "sft-train-bal.jsonl",
     variant: str = "sft-live",
     grad_accum: int = 4,
+    val_file: str = "sft-val.jsonl",
+    chat_template: str = CHAT_TEMPLATE,
+    assistant_tmpl: str = ASSISTANT_TMPL,
 ) -> dict:
     """LoRA SFT on Blackwell with FA4 and reset_sinks=false so pretrained attention sinks stay live."""
     import yaml  # noqa: PLC0415
@@ -899,7 +905,7 @@ def sft_train_live(
     data = ROOT / exp / "data"
     dd_dir = data / f"{variant}-dd"
     if not dd_dir.exists():
-        files = {"train": str(data / train_file), "test": str(data / "sft-val.jsonl")}
+        files = {"train": str(data / train_file), "test": str(data / val_file)}
         DatasetDict(load_dataset("json", data_files=files)).save_to_disk(str(dd_dir))
     recipe = SFT_RECIPE | {
         "max_steps": max_steps,
@@ -912,9 +918,9 @@ def sft_train_live(
         "model_name_or_path": BASE_MODEL,
         "dataset": [str(dd_dir)],
         **recipe,
-        "chat_template": CHAT_TEMPLATE,
+        "chat_template": chat_template,
         "force_chat_template": True,
-        "assistant_message_template": ASSISTANT_TMPL,
+        "assistant_message_template": assistant_tmpl,
         "lora_target_modules": LORA_TARGETS,
         "output_dir": str(out_dir),
     }
@@ -1043,7 +1049,14 @@ def sft_live(
 
 
 @app.function(image=vllm_image, gpu="H100", cpu=4, memory=65536, volumes=VOL, timeout=45 * 60)
-def run_judge_eval(tag: str, model_path: str, seed: int = 0, n_patients: int = 3000) -> dict:
+def run_judge_eval(
+    tag: str,
+    model_path: str,
+    seed: int = 0,
+    n_patients: int = 3000,
+    chat_template: str = CHAT_TEMPLATE,
+    max_tokens: int = 96,
+) -> dict:
     """Task 5 verification: run the exact single-command judges' eval script on 1 H100."""
     out = ROOT / "judge-test" / f"{tag}-s{seed}"
     log = ROOT / "judge-test" / f"{tag}-s{seed}.log"
@@ -1056,6 +1069,10 @@ def run_judge_eval(tag: str, model_path: str, seed: int = 0, n_patients: int = 3
         str(seed),
         "--n-patients",
         str(n_patients),
+        "--chat-template",
+        f"/workspace/{chat_template}",
+        "--max-tokens",
+        str(max_tokens),
         "--out",
         str(out),
     ]
@@ -1064,6 +1081,58 @@ def run_judge_eval(tag: str, model_path: str, seed: int = 0, n_patients: int = 3
     summary_p = out / "summary.json"
     summary = json.loads(summary_p.read_text()) if summary_p.exists() else None
     return {"tag": tag, "seed": seed, "rc": rc, "seconds": secs, "summary": summary, "log_tail": [] if summary else tail(log, 30)}
+
+
+@app.function(image=train_image, cpu=1, memory=2048, volumes=VOL, timeout=3 * 60 * 60)
+def sft_cot_pipeline(
+    exp: str = "port-veto",
+    max_steps: int = 350,
+    lr: float = 3.0e-5,
+    variant: str = "sft-live-cot",
+    grad_accum: int = 4,
+    max_tokens: int = 220,
+) -> dict:
+    """Short scratchpad + general-replay SFT test on Blackwell B200 -> merge -> general_check + seed-0 judge_eval."""
+    report = {"exp": exp, "stage": variant, "stages": {}}
+    trained = sft_train_live.remote(
+        exp,
+        max_steps=max_steps,
+        lr=lr,
+        train_file="sft-train-cot.jsonl",
+        val_file="sft-val-cot.jsonl",
+        variant=variant,
+        grad_accum=grad_accum,
+        chat_template=HARMONY_TEMPLATE,
+        assistant_tmpl=HARMONY_ASSISTANT_TMPL,
+    )
+    report["stages"]["sft_train"] = trained
+    if trained.get("adapter"):
+        merged = merge.remote(exp, trained["adapter"], f"merged-{variant}")
+        report["stages"]["merge"] = merged
+        if merged.get("merged"):
+            gen_call = run_general_check.spawn(variant, merged["merged"])
+            judge_call = run_judge_eval.spawn(
+                variant, merged["merged"], 0, 3000, HARMONY_TEMPLATE, max_tokens
+            )
+            report["stages"]["general_check"] = gen_call.get()
+            report["stages"]["judge_eval"] = judge_call.get()
+    report["finished"] = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
+    out = ROOT / exp / "gpt-oss-20b" / f"{variant}-report.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, indent=1) + "\n")
+    volume.commit()
+    return report
+
+
+@app.local_entrypoint()
+def sft_cot(
+    max_steps: int = 350,
+    lr: float = 3.0e-5,
+    variant: str = "sft-live-cot",
+    grad_accum: int = 4,
+    max_tokens: int = 220,
+) -> None:
+    print(json.dumps(sft_cot_pipeline.remote("port-veto", max_steps, lr, variant, grad_accum, max_tokens), indent=1))
 
 
 @app.local_entrypoint()

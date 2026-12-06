@@ -272,6 +272,7 @@ def run_openai_veto(base_url: str, model: str, prompts: list[dict], max_tokens: 
 def run_vllm_veto(model_path: str, prompts: list[dict], chat_template_path: Path, max_tokens: int, seed: int) -> dict[str, dict]:
     from vllm import LLM, SamplingParams  # noqa: PLC0415
 
+    use_harmony = "harmony" in chat_template_path.name.lower()
     llm = LLM(
         model_path,
         max_model_len=8192,
@@ -282,19 +283,38 @@ def run_vllm_veto(model_path: str, prompts: list[dict], chat_template_path: Path
     )
     tok = llm.get_tokenizer()
     template = chat_template_path.read_text(encoding="utf-8") if chat_template_path.exists() else None
-    params = SamplingParams(temperature=0.0, max_tokens=max_tokens, logprobs=20, skip_special_tokens=False)
+    params = SamplingParams(
+        temperature=0.0,
+        max_tokens=max_tokens,
+        logprobs=None if use_harmony else 20,
+        skip_special_tokens=False,
+    )
     out = {}
     for start in range(0, len(prompts), 4000):
         chunk = prompts[start : start + 4000]
         texts = [
-            tok.apply_chat_template(r["prompt"], tokenize=False, add_generation_prompt=True, chat_template=template) + PREFIX
+            tok.apply_chat_template(r["prompt"], tokenize=False, add_generation_prompt=True, chat_template=template)
+            + ("" if use_harmony else PREFIX)
             for r in chunk
         ]
         for r, o in zip(chunk, llm.generate(texts, params, use_tqdm=False), strict=True):
             gen = o.outputs[0]
-            reply = PREFIX + gen.text
-            ok, alarm, _, _ = parse(reply.split("<|", 1)[0].strip())
-            out[r["case_id"]] = {"case_id": r["case_id"], "ok": ok, "alarm": alarm, "p_veto": p_veto_from_logprobs(gen.logprobs[0]), "reply": reply}
+            if use_harmony:
+                raw = gen.text
+                if "<|channel|>final<|message|>" in raw:
+                    think_part, final_part = raw.split("<|channel|>final<|message|>", 1)
+                    thinking = think_part.split("<|channel|>analysis<|message|>", 1)[-1].split("<|end|>", 1)[0].strip()
+                    reply = final_part.split("<|", 1)[0].strip()
+                else:
+                    thinking = ""
+                    reply = raw.split("<|", 1)[0].strip()
+                ok, alarm, _, _ = parse(reply)
+                pv = 0.0 if (ok and alarm) else (1.0 if ok else 0.0)
+                out[r["case_id"]] = {"case_id": r["case_id"], "ok": ok, "alarm": alarm, "p_veto": pv, "reply": reply, "thinking": thinking}
+            else:
+                reply = PREFIX + gen.text
+                ok, alarm, _, _ = parse(reply.split("<|", 1)[0].strip())
+                out[r["case_id"]] = {"case_id": r["case_id"], "ok": ok, "alarm": alarm, "p_veto": p_veto_from_logprobs(gen.logprobs[0]), "reply": reply}
     return out
 
 
