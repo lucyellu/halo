@@ -207,7 +207,7 @@
     <ul style="margin:0.4rem 0 0;padding-left:1.25rem;">
       <li><strong>Screener (<code>signature-clean</code>):</strong> A <strong>LightGBM</strong> model (<em>not</em> XGBoost) adapted from the 2019 PhysioNet Challenge winner using 24-hour vital/lab trends &amp; path signatures, stripped of shortcuts (no ICU stay time, no lab-count shortcuts, median-imputed missing values). It raises hourly alarms; our fine-tuned <code>gpt-oss-20b</code> decides whether to keep or veto each alarm.</li>
       <li><strong>Official Utility Score (Hospital B natural mix):</strong> The official PhysioNet 2019 Challenge score on unseen Hospital B, reweighted to Hospital B's real-world sepsis rate (<strong>5.7%</strong> septic patients, 94.3% non-septic). Higher is better (<code>0.0</code> = never alarm; <code>1.0</code> = perfect oracle): it rewards early sepsis alerts (6&ndash;12h before onset) and penalizes missed cases and false alarms.</li>
-      <li><strong>Timely Detection (Strict Sensitivity):</strong> Share of septic patients whose <em>very first</em> alarm fires inside the ideal window (12h before to 3h after sepsis onset). Note that many additional septic patients are already flagged earlier (&gt;12h before onset); overall, <strong>75.6%</strong> of septic patients receive an alarm by onset + 3h under <code>grpo-wc-live-r1</code>.</li>
+      <li><strong>Sepsis Cases Caught (On-Time 1st Alert):</strong> The headline % is all septic patients who receive an alert by 3 hours after onset (<strong>75.6%</strong> under <code>grpo-wc-live-r1</code>). In parentheses is the stricter subset whose <em>very first</em> alert lands inside the ideal window (12h before to 3h after onset); the rest were already flagged earlier than 12h before onset.</li>
       <li><strong>False Alarms / Patient / Day:</strong> Average number of hourly false alarms per non-septic patient across a <strong>24-hour day</strong> (lower is better).</li>
       <li><strong>Alerts / Nurse / 12h Shift:</strong> Total alarms (true + false) ringing for one ICU nurse caring for <strong>2 beds over a 12-hour shift</strong> (standard 1:2 ICU staffing; lower is better).</li>
       <li><strong>Typical ICU Gain &amp; Win Rate vs Screener:</strong> Across 200 simulated 500-patient Hospital B wards, the average utility change compared to running the screener alone (<em>no LLM veto</em>) and the % of wards where the LLM veto beats the screener alone.</li>
@@ -221,7 +221,7 @@
       <tr>
         <th>System (veto behind LightGBM <code>signature-clean</code>)</th>
         <th>Official Score (B mix)</th>
-        <th>Timely Detection (any by +3h)</th>
+        <th>Sepsis Cases Caught (On-Time 1st Alert)</th>
         <th>False Alarms / Patient / Day</th>
         <th>Alerts / Nurse / 12h Shift</th>
         <th>Typical ICU Gain vs Screener</th>
@@ -230,13 +230,13 @@
       </tr>
     </thead>
     <tbody>
-      <tr><td>Screener alone (LightGBM <code>signature-clean</code>)</td><td>+0.1053</td><td>31.5% (83.8%)</td><td>4.84</td><td>5.43</td><td>baseline (+0.0000)</td><td>0.0%</td><td>&ndash;</td></tr>
-      <tr><td>Base <code>gpt-oss-20b</code> veto (only 49 vetoes / 0.1%)</td><td>+0.1052</td><td>31.4% (83.7%)</td><td>4.83</td><td>5.42</td><td>&minus;0.0001 (net loss)</td><td>&minus;0.1%</td><td><strong>89.5%</strong></td></tr>
-      <tr><td>Hopper SFT (broken: neutralized sinks)</td><td>+0.0000</td><td>0.0% (0.0%)</td><td>0.00</td><td>0.00</td><td>&minus;0.0900</td><td>&minus;100%*</td><td>6.5%</td></tr>
-      <tr><td><code>sft-live</code> (Blackwell FA4, sinks live)</td><td>+0.1158</td><td>25.1% (71.0%)</td><td>1.40</td><td>1.68</td><td>+0.0224 (61.0% wins)</td><td>&minus;68.7%</td><td>84.0%</td></tr>
-      <tr><td><code>grpo-live-v6-r1</code> (60/40 groups, gentle)</td><td>+0.1163</td><td><strong>31.6% (83.8%)</strong></td><td>4.54 (&minus;6.2%)</td><td>5.11 (&minus;5.9%)</td><td>+0.0117 (<strong>83.5%</strong> wins)</td><td>&minus;5.1%</td><td>81.5%</td></tr>
-      <tr><td><code>grpo-live-v6-r1b</code> (50/50 reward-only)</td><td>+0.1275</td><td>27.5% (74.9%)</td><td><strong>1.92 (&minus;60.3%)</strong></td><td><strong>2.27 (&minus;58.2%)</strong></td><td>+0.0327 (67.0% wins)</td><td><strong>&minus;57.5%</strong></td><td>83.0%</td></tr>
-      <tr class="hl"><td><strong><code>grpo-wc-live-r1</code> (50/50 + White Circle)</strong></td><td><strong>+0.1348</strong></td><td>27.2% (75.6%)</td><td><strong>2.27 (&minus;53.1%)</strong></td><td><strong>2.66 (&minus;51.0%)</strong></td><td><strong>+0.0405 (72.5% wins)</strong></td><td><strong>&minus;50.3%</strong></td><td><strong>82.5%</strong></td></tr>
+      <tr><td>Screener alone (LightGBM <code>signature-clean</code>)</td><td>+0.1053</td><td>83.8% (31.5% on-time)</td><td>4.84</td><td>5.43</td><td>baseline (+0.0000)</td><td>0.0%</td><td>&ndash;</td></tr>
+      <tr><td>Base <code>gpt-oss-20b</code> veto (only 49 vetoes / 0.1%)</td><td>+0.1052</td><td>83.7% (31.4% on-time)</td><td>4.83</td><td>5.42</td><td>&minus;0.0001 (net loss)</td><td>&minus;0.1%</td><td><strong>89.5%</strong></td></tr>
+      <tr><td>Hopper SFT (broken: neutralized sinks)</td><td>+0.0000</td><td>0.0% (0.0% on-time)</td><td>0.00</td><td>0.00</td><td>&minus;0.0900</td><td>&minus;100%*</td><td>6.5%</td></tr>
+      <tr><td><code>sft-live</code> (Blackwell FA4, sinks live)</td><td>+0.1158</td><td>71.0% (25.1% on-time)</td><td>1.40</td><td>1.68</td><td>+0.0224 (61.0% wins)</td><td>&minus;68.7%</td><td>84.0%</td></tr>
+      <tr><td><code>grpo-live-v6-r1</code> (60/40 groups, gentle)</td><td>+0.1163</td><td><strong>83.8% (31.6% on-time)</strong></td><td>4.54 (&minus;6.2%)</td><td>5.11 (&minus;5.9%)</td><td>+0.0117 (<strong>83.5%</strong> wins)</td><td>&minus;5.1%</td><td>81.5%</td></tr>
+      <tr><td><code>grpo-live-v6-r1b</code> (50/50 reward-only)</td><td>+0.1275</td><td>74.9% (27.5% on-time)</td><td><strong>1.92 (&minus;60.3%)</strong></td><td><strong>2.27 (&minus;58.2%)</strong></td><td>+0.0327 (67.0% wins)</td><td><strong>&minus;57.5%</strong></td><td>83.0%</td></tr>
+      <tr class="hl"><td><strong><code>grpo-wc-live-r1</code> (50/50 + White Circle)</strong></td><td><strong>+0.1348</strong></td><td>75.6% (27.2% on-time)</td><td><strong>2.27 (&minus;53.1%)</strong></td><td><strong>2.66 (&minus;51.0%)</strong></td><td><strong>+0.0405 (72.5% wins)</strong></td><td><strong>&minus;50.3%</strong></td><td><strong>82.5%</strong></td></tr>
     </tbody>
   </table>
   <p style="font-size:0.85rem;color:var(--muted);">
