@@ -1471,6 +1471,89 @@ def wise_ft_sweep_pipeline(
     return report
 
 
+@app.function(image=train_image, cpu=1, memory=2048, volumes=VOL, timeout=4 * 60 * 60)
+def grpo_wc3_pipeline(
+    exp: str = "port-veto",
+    start_model: str = "/mnt/halo/port-veto/gpt-oss-20b/merged-sft-live",
+    variant: str = "grpo-wc3-live-r1",
+    environment_id: str = "8d39fdd5-ec3b-4b49-9ee8-a6cb289d2fb8",
+    region: str = "us",
+    policies: str = "0a39c7ef-d61b-4dda-9ff0-a7c569e01012,1a9a1948-c6ea-4b8a-ad38-fa335feac3fe,29867b5d-6cfa-48fc-8c4f-bb2bf19d26c1",
+    wc_weight: float = 0.75,
+    max_rps: float = 6.0,
+    n_true: int = 2400,
+    n_false: int = 2400,
+    max_mixed: int = 600,
+    max_unanimous: int = 120,
+    target_true_share: float = 0.52,
+    lr: float = 2.0e-6,
+    kl_beta: float = 0.08,
+) -> dict:
+    """3x scaled 3-policy White Circle offline GRPO (Blackwell FA4 live sinks) -> merge -> parallel general + B M-sample + judge_eval s0."""
+    t_all = time.time()
+    report = {"exp": exp, "variant": variant, "start_model": start_model, "policies": policies, "stages": {}}
+
+    t0 = time.time()
+    ro = rollout_sample.remote(
+        exp,
+        variant,
+        start_model,
+        seed=202,
+        n_true=n_true,
+        n_false=n_false,
+        max_mixed=max_mixed,
+        max_unanimous=max_unanimous,
+        target_true_share=target_true_share,
+        temperature=1.0,
+    )
+    print(f"[RUNTIME] {variant} rollout: {time.time() - t0:.1f}s ({(time.time() - t0)/60:.1f} min)", flush=True)
+    report["stages"]["rollout"] = ro
+    if not ro.get("raw_groups"):
+        return report
+
+    t1 = time.time()
+    sc = score_wc.remote(exp, variant, 1, environment_id, region, policies, False, wc_weight, max_rps)
+    print(f"[RUNTIME] {variant} White Circle 3-policy score: {time.time() - t1:.1f}s ({(time.time() - t1)/60:.1f} min)", flush=True)
+    report["stages"]["whitecircle"] = sc
+    if not sc.get("groups"):
+        return report
+
+    t2 = time.time()
+    tr = grpo_train_live.remote(exp, variant, start_model, sc["groups"], lr=lr, kl_beta=kl_beta, seed=1)
+    print(f"[RUNTIME] {variant} Blackwell live-sinks GRPO train: {time.time() - t2:.1f}s ({(time.time() - t2)/60:.1f} min)", flush=True)
+    report["stages"]["grpo_train"] = tr
+    if not tr.get("adapter"):
+        return report
+
+    t3 = time.time()
+    mg = merge.remote(exp, tr["adapter"], f"merged-{variant}")
+    print(f"[RUNTIME] {variant} CPU merge: {time.time() - t3:.1f}s ({(time.time() - t3)/60:.1f} min)", flush=True)
+    report["stages"]["merge"] = mg
+    if not mg.get("merged"):
+        return report
+
+    t4 = time.time()
+    g_call = run_general_check.spawn(variant, mg["merged"])
+    b_call = eval_veto.spawn(exp, variant, mg["merged"], 96)
+    j_call = run_judge_eval.spawn(variant, mg["merged"], 0, 3000)
+    report["stages"]["general_check"] = g_call.get()
+    report["stages"]["eval_veto"] = b_call.get()
+    report["stages"]["judge_eval_s0"] = j_call.get()
+    print(f"[RUNTIME] {variant} parallel evals: {time.time() - t4:.1f}s ({(time.time() - t4)/60:.1f} min)", flush=True)
+    print(f"[RUNTIME] TOTAL {variant}: {time.time() - t_all:.1f}s ({(time.time() - t_all)/60:.1f} min)", flush=True)
+
+    report["finished"] = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
+    out = ROOT / exp / "gpt-oss-20b" / f"{variant}-report.json"
+    out.write_text(json.dumps(report, indent=1) + "\n")
+    volume.commit()
+    return report
+
+
+@app.local_entrypoint()
+def grpo_wc3() -> None:
+    print(json.dumps(grpo_wc3_pipeline.remote(), indent=1))
+
+
 @app.local_entrypoint()
 def wise_ft() -> None:
     print(json.dumps(wise_ft_sweep_pipeline.remote(), indent=1))
