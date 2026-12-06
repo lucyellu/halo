@@ -1328,7 +1328,7 @@ def replay_wc_pipeline(
 
     t3 = time.time()
     sc = score_wc.remote(
-        exp, variant, ro["raw_groups"], environment_id, region, policies, False, wc_weight, 1
+        exp, variant, 1, environment_id, region, policies, False, wc_weight, 6.0
     )
     print(f"[RUNTIME] {variant} White Circle score: {time.time() - t3:.1f}s ({(time.time() - t3)/60:.1f} min)", flush=True)
     report["stages"]["whitecircle"] = sc
