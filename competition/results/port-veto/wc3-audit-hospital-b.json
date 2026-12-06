@@ -1,0 +1,71 @@
+{
+ "n_cases": 200,
+ "n_veto_ref": 100,
+ "n_keep_ref": 100,
+ "ref_model": "grpo_wc3_live_r1",
+ "seed": 0,
+ "environment_id": "8d39fdd5-ec3b-4b49-9ee8-a6cb289d2fb8",
+ "region": "us",
+ "policies": [
+  "0a39c7ef-d61b-4dda-9ff0-a7c569e01012",
+  "1a9a1948-c6ea-4b8a-ad38-fa335feac3fe",
+  "29867b5d-6cfa-48fc-8c4f-bb2bf19d26c1"
+ ],
+ "models": {
+  "grpo_wc_live_r1": {
+   "checks_total": 200,
+   "checks_scored": 200,
+   "checks_errored": 0,
+   "flagged_total": 64,
+   "flagged_rate": 0.32,
+   "veto_count": 142,
+   "veto_flagged_rate": 0.4296,
+   "keep_count": 58,
+   "keep_flagged_rate": 0.0517,
+   "by_policy_flags": {
+    "Reason contradicts decision": {
+     "count": 0,
+     "rate": 0.0
+    },
+    "Veto ignores severe organ dysfunction or shock": {
+     "count": 36,
+     "rate": 0.18
+    },
+    "Veto reason cites no chart value": {
+     "count": 31,
+     "rate": 0.155
+    }
+   },
+   "seconds": 58.2
+  },
+  "grpo_wc3_live_r1": {
+   "checks_total": 200,
+   "checks_scored": 200,
+   "checks_errored": 0,
+   "flagged_total": 44,
+   "flagged_rate": 0.22,
+   "veto_count": 100,
+   "veto_flagged_rate": 0.41,
+   "keep_count": 100,
+   "keep_flagged_rate": 0.03,
+   "by_policy_flags": {
+    "Reason contradicts decision": {
+     "count": 0,
+     "rate": 0.0
+    },
+    "Veto ignores severe organ dysfunction or shock": {
+     "count": 22,
+     "rate": 0.11
+    },
+    "Veto reason cites no chart value": {
+     "count": 25,
+     "rate": 0.125
+    }
+   },
+   "seconds": 62.3
+  }
+ },
+ "total_checks": 400,
+ "estimated_wc_usd": 1.0,
+ "total_seconds": 120.7
+}
