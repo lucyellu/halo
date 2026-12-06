@@ -1367,6 +1367,115 @@ def replay_wc_pipeline(
     return report
 
 
+@app.function(image=train_image, cpu=4, memory=32768, volumes=VOL, timeout=30 * 60)
+def wise_ft_merge(
+    exp: str,
+    ft_dir: str,
+    out_name: str,
+    alpha: float = 0.75,
+) -> dict:
+    """Streaming WiSE-FT weight-space interpolation: (1 - alpha) * base + alpha * fine-tuned on modified attention weights."""
+    import shutil  # noqa: PLC0415
+    import torch  # noqa: PLC0415
+    from huggingface_hub import snapshot_download  # noqa: PLC0415
+    from safetensors.torch import safe_open, save_file  # noqa: PLC0415
+
+    t0 = time.time()
+    ft_path = Path(ft_dir)
+    out_path = ROOT / exp / "gpt-oss-20b" / out_name
+    out_path.mkdir(parents=True, exist_ok=True)
+    base_dir = Path(snapshot_download(BASE_MODEL, local_files_only=True))
+
+    # Copy all non-safetensors metadata/tokenizer/config/provenance files from ft_dir
+    for p in ft_path.iterdir():
+        if p.suffix == ".safetensors" or p.is_dir():
+            continue
+        shutil.copy2(p, out_path / p.name)
+
+    ft_index = json.loads((ft_path / "model.safetensors.index.json").read_text(encoding="utf-8"))
+    base_index = json.loads((base_dir / "model.safetensors.index.json").read_text(encoding="utf-8"))
+    base_wm = base_index["weight_map"]
+    ft_shards = sorted({s for s in ft_index["weight_map"].values()})
+
+    # Cache open handles to base shards on demand
+    base_handles = {}
+    blended_count = 0
+    copied_count = 0
+    try:
+        for shard_name in ft_shards:
+            out_tensors = {}
+            with safe_open(str(ft_path / shard_name), framework="pt", device="cpu") as f_ft:
+                for key in f_ft.keys():
+                    t_ft = f_ft.get_tensor(key)
+                    if any(key.endswith(f".{m}.weight") for m in LORA_TARGETS) and key in base_wm:
+                        b_shard = base_wm[key]
+                        if b_shard not in base_handles:
+                            base_handles[b_shard] = safe_open(str(base_dir / b_shard), framework="pt", device="cpu")
+                        t_base = base_handles[b_shard].get_tensor(key)
+                        t_mix = ((1.0 - alpha) * t_base.float() + alpha * t_ft.float()).to(t_ft.dtype)
+                        out_tensors[key] = t_mix
+                        blended_count += 1
+                    else:
+                        out_tensors[key] = t_ft
+                        copied_count += 1
+            save_file(out_tensors, str(out_path / shard_name), metadata={"format": "pt"})
+            del out_tensors
+    finally:
+        base_handles.clear()
+
+    volume.commit()
+    secs = round(time.time() - t0, 1)
+    print(f"[RUNTIME] wise_ft_merge ({out_name}, alpha={alpha}): {secs}s ({blended_count} blended, {copied_count} copied)", flush=True)
+    return {"merged": str(out_path), "alpha": alpha, "blended": blended_count, "copied": copied_count, "seconds": secs}
+
+
+@app.function(image=train_image, cpu=1, memory=2048, volumes=VOL, timeout=2 * 60 * 60)
+def wise_ft_sweep_pipeline(
+    exp: str = "port-veto",
+    ft_dir: str = "/mnt/halo/port-veto/gpt-oss-20b/merged-grpo-wc-live-r1",
+    alphas: tuple[float, ...] = (0.65, 0.80),
+) -> dict:
+    t_all = time.time()
+    merge_calls = [
+        (a, wise_ft_merge.spawn(exp, ft_dir, f"merged-grpo-wc-live-r1-wise{int(round(a * 100))}", a))
+        for a in alphas
+    ]
+    merged = {a: c.get() for a, c in merge_calls}
+
+    eval_calls = {}
+    for a, m in merged.items():
+        tag = f"grpo-wc-live-r1-wise{int(round(a * 100))}"
+        eval_calls[a] = (
+            run_general_check.spawn(tag, m["merged"]),
+            run_judge_eval.spawn(tag, m["merged"], 0, 3000),
+        )
+
+    results = {}
+    for a, (g_call, j_call) in eval_calls.items():
+        results[str(a)] = {
+            "merge": merged[a],
+            "general_check": g_call.get(),
+            "judge_eval_s0": j_call.get(),
+        }
+
+    report = {
+        "exp": exp,
+        "ft_dir": ft_dir,
+        "alphas": list(alphas),
+        "total_seconds": round(time.time() - t_all, 1),
+        "results": results,
+    }
+    out = ROOT / exp / "gpt-oss-20b" / "wise-ft-report.json"
+    out.write_text(json.dumps(report, indent=1) + "\n")
+    volume.commit()
+    return report
+
+
+@app.local_entrypoint()
+def wise_ft() -> None:
+    print(json.dumps(wise_ft_sweep_pipeline.remote(), indent=1))
+
+
 @app.local_entrypoint()
 def replay_wc() -> None:
     print(json.dumps(replay_wc_pipeline.remote(), indent=1))
