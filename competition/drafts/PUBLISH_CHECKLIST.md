@@ -1,6 +1,6 @@
-# Private Pre-Publish Checklist (DO NOT PUBLISH until Dec 7 / user sign-off)
+# Private Pre-Publish Checklist (Target: Dec 11 — Cutoff: Dec 13, 11:59 PM PT)
 
-All competition deliverables are drafted privately inside `halo-private` (`final_review: false`). Nothing has been pushed to `public` (`lucyellu/halo`), uploaded publicly to Hugging Face, or posted on X.
+All competition deliverables are drafted privately inside `halo-private` (`final_review: false`). Nothing has been pushed to `public` (`lucyellu/halo`), flipped public on Hugging Face, or posted on X.
 
 ## Drafts ready right now (private)
 
