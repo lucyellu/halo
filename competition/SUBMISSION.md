@@ -2,11 +2,11 @@
 
 ## Track
 
-- Track: `ft-gpt-oss`
-- Model: `unsloth/gpt-oss-20b-BF16`
+- Track: `ft-nemotron`
+- Model: `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`
 - Best-use tracks: `modal`, `white-circle`
 - Team lead: `@lucyellu`
-- Branch of the public fork that holds the final code: `work`
+- Branch of the public fork that holds the final code: `work-nemotron`
 
 ## What changed and why
 

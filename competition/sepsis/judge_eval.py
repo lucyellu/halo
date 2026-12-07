@@ -256,6 +256,19 @@ def p_veto_from_logprobs(top) -> float | None:
     return hold / (hold + alarm) if hold + alarm else None
 
 
+def detect_is_nemotron(model_path: str, mamba_fp32: bool = False) -> bool:
+    if mamba_fp32 or "nemotron" in model_path.lower():
+        return True
+    cfg_p = Path(model_path) / "config.json"
+    if cfg_p.exists():
+        try:
+            mt = str(json.loads(cfg_p.read_text(encoding="utf-8")).get("model_type", ""))
+            return mt.startswith("nemotron")
+        except Exception:  # noqa: BLE001
+            return False
+    return False
+
+
 def render_prompt_text(messages: list[dict], chat_template_path: Path | None, tok=None, is_nemotron: bool = False) -> str:
     """Render chat messages deterministically so /v1/completions, vllm.LLM, and transformers share identical prompts."""
     if chat_template_path and chat_template_path.exists() and not is_nemotron:
@@ -316,7 +329,7 @@ def run_openai_veto(
 
     comp_url = f"{base_url.rstrip('/')}/completions"
     chat_url = f"{base_url.rstrip('/')}/chat/completions"
-    is_nemotron = "nemotron" in model.lower()
+    is_nemotron = detect_is_nemotron(model) or not (chat_template_path and chat_template_path.exists())
     use_harmony = bool(chat_template_path and "harmony" in chat_template_path.name.lower())
 
     def call_completions(r: dict) -> tuple[str, dict]:
@@ -395,7 +408,7 @@ def run_vllm_veto(
 ) -> dict[str, dict]:
     from vllm import LLM, SamplingParams  # noqa: PLC0415
 
-    is_nemotron = "nemotron" in model_path.lower() or mamba_fp32
+    is_nemotron = detect_is_nemotron(model_path, mamba_fp32=mamba_fp32)
     use_harmony = bool(chat_template_path and "harmony" in chat_template_path.name.lower())
     extra = {}
     if is_nemotron:
@@ -466,7 +479,7 @@ def run_transformers_veto(
     from transformers import AutoModelForCausalLM, AutoTokenizer  # noqa: PLC0415
 
     torch.manual_seed(seed)
-    is_nemotron = "nemotron" in model_path.lower()
+    is_nemotron = detect_is_nemotron(model_path)
     if is_nemotron:
         trust_remote_code = True
 
@@ -601,14 +614,14 @@ def main():
     ap.add_argument("--unit", default="typical_B", choices=tuple(UNITS))
     ap.add_argument("--n-patients", type=int, default=3000, help="distinct hospital B patients drawn via sample_unit")
     ap.add_argument("--screener", default=str(HERE / "models" / "signature-clean"))
-    ap.add_argument("--chat-template", default=str(REPO / "jinja-templates" / "gpt-oss" / "gpt-oss-multiturn.jinja"))
+    ap.add_argument("--chat-template", default="")
     ap.add_argument("--max-tokens", type=int, default=96)
     ap.add_argument("--tau", type=float, default=0.5, help="P(veto) threshold (default 0.5 = greedy decision)")
     ap.add_argument("--base-url", default=os.environ.get("VLLM_SERVER_URL"), help="optional OpenAI-compatible vLLM URL")
     ap.add_argument("--backend", choices=("auto", "vllm", "transformers", "openai"), default="auto")
     ap.add_argument("--batch-size", type=int, default=24, help="batch size for transformers fallback")
-    ap.add_argument("--trust-remote-code", action="store_true")
-    ap.add_argument("--mamba-fp32", action="store_true")
+    ap.add_argument("--trust-remote-code", action="store_true", default=True)
+    ap.add_argument("--mamba-fp32", action="store_true", default=True)
     ap.add_argument("--out", default="/tmp/sepsis-eval")
     ap.add_argument("--dry-run-screener", action="store_true", help="skip vLLM and evaluate screener alone (CPU check)")
     args = ap.parse_args()

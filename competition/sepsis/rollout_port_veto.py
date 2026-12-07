@@ -34,6 +34,8 @@ def main():
     ap.add_argument("--target-true-share", type=float, default=0.75, help="share of true-alarm groups among mixed")
     ap.add_argument("--max-tokens", type=int, default=160)
     ap.add_argument("--chat-template")
+    ap.add_argument("--trust-remote-code", action="store_true")
+    ap.add_argument("--mamba-fp32", action="store_true")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
@@ -47,20 +49,31 @@ def main():
     rng.shuffle(rows)
 
     t0 = time.time()
+    cfg_p = Path(args.model) / "config.json"
+    cfg_type = json.loads(cfg_p.read_text(encoding="utf-8")).get("model_type", "") if cfg_p.exists() else ""
+    is_nemotron = "nemotron" in args.model.lower() or cfg_type.startswith("nemotron") or args.mamba_fp32
+    extra = {"mamba_ssm_cache_dtype": "float32"} if is_nemotron else {"enable_prefix_caching": True}
     llm = LLM(
         args.model,
         max_model_len=8192,
         gpu_memory_utilization=0.9,
         seed=args.seed,
         max_num_seqs=256,
-        enable_prefix_caching=True,
+        trust_remote_code=args.trust_remote_code or is_nemotron,
+        **extra,
     )
     tok = llm.get_tokenizer()
-    template = Path(args.chat_template).read_text(encoding="utf-8") if args.chat_template else None
-    prompts = [
-        tok.apply_chat_template(r["prompt"], tokenize=False, add_generation_prompt=True, chat_template=template)
-        for r in rows
-    ]
+    template = Path(args.chat_template).read_text(encoding="utf-8") if (args.chat_template and not is_nemotron) else None
+    prompts = []
+    for r in rows:
+        if is_nemotron:
+            try:
+                p_txt = tok.apply_chat_template(r["prompt"], tokenize=False, add_generation_prompt=True, enable_thinking=False)
+            except TypeError:
+                p_txt = tok.apply_chat_template(r["prompt"], tokenize=False, add_generation_prompt=True)
+        else:
+            p_txt = tok.apply_chat_template(r["prompt"], tokenize=False, add_generation_prompt=True, chat_template=template)
+        prompts.append(p_txt)
     params = SamplingParams(
         n=args.n,
         temperature=args.temperature,

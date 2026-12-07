@@ -23,7 +23,7 @@ schema: 1
 #   optimization    opt-<model>   make Halo train that model faster or with less memory
 #   post-training   ft-<model>    post-train that model with Halo so it gets better at something useful
 # The models: gpt-oss, gemma, mistral, inkling, nemotron, hf, meta.
-track: "ft-gpt-oss"
+track: "ft-nemotron"
 
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
@@ -31,10 +31,10 @@ track: "ft-gpt-oss"
 partner_tracks: ["modal", "white-circle"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: "Live-sinks SFT + White Circle GRPO clinical veto on gpt-oss-20b cuts ICU sepsis false alarms 53% and lifts unseen-hospital utility +34%"
+title: "Attention+Mamba LoRA SFT + 3-Policy White Circle GRPO clinical veto on Nemotron 3.5 Lightning for ICU sepsis alarm fatigue"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "We post-trained unsloth/gpt-oss-20b-BF16 with Halo 1.3.0 (LoRA SFT + offline DAPO GRPO combining clinical reward v6 with White Circle reason-quality policies) as an hourly clinical veto behind a shortcut-free LightGBM rebuild of the PhysioNet 2019 winning sepsis screener (no ICU stay time, no measurement counts, median-imputed NaNs). Keeping pretrained attention sinks live via Blackwell FA4 (reset_sinks: false) prevented vLLM general-skills collapse (6.5% -> 82.5%). Across 3 independent seeds of 3,000 fresh Hospital B patients (never seen in training), our veto model lifted mean official utility from +0.0866 (base gpt-oss-20b veto) to +0.1160 (+33.9% relative gain; winning 3/3 seeds with SD 0.0015 vs 0.0262), cut false alarms/patient-day by 53.1% (4.70 -> 2.21) and alerts/nurse/12h shift by 50.7% (5.29 -> 2.61) at 96.5% real-mix veto precision, and raised full Hospital B M-sample utility from +0.1052 to +0.1348 (+28.0%)."
+description: "We post-trained nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 (hybrid Mamba-2 + MoE + attention) with Halo 1.3.0 (Stage-1 Attention+Mamba LoRA SFT on q/k/v/o_proj + Mamba in_proj/out_proj, followed by Stage-2 offline DAPO GRPO combining clinical reward v6 with 3 White Circle clinical grounding and severe-shock safety policies) as an hourly clinical veto behind a shortcut-free LightGBM rebuild of the PhysioNet 2019 winning sepsis screener (no ICU stay time, no measurement counts, median-imputed NaNs). Trained strictly on Hospital A and evaluated across 3 independent seeds of 3,000 unseen Hospital B patients."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -54,10 +54,10 @@ base_commit: "a7d02b5d56f41fd53ab51a26f8fa7770c5405388"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: "python3 competition/sepsis/judge_eval.py --model unsloth/gpt-oss-20b-BF16 --seed 0 --out /tmp/sepsis-eval-base && python3 competition/sepsis/judge_eval.py --model lucy143/gpt-oss-20b-sepsis-veto --seed 0 --out /tmp/sepsis-eval-trained"
-  config: "competition/sepsis/configs/grpo-wc-live-gpt-oss-20b.yaml"
+  command: "python3 competition/sepsis/judge_eval.py --model nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 --seed 0 --out /tmp/sepsis-eval-base && python3 competition/sepsis/judge_eval.py --model lucy143/nemotron-3.5-lightning-sepsis-veto --seed 0 --out /tmp/sepsis-eval-trained"
+  config: "competition/sepsis/configs/grpo-wc3-nemotron-3.5-lightning.yaml"
   gpus: 1
-  hardware: "H100"
+  hardware: "H200"
   minutes: 25
 
 # ------------------------------------------------------------------------------------------------------------
@@ -118,9 +118,9 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # TODO before final_review: true -> https://huggingface.co/lucy143/gpt-oss-20b-sepsis-veto
-  recipe: "competition/sepsis/configs/grpo-wc-live-gpt-oss-20b.yaml"
-  command: "bash competition/sepsis/train_halo_local.sh"
+  checkpoint: ""        # TODO before final_review: true -> https://huggingface.co/lucy143/nemotron-3.5-lightning-sepsis-veto
+  recipe: "competition/sepsis/configs/grpo-wc3-nemotron-3.5-lightning.yaml"
+  command: "bash competition/sepsis/train_nemotron_local.sh"
   dataset: ""           # TODO before final_review: true -> https://huggingface.co/datasets/lucy143/halo-sepsis-veto-data
   dataset_code: "competition/sepsis/veto_port_data.py"
   generated_with: []
@@ -167,7 +167,7 @@ trajectories:
 builds_on:
   - "PhysioNet/CinC Challenge 2019 sepsis dataset (Reyna et al., 2020, CC BY 4.0) and vendored official scorer evaluate_sepsis_score.py"
   - "Morrill et al. (2019), 'The Signature-Based Model for Early Detection of Sepsis from Electronic Health Records in the Intensive Care Unit' (feature design adapted for our shortcut-free screener)"
-  - "unsloth/gpt-oss-20b-BF16 (BF16 mirror of openai/gpt-oss-20b, Apache 2.0)"
+  - "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
   - "cais/mmlu (MIT) for the knowledge slice of eval/general_check.py"
 writeup: ""         # TODO before final_review: true -> https://huggingface.co/spaces/lucy143/halo-sepsis-veto
 artifacts:
@@ -196,4 +196,4 @@ limitations: "Retrospective ICU dataset only (not cleared for clinical deploymen
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
-extra: {model: "unsloth/gpt-oss-20b-BF16"}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+extra: {model: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"}

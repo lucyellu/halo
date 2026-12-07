@@ -166,11 +166,14 @@ def test_submission_manifest_and_repo_hygiene():
     ref = yaml.safe_load(ref_txt)
 
     assert set(mine.keys()) == set(ref.keys()), f"Key mismatch: {set(mine.keys()) ^ set(ref.keys())}"
-    assert mine["track"] == "ft-gpt-oss"
+    assert mine["track"] in {"ft-gpt-oss", "ft-nemotron"}
     assert isinstance(mine["result"]["baseline"], (int, float))
     assert isinstance(mine["result"]["value"], (int, float))
     assert isinstance(mine["result"]["repeats"], int) and mine["result"]["repeats"] >= 3
-    assert isinstance(mine["extra"]["model"], str) and mine["extra"]["model"] == "unsloth/gpt-oss-20b-BF16"
+    assert isinstance(mine["extra"]["model"], str) and mine["extra"]["model"] in {
+        "unsloth/gpt-oss-20b-BF16",
+        "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+    }
 
     # base_commit must be a 40-char hex ancestor of HEAD and halo/competition
     bc = mine["base_commit"]
@@ -185,7 +188,7 @@ def test_submission_manifest_and_repo_hygiene():
     sub_md = (REPO_ROOT / "competition" / "SUBMISSION.md").read_text(encoding="utf-8")
     assert len(sub_md.splitlines()) <= 65
     assert "Rules read and accepted by:" in sub_md
-    assert "`work`" in sub_md
+    assert ("`work`" in sub_md) or ("`work-nemotron`" in sub_md)
 
     # No tracked changed file > 10 MB and zero secret patterns
     changed = subprocess.check_output(
