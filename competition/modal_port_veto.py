@@ -1577,6 +1577,45 @@ def replay_wc() -> None:
     print(json.dumps(replay_wc_pipeline.remote(), indent=1))
 
 
+@app.function(
+    image=train_image,
+    cpu=2,
+    memory=4096,
+    secrets=[modal.Secret.from_name("hf-secret")],
+    timeout=15 * 60,
+)
+def upload_file_to_hf_dataset(file_bytes: bytes, path_in_repo: str, dataset_repo: str) -> dict:
+    from huggingface_hub import HfApi  # noqa: PLC0415
+
+    tok = os.environ.get("HF_TOKEN", "").strip()
+    if not tok:
+        raise RuntimeError("HF_TOKEN missing from hf-secret")
+    api = HfApi(token=tok)
+    api.upload_file(
+        path_or_fileobj=file_bytes,
+        path_in_repo=path_in_repo,
+        repo_id=dataset_repo,
+        repo_type="dataset",
+        commit_message=f"Pre-stage scrubbed {path_in_repo} (private draft)",
+    )
+    info = api.repo_info(repo_id=dataset_repo, repo_type="dataset")
+    return {
+        "repo": dataset_repo,
+        "private": bool(info.private),
+        "path_in_repo": path_in_repo,
+        "bytes": len(file_bytes),
+    }
+
+
+@app.local_entrypoint()
+def stage_trajectories_private(
+    tar_path: str = "L:/Projects/white-circle/staging/trajectories.tar.gz",
+    dataset_repo: str = "lucy143/halo-sepsis-veto-data",
+) -> None:
+    data = Path(tar_path).read_bytes()
+    print(json.dumps(upload_file_to_hf_dataset.remote(data, "trajectories.tar.gz", dataset_repo), indent=2))
+
+
 @app.local_entrypoint()
 def stage_hf_private(
     model_dir: str = "/mnt/halo/port-veto/gpt-oss-20b/merged-grpo-wc-live-r1",

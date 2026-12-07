@@ -203,3 +203,80 @@ def test_submission_manifest_and_repo_hygiene():
         assert p.stat().st_size <= 10 * 1024 * 1024, f"File > 10 MB: {rel}"
         if p.suffix in {".py", ".md", ".yaml", ".yml", ".json", ".html", ".txt", ".sh"} and p.stat().st_size < 2_000_000:
             assert not secret_re.search(p.read_text(encoding="utf-8", errors="ignore")), f"Secret pattern in {rel}"
+
+    # Single-node rerun safety: run.command must not invoke modal or require API keys, and Halo recipes must parse
+    run_cmd = mine["run"]["command"]
+    assert "modal " not in run_cmd, f"run.command must run on single-node Halo image without modal: {run_cmd}"
+    assert "/tmp/" in run_cmd, f"run.command must write outputs outside repo tree (/tmp/): {run_cmd}"
+    assert mine["run"]["minutes"] <= 30, f"run.minutes exceeds 30-min rerun budget: {mine['run']['minutes']}"
+    recipe_path = REPO_ROOT / mine["finetune"]["recipe"]
+    assert recipe_path.exists(), f"Missing standalone Halo recipe: {recipe_path}"
+    recipe_cfg = yaml.safe_load(recipe_path.read_text(encoding="utf-8"))
+    assert recipe_cfg.get("report_to") == "none"
+    sft_cfg_path = REPO_ROOT / "competition" / "sepsis" / "configs" / "sft-live-gpt-oss-20b.yaml"
+    assert sft_cfg_path.exists() and yaml.safe_load(sft_cfg_path.read_text(encoding="utf-8")).get("report_to") == "none"
+
+
+def test_openai_completions_veto_and_multiturn_template_parity():
+    """Verify VLLM_SERVER_URL (/v1/completions) uses exact gpt-oss-multiturn non-thinking template + PREFIX + logprobs."""
+    import http.server  # noqa: PLC0415
+    import threading  # noqa: PLC0415
+
+    from judge_eval import PREFIX, render_prompt_text, run_openai_veto  # noqa: PLC0415
+
+    tmpl_path = REPO_ROOT / "jinja-templates" / "gpt-oss" / "gpt-oss-multiturn.jinja"
+    msgs = [
+        {"role": "system", "content": "SYS_TEXT"},
+        {"role": "user", "content": "USER_TEXT"},
+    ]
+    rendered = render_prompt_text(msgs, tmpl_path)
+    expected = (
+        "<|start|>system<|message|>SYS_TEXT<|end|>"
+        "<|start|>user<|message|>USER_TEXT<|end|>"
+        "<|start|>assistant<|channel|>analysis<|message|><|end|>"
+        "<|start|>assistant<|channel|>final<|message|>"
+    )
+    assert rendered == expected
+
+    received_bodies = []
+
+    class MockVLLMHandler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, fmt, *args):
+            return
+
+        def do_POST(self):
+            length = int(self.headers.get("Content-Length", "0"))
+            body = json.loads(self.rfile.read(length).decode("utf-8"))
+            received_bodies.append((self.path, body))
+            resp = {
+                "choices": [
+                    {
+                        "text": 'hold", "reason": "MAP 82 mmHg and HR 76 show stable perfusion."}<|return|>',
+                        "logprobs": {"top_logprobs": [{"hold": -0.05, "alarm": -3.10}]},
+                    }
+                ]
+            }
+            payload = json.dumps(resp).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), MockVLLMHandler)
+    port = srv.server_address[1]
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        prompts = [{"case_id": "B001@h12", "prompt": msgs}]
+        out = run_openai_veto(f"http://127.0.0.1:{port}/v1", "served-gpt-oss", prompts, tmpl_path, 96, 0, workers=2)
+        assert len(received_bodies) == 1
+        path, body = received_bodies[0]
+        assert path == "/v1/completions"
+        assert body["prompt"] == expected + PREFIX
+        rec = out["B001@h12"]
+        assert rec["ok"] is True
+        assert rec["alarm"] is False
+        assert rec["p_veto"] > 0.94
+    finally:
+        srv.shutdown()

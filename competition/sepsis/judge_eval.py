@@ -236,53 +236,184 @@ def render_stay_prompts(frame: pd.DataFrame, alarm_mask: np.ndarray, probs: np.n
 
 def p_veto_from_logprobs(top) -> float | None:
     hold = alarm = 0.0
-    for lp in top.values():
-        word = (lp.decoded_token or "").strip()
+    if isinstance(top, dict):
+        items = []
+        for k, v in top.items():
+            if hasattr(v, "decoded_token") and hasattr(v, "logprob"):
+                items.append((v.decoded_token or "", float(v.logprob)))
+            else:
+                items.append((str(k), float(v)))
+    elif isinstance(top, list):
+        items = [(str(d.get("token", "")), float(d.get("logprob", -1e9))) for d in top if isinstance(d, dict)]
+    else:
+        return None
+    for tok_str, lp in items:
+        word = tok_str.strip()
         if word and "hold".startswith(word):
-            hold += math.exp(lp.logprob)
+            hold += math.exp(lp)
         elif word and "alarm".startswith(word):
-            alarm += math.exp(lp.logprob)
+            alarm += math.exp(lp)
     return hold / (hold + alarm) if hold + alarm else None
 
 
-def run_openai_veto(base_url: str, model: str, prompts: list[dict], max_tokens: int, seed: int, workers: int = 16) -> dict[str, dict]:
-    """Fallback when judges serve the model on an OpenAI-compatible vLLM endpoint (--base-url or VLLM_SERVER_URL)."""
-    url = f"{base_url.rstrip('/')}/chat/completions"
+def render_prompt_text(messages: list[dict], chat_template_path: Path | None, tok=None, is_nemotron: bool = False) -> str:
+    """Render chat messages deterministically so /v1/completions, vllm.LLM, and transformers share identical prompts."""
+    if chat_template_path and chat_template_path.exists() and not is_nemotron:
+        name = chat_template_path.name.lower()
+        if "gpt-oss-multiturn" in name:
+            parts = []
+            for m in messages:
+                role, content = m["role"], m["content"]
+                if role in ("system", "user"):
+                    parts.append(f"<|start|>{role}<|message|>{content}<|end|>")
+                elif role == "assistant":
+                    parts.append(
+                        f"<|start|>assistant<|channel|>analysis<|message|><|end|>"
+                        f"<|start|>assistant<|channel|>final<|message|>{content}<|return|>"
+                    )
+            parts.append("<|start|>assistant<|channel|>analysis<|message|><|end|><|start|>assistant<|channel|>final<|message|>")
+            return "".join(parts)
+        if tok is not None:
+            tmpl = chat_template_path.read_text(encoding="utf-8")
+            return tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, chat_template=tmpl)
 
-    def one(r):
+    if tok is not None:
+        try:
+            return tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+        except TypeError:
+            return tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+
+    # Pure-Python ChatML no-thinking fallback (used if --base-url serves a ChatML/Nemotron alias without local weights)
+    parts = [f"<|im_start|>{m['role']}\n{m['content']}<|im_end|>\n" for m in messages]
+    parts.append("<|im_start|>assistant\n<think>\n\n</think>\n" if is_nemotron else "<|im_start|>assistant\n")
+    return "".join(parts)
+
+
+FINAL_MARKER_RE = re.compile(r".*(?:<\|channel\|>final<\|message\|>|</think>)", re.S)
+SPECIAL_TOK_RE = re.compile(r"<\|[a-z_]+\|>")
+
+
+def strip_thinking(text: str) -> str:
+    return SPECIAL_TOK_RE.sub("", FINAL_MARKER_RE.sub("", text, count=1)).strip()
+
+
+def run_openai_veto(
+    base_url: str,
+    model: str,
+    prompts: list[dict],
+    chat_template_path: Path | None,
+    max_tokens: int,
+    seed: int,
+    workers: int = 64,
+) -> dict[str, dict]:
+    """Evaluate against an OpenAI-compatible vLLM endpoint (--base-url or VLLM_SERVER_URL).
+
+    Uses /v1/completions with explicit rendered no-thinking template + PREFIX so a default `vllm serve`
+    (started without --chat-template) never wastes max_tokens inside Harmony `<|channel|>analysis` chain-of-thought.
+    Falls back to /v1/chat/completions with extended token budget if /v1/completions is unavailable.
+    """
+    import urllib.error  # noqa: PLC0415
+
+    comp_url = f"{base_url.rstrip('/')}/completions"
+    chat_url = f"{base_url.rstrip('/')}/chat/completions"
+    is_nemotron = "nemotron" in model.lower()
+    use_harmony = bool(chat_template_path and "harmony" in chat_template_path.name.lower())
+
+    def call_completions(r: dict) -> tuple[str, dict]:
+        rendered = render_prompt_text(r["prompt"], chat_template_path, tok=None, is_nemotron=is_nemotron)
+        prompt_str = rendered if use_harmony else (rendered + PREFIX)
+        body = {
+            "model": model,
+            "prompt": prompt_str,
+            "temperature": 0.0,
+            "seed": seed,
+            "max_tokens": max_tokens,
+            "logprobs": 20,
+        }
+        req = urllib.request.Request(comp_url, json.dumps(body).encode(), {"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=180) as resp:
+            data = json.load(resp)
+        choice = data["choices"][0]
+        raw_text = choice.get("text") or ""
+        reply = strip_thinking(raw_text) if use_harmony else (PREFIX + raw_text).split("<|", 1)[0].strip()
+        ok, alarm, _, _ = parse(reply)
+        lp_obj = (choice.get("logprobs") or {}).get("top_logprobs") or []
+        pv = p_veto_from_logprobs(lp_obj[0]) if (lp_obj and not use_harmony) else None
+        if pv is None:
+            pv = 0.0 if (ok and alarm) else (1.0 if ok else 0.0)
+        return r["case_id"], {"case_id": r["case_id"], "ok": ok, "alarm": alarm, "p_veto": pv, "reply": reply}
+
+    def call_chat_fallback(r: dict) -> tuple[str, dict]:
         body = {
             "model": model,
             "messages": r["prompt"],
             "temperature": 0.0,
             "seed": seed,
-            "max_tokens": max_tokens,
+            "max_tokens": max(max_tokens, 512),
         }
-        req = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=120) as resp:
+        req = urllib.request.Request(chat_url, json.dumps(body).encode(), {"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=180) as resp:
             data = json.load(resp)
-        reply = data["choices"][0]["message"].get("content") or ""
-        ok, alarm, _, _ = parse(reply.split("<|", 1)[0].strip())
+        msg = data["choices"][0]["message"]
+        raw = msg.get("content") or ""
+        reply = strip_thinking(raw)
+        ok, alarm, _, _ = parse(reply)
         pv = 0.0 if (ok and alarm) else (1.0 if ok else 0.0)
         return r["case_id"], {"case_id": r["case_id"], "ok": ok, "alarm": alarm, "p_veto": pv, "reply": reply}
 
+    # Probe first prompt on /completions; fall back to /chat/completions only on HTTP 400/404/405
+    runner = call_completions
+    if prompts:
+        try:
+            first_k, first_v = call_completions(prompts[0])
+            out = {first_k: first_v}
+            rest = prompts[1:]
+        except urllib.error.HTTPError as exc:
+            if exc.code in (400, 404, 405, 501):
+                runner = call_chat_fallback
+                out = {}
+                rest = prompts
+            else:
+                raise
+    else:
+        return {}
+
     with cf.ThreadPoolExecutor(workers) as pool:
-        return dict(pool.map(one, prompts))
+        for k, v in pool.map(runner, rest):
+            out[k] = v
+    return out
 
 
-def run_vllm_veto(model_path: str, prompts: list[dict], chat_template_path: Path, max_tokens: int, seed: int) -> dict[str, dict]:
+def run_vllm_veto(
+    model_path: str,
+    prompts: list[dict],
+    chat_template_path: Path | None,
+    max_tokens: int,
+    seed: int,
+    trust_remote_code: bool = False,
+    mamba_fp32: bool = False,
+) -> dict[str, dict]:
     from vllm import LLM, SamplingParams  # noqa: PLC0415
 
-    use_harmony = "harmony" in chat_template_path.name.lower()
+    is_nemotron = "nemotron" in model_path.lower() or mamba_fp32
+    use_harmony = bool(chat_template_path and "harmony" in chat_template_path.name.lower())
+    extra = {}
+    if is_nemotron:
+        trust_remote_code = True
+        extra["mamba_ssm_cache_dtype"] = "float32"
+    else:
+        extra["enable_prefix_caching"] = True
+
     llm = LLM(
         model_path,
         max_model_len=8192,
         gpu_memory_utilization=0.9,
         seed=seed,
         max_num_seqs=256,
-        enable_prefix_caching=True,
+        trust_remote_code=trust_remote_code,
+        **extra,
     )
     tok = llm.get_tokenizer()
-    template = chat_template_path.read_text(encoding="utf-8") if chat_template_path.exists() else None
     params = SamplingParams(
         temperature=0.0,
         max_tokens=max_tokens,
@@ -293,7 +424,7 @@ def run_vllm_veto(model_path: str, prompts: list[dict], chat_template_path: Path
     for start in range(0, len(prompts), 4000):
         chunk = prompts[start : start + 4000]
         texts = [
-            tok.apply_chat_template(r["prompt"], tokenize=False, add_generation_prompt=True, chat_template=template)
+            render_prompt_text(r["prompt"], chat_template_path, tok=tok, is_nemotron=is_nemotron)
             + ("" if use_harmony else PREFIX)
             for r in chunk
         ]
@@ -314,7 +445,85 @@ def run_vllm_veto(model_path: str, prompts: list[dict], chat_template_path: Path
             else:
                 reply = PREFIX + gen.text
                 ok, alarm, _, _ = parse(reply.split("<|", 1)[0].strip())
-                out[r["case_id"]] = {"case_id": r["case_id"], "ok": ok, "alarm": alarm, "p_veto": p_veto_from_logprobs(gen.logprobs[0]), "reply": reply}
+                pv = p_veto_from_logprobs(gen.logprobs[0]) if gen.logprobs else None
+                if pv is None:
+                    pv = 0.0 if (ok and alarm) else (1.0 if ok else 0.0)
+                out[r["case_id"]] = {"case_id": r["case_id"], "ok": ok, "alarm": alarm, "p_veto": pv, "reply": reply}
+    return out
+
+
+def run_transformers_veto(
+    model_path: str,
+    prompts: list[dict],
+    chat_template_path: Path | None,
+    max_tokens: int,
+    seed: int,
+    batch_size: int = 24,
+    trust_remote_code: bool = False,
+) -> dict[str, dict]:
+    """Fallback inside Halo trainer containers (halo:hopper / halo:blackwell) where vLLM is not installed."""
+    import torch  # noqa: PLC0415
+    from transformers import AutoModelForCausalLM, AutoTokenizer  # noqa: PLC0415
+
+    torch.manual_seed(seed)
+    is_nemotron = "nemotron" in model_path.lower()
+    if is_nemotron:
+        trust_remote_code = True
+
+    tok = AutoTokenizer.from_pretrained(model_path, trust_remote_code=trust_remote_code)
+    tok.padding_side = "left"
+    if tok.pad_token_id is None:
+        tok.pad_token = tok.eos_token
+
+    model = AutoModelForCausalLM.from_pretrained(
+        model_path,
+        torch_dtype=torch.bfloat16,
+        device_map="auto",
+        trust_remote_code=trust_remote_code,
+    )
+    model.eval()
+
+    texts = [
+        render_prompt_text(r["prompt"], chat_template_path, tok=tok, is_nemotron=is_nemotron) + PREFIX
+        for r in prompts
+    ]
+    order = sorted(range(len(texts)), key=lambda i: len(texts[i]))
+
+    # Identify candidate token IDs starting with "hold" or "alarm" for exact first-token p_veto
+    hold_ids, alarm_ids = [], []
+    for tid in range(min(tok.vocab_size, 256000)):
+        piece = (tok.decode([tid]) or "").strip()
+        if piece and "hold".startswith(piece):
+            hold_ids.append(tid)
+        elif piece and "alarm".startswith(piece):
+            alarm_ids.append(tid)
+
+    out = {}
+    gen_tokens = min(max_tokens, 64)
+    for start in range(0, len(order), batch_size):
+        idx = order[start : start + batch_size]
+        batch = tok([texts[i] for i in idx], return_tensors="pt", padding=True).to(model.device)
+        with torch.inference_mode():
+            gen = model.generate(
+                **batch,
+                max_new_tokens=gen_tokens,
+                do_sample=False,
+                output_scores=True,
+                return_dict_in_generate=True,
+                pad_token_id=tok.pad_token_id,
+            )
+        probs0 = torch.softmax(gen.scores[0].float(), dim=-1)
+        in_len = batch["input_ids"].shape[1]
+        for b_pos, i in enumerate(idx):
+            r = prompts[i]
+            seq = gen.sequences[b_pos, in_len:]
+            decoded = tok.decode(seq, skip_special_tokens=False)
+            reply = (PREFIX + decoded).split("<|", 1)[0].strip()
+            ok, alarm, _, _ = parse(reply)
+            p_h = float(probs0[b_pos, hold_ids].sum().item()) if hold_ids else 0.0
+            p_a = float(probs0[b_pos, alarm_ids].sum().item()) if alarm_ids else 0.0
+            pv = (p_h / (p_h + p_a)) if (p_h + p_a) > 0 else (0.0 if (ok and alarm) else (1.0 if ok else 0.0))
+            out[r["case_id"]] = {"case_id": r["case_id"], "ok": ok, "alarm": alarm, "p_veto": pv, "reply": reply}
     return out
 
 
@@ -396,6 +605,10 @@ def main():
     ap.add_argument("--max-tokens", type=int, default=96)
     ap.add_argument("--tau", type=float, default=0.5, help="P(veto) threshold (default 0.5 = greedy decision)")
     ap.add_argument("--base-url", default=os.environ.get("VLLM_SERVER_URL"), help="optional OpenAI-compatible vLLM URL")
+    ap.add_argument("--backend", choices=("auto", "vllm", "transformers", "openai"), default="auto")
+    ap.add_argument("--batch-size", type=int, default=24, help="batch size for transformers fallback")
+    ap.add_argument("--trust-remote-code", action="store_true")
+    ap.add_argument("--mamba-fp32", action="store_true")
     ap.add_argument("--out", default="/tmp/sepsis-eval")
     ap.add_argument("--dry-run-screener", action="store_true", help="skip vLLM and evaluate screener alone (CPU check)")
     args = ap.parse_args()
@@ -444,13 +657,46 @@ def main():
         return
 
     prompts = render_stay_prompts(frame[keep].reset_index(drop=True), alarm_scr, prob_scr)
+    chat_tmpl = Path(args.chat_template) if args.chat_template else None
+    backend = args.backend
+    if backend == "auto":
+        if args.base_url:
+            backend = "openai"
+        else:
+            try:
+                import vllm  # noqa: F401, PLC0415
+
+                backend = "vllm"
+            except ImportError:
+                backend = "transformers"
+
     t1 = time.time()
-    if args.base_url:
-        replies = run_openai_veto(args.base_url, args.model, prompts, args.max_tokens, args.seed)
+    if backend == "openai":
+        if not args.base_url:
+            raise SystemExit("--backend openai requires --base-url or VLLM_SERVER_URL")
+        replies = run_openai_veto(args.base_url, args.model, prompts, chat_tmpl, args.max_tokens, args.seed)
+    elif backend == "vllm":
+        replies = run_vllm_veto(
+            args.model,
+            prompts,
+            chat_tmpl,
+            args.max_tokens,
+            args.seed,
+            trust_remote_code=args.trust_remote_code,
+            mamba_fp32=args.mamba_fp32,
+        )
     else:
-        replies = run_vllm_veto(args.model, prompts, Path(args.chat_template), args.max_tokens, args.seed)
+        replies = run_transformers_veto(
+            args.model,
+            prompts,
+            chat_tmpl,
+            args.max_tokens,
+            args.seed,
+            batch_size=args.batch_size,
+            trust_remote_code=args.trust_remote_code,
+        )
     t_llm = time.time() - t1
-    print(f"[RUNTIME] vllm_eval ({len(prompts)} alarms): {t_llm:.1f}s ({t_llm / 60:.2f} min) [budget: <=120 min -> {'OK' if t_llm <= 7200 else 'OVER'}]", flush=True)
+    print(f"[RUNTIME] {backend}_eval ({len(prompts)} alarms): {t_llm:.1f}s ({t_llm / 60:.2f} min) [budget: <=120 min -> {'OK' if t_llm <= 7200 else 'OVER'}]", flush=True)
 
     keys = (hours.pid + "@h" + hours.cut.astype(str)).to_numpy()
     veto = np.array([a and ((replies[k]["p_veto"] or 0.0) >= args.tau) for k, a in zip(keys, alarm_scr, strict=True)])

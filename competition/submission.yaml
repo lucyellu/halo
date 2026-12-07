@@ -7,7 +7,7 @@
 # are. Section 7 also says which submission is judged.
 #
 # You submit by pushing your final code, with this file filled in, to your public fork before the cutoff,
-# Dec 10, 11:59 PM CET. Pull requests are not submissions, and nothing replies when you push. The judges
+# Dec 13, 11:59 PM PT (Dec 14, 7:59 AM UTC). Pull requests are not submissions, and nothing replies when you push. The judges
 # rerun and measure your submission after the cutoff.
 #
 # Nothing checks this file before then. Keep to the fields below and to the type of each value: a key this
@@ -54,11 +54,11 @@ base_commit: "a7d02b5d56f41fd53ab51a26f8fa7770c5405388"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: "python -m modal run --detach competition/modal_port_veto.py::sft_live && python -m modal run --detach competition/modal_port_veto.py::grpo --rounds 1 --start-model /mnt/halo/port-veto/gpt-oss-20b/merged-sft-live --prefix grpo-wc-live --environment-id 8d39fdd5-ec3b-4b49-9ee8-a6cb289d2fb8 --region us --policies 0a39c7ef-d61b-4dda-9ff0-a7c569e01012,1a9a1948-c6ea-4b8a-ad38-fa335feac3fe --wc-weight 0.6 --target-true-share 0.52 --max-mixed 200 --max-unanimous 40 --lr 2e-6 --kl-beta 0.08 --live-sinks"
-  config: "competition/modal_port_veto.py"
+  command: "python3 competition/sepsis/judge_eval.py --model unsloth/gpt-oss-20b-BF16 --seed 0 --out /tmp/sepsis-eval-base && python3 competition/sepsis/judge_eval.py --model lucy143/gpt-oss-20b-sepsis-veto --seed 0 --out /tmp/sepsis-eval-trained"
+  config: "competition/sepsis/configs/grpo-wc-live-gpt-oss-20b.yaml"
   gpus: 1
   hardware: "H100"
-  minutes: 12
+  minutes: 25
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -119,12 +119,12 @@ optimization:
 # ------------------------------------------------------------------------------------------------------------
 finetune:
   checkpoint: ""        # TODO before final_review: true -> https://huggingface.co/lucy143/gpt-oss-20b-sepsis-veto
-  recipe: "competition/modal_port_veto.py"
-  command: "python -m modal run --detach competition/modal_port_veto.py::sft_live && python -m modal run --detach competition/modal_port_veto.py::grpo"
+  recipe: "competition/sepsis/configs/grpo-wc-live-gpt-oss-20b.yaml"
+  command: "bash competition/sepsis/train_halo_local.sh"
   dataset: ""           # TODO before final_review: true -> https://huggingface.co/datasets/lucy143/halo-sepsis-veto-data
   dataset_code: "competition/sepsis/veto_port_data.py"
   generated_with: []
-  eval_command: "python competition/sepsis/judge_eval.py --model <MODEL_PATH> --seed <SEED> --out /tmp/sepsis-eval"
+  eval_command: "python3 competition/sepsis/judge_eval.py --model <MODEL_PATH> --seed <SEED> --out /tmp/sepsis-eval"
   eval_data: "competition/sepsis/data/ch2019-setB.parquet"
   post: ""              # TODO before final_review: true -> https://x.com/<handle>/status/<id>
 
@@ -162,7 +162,8 @@ final_review: false
 #   3. Upload the archive to a Hugging Face repository, public by your final submission, and list its
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
-trajectories: []
+trajectories:
+  - "https://huggingface.co/datasets/lucy143/halo-sepsis-veto-data/resolve/main/trajectories.tar.gz"
 builds_on:
   - "PhysioNet/CinC Challenge 2019 sepsis dataset (Reyna et al., 2020, CC BY 4.0) and vendored official scorer evaluate_sepsis_score.py"
   - "Morrill et al. (2019), 'The Signature-Based Model for Early Detection of Sepsis from Electronic Health Records in the Intensive Care Unit' (feature design adapted for our shortcut-free screener)"
