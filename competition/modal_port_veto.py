@@ -1145,6 +1145,19 @@ def judge_test(trained_model: str = "/mnt/halo/port-veto/gpt-oss-20b/merged-grpo
 
 
 @app.local_entrypoint()
+def judge_trained_seeds(
+    tag: str = "grpo-wc3-live-r1",
+    trained_model: str = "/mnt/halo/port-veto/gpt-oss-20b/merged-grpo-wc3-live-r1",
+    seeds: str = "1,2",
+    n_patients: int = 3000,
+) -> None:
+    """Run judge_eval.py for specific comma-separated seeds on one trained checkpoint in parallel."""
+    seed_list = [int(s.strip()) for s in seeds.split(",") if s.strip()]
+    calls = [run_judge_eval.spawn(tag, trained_model, s, n_patients) for s in seed_list]
+    print(json.dumps([c.get() for c in calls], indent=1))
+
+
+@app.local_entrypoint()
 def judge_3seed(
     tag: str = "grpo-wc-live-r1",
     trained_model: str = "/mnt/halo/port-veto/gpt-oss-20b/merged-grpo-wc-live-r1",
