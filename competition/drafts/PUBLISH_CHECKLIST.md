@@ -17,17 +17,21 @@ All competition deliverables are drafted privately inside `halo-private` (`final
 ## Pre-staged right now (all PRIVATE — nothing published yet)
 
 1. **HF Space:** `https://huggingface.co/spaces/lucy143/halo-sepsis-veto` — **PRIVATE STAGED** (`README.md` + `index.html`).
-2. **HF Dataset:** `https://huggingface.co/datasets/lucy143/halo-sepsis-veto-data` — **PRIVATE STAGED** (`sft-train.jsonl`, `sft-train-bal.jsonl`, `sft-val.jsonl`, `grpo-prompts.jsonl`, `README.md` — Hospital A only).
+2. **HF Dataset:** `https://huggingface.co/datasets/lucy143/halo-sepsis-veto-data` — **PRIVATE STAGED** (original Hospital A files and trajectory archive). The three-policy upload adds `wc3-scored-groups.jsonl`, `sft-adapter/`, and the updated dataset card.
 3. **HF Model:** `https://huggingface.co/lucy143/gpt-oss-20b-sepsis-veto` — **PRIVATE STAGED** (`README.md`, config, tokenizer, `training_provenance.json`).
-   - *Dry-run catch:* HF Free tier has a private storage cap that rejects uploading the 42 GB BF16 safetensors while the repo is private. On publish day, flip `lucy143/gpt-oss-20b-sepsis-veto` **public FIRST**, then run `python -m modal run competition/modal_port_veto.py::stage_hf_private --public --full-weights` (~2 min over Modal's gigabit pipe, zero cap!).
-4. **3-seed `judge_eval.py`:** **DONE** (`base` `+0.0866 ± 0.0262` → `grpo-wc-live-r1` **`+0.1160 ± 0.0015`**, +33.9%, won 3/3 seeds, 11.6 min/seed).
-5. **Held-out Hospital B White Circle audit:** **DONE** (`600/600` scored, 0 errors, policy flags `17.0% → 14.0%`, 0% contradictions).
+   - The staged metadata predates the checkpoint switch. The full-weights upload uses the three-policy checkpoint and updated model card. The private model repository hit a storage cap on the earlier dry run.
+4. **3-seed `judge_eval.py` (both checkpoints verified):**
+   - Primary (`grpo-wc3-live-r1`): `0.0866 → 0.1129` against base across three seeds, with 22% fewer estimated alerts per nurse per shift.
+   - Two-policy comparison (`grpo-wc-live-r1`): `0.1160` mean utility and 51% fewer estimated alerts, with fewer septic patients alerted by onset plus three hours.
+5. **Held-out Hospital B White Circle audits:** **DONE** (`600/600` 2-policy `17.0% → 14.0%`, `400/400` 3-policy `32.0% → 22.0%`, 0% contradictions).
+6. **Track 2 (`ft-nemotron` on `work-nemotron`) & Lovable Showcase (`lovable-showcase/`):** Staged privately (`final_review: false`, unpublished).
 
-## Publish-day steps (Dec 7 or when user says "Publish")
+## Publish-day steps (Dec 11 — ahead of Dec 13, 11:59 PM PT cutoff; ONLY when user says "Publish")
 
 1. **Flip HF repos public & upload full 42 GB merged weights:**
    - Flip `lucy143/gpt-oss-20b-sepsis-veto`, `lucy143/halo-sepsis-veto-data`, and `lucy143/halo-sepsis-veto` from **private → public**.
-   - Run `python -m modal run competition/modal_port_veto.py::stage_hf_private --public --full-weights` so all 9 BF16 safetensors shards upload to the public model repo (~2 min).
+   - Run `python -m modal run competition/modal_port_veto.py::stage_hf_private --model-dir /mnt/halo/port-veto/gpt-oss-20b/merged-grpo-wc3-live-r1 --public --full-weights` to upload the merged BF16 checkpoint, scored groups, starting SFT adapter, and cards.
+   - Run the manifest evaluation from a clean checkout using anonymous access to the public weights. Confirm the three-policy seed-0 result before marking the submission final.
 2. **Finalize writeup & post on X:**
    - Remove the `PRIVATE DRAFT` banner from `competition/space/index.html` and re-upload to `lucy143/halo-sepsis-veto`.
    - User posts `competition/drafts/x_post.md` on X (with live Space URL `https://huggingface.co/spaces/lucy143/halo-sepsis-veto`, tagging `@whitecircle_ai` / `#HaloCompetition`) and provides the live X post URL.

@@ -76,6 +76,8 @@ Secondary coverage (Luma, AGI Hunt, Kongchang) is outdated — ignore its number
 - Don't publish `hindsight/.env` (it contains an API key); revoke that key. Don't publish any MIMIC data.
 
 ## Where we are (Dec 5, 15:00 UTC): pick up here
+
+**Dec 7 submission update.** The private gpt-oss draft selects `grpo-wc3-live-r1`. Its three-seed Hospital B utility is 0.1129 versus 0.0866 for the base veto. The public replay recipe uses the original SFT adapter and the exact three-policy GRPO groups. The publish checklist covers uploading the merged model and both training artifacts, then rerunning the judge command from a clean checkout. The manifest is still a private draft.
 Main entry is live and beating the clean 2019-winner screener on hospital B with massive nurse alert reductions and preserved general skills. Full tables: [results/SUMMARY.md](results/SUMMARY.md), sections N (shortcut check), O, P, Q, R.
 - **Task 0 (shortcut check, committed `25ffa91f`):** `signature_entry.py` without `ICULOS`, `HospAdmTime`, all 28 `count8_*` columns, and all `NaN` missingness splits (`models/signature-clean`, 1.46 MB, 94 dense features) scores **0.1053** utility at B's mix (vs XGBoost 0.0753, 4.84 FA/pt-day, 5.43 alerts/nurse/shift). Dropping `count8_*` alone actually *helped* B transfer (0.117 → 0.130). Adopted `models/signature-clean` as the pinned screener.
 - **Task 1 (full-scale veto data, committed `85bf10b4`):** `sepsis/veto_port_data.py` builds 53,091 train / 6,036 val hourly alarm rows from 5-fold A-train OOF alarms of `signature-clean` (every 3rd alarm hour across all 9,410 alarming patients, 7.04% true alarms, zero overlap with B's 47,979 alarm hours).

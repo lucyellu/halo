@@ -10,3 +10,5 @@ license: apache-2.0
 
 Static writeup for the White Circle Halo Competition (`ft-gpt-oss`, partner tracks `modal` and `white-circle`).
 Team lead: @lucyellu
+
+Selected checkpoint: `grpo-wc3-live-r1`.

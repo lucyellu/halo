@@ -30,6 +30,8 @@ Generated reproducibly by `competition/sepsis/veto_port_data.py`:
    - `sft-val.jsonl`: **6,036** held-out Hospital A validation rows across 941 patients (475 true / 5,561 false)
    - `grpo-prompts.jsonl`: **53,091** prompts with ground-truth `(label, hbo, true_alarm, u_alarm, u_hold)` metadata for offline GRPO with reward v6 + White Circle policy scoring
 
+The three-policy release also includes `wc3-scored-groups.jsonl`, the exact offline GRPO input with prompt, completions, and combined clinical and White Circle rewards. The `sft-adapter/` directory contains the original training adapter used as the GRPO starting point. The Halo reproduction command uses these artifacts.
+
 ## Row schema
 
 - **SFT (`sft-train.jsonl`, `sft-train-bal.jsonl`, `sft-val.jsonl`):** `{"messages": [{"role": "system", ...}, {"role": "user", ...}, {"role": "assistant", "content": "{\"decision\": \"alarm\"|\"hold\", \"reason\": \"...\"}"}]}`

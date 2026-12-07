@@ -1,10 +1,9 @@
-# Standalone Halo 1.3.0 Stage-2 Live-Sinks Offline DAPO GRPO recipe (reward v6 + White Circle clinical policies).
-# Launch inside public.ecr.aws/whitecircle/halo:blackwell-1.3.0 (1x B200) on merged Stage-1 SFT model:
-#   python3 scripts/training/grpo/offline.py competition/sepsis/configs/grpo-wc-live-gpt-oss-20b.yaml --report_to=none
+# Three-policy offline DAPO GRPO recipe for the competition checkpoint.
+# train_halo_local.sh fills in the downloaded inputs and paths for each run.
 
 model_name_or_path: /tmp/halo-sepsis-veto/merged-sft-live
 dataset:
-  - /tmp/halo-sepsis-veto/wc-scored-groups.jsonl
+  - /tmp/halo-sepsis-veto/inputs/wc3-scored-groups.jsonl
 use_peft: true
 lora_r: 32
 lora_alpha: 64
@@ -41,4 +40,4 @@ logging_first_step: true
 report_to: none
 remove_unused_columns: false
 seed: 1
-output_dir: /tmp/halo-sepsis-veto/grpo-wc-live-ckpt
+output_dir: /tmp/halo-sepsis-veto/grpo-ckpt

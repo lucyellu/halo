@@ -1218,9 +1218,36 @@ def stage_hf_model_and_data(
     api = HfApi(token=tok)
     out = {}
 
+    run_dir = ROOT / "port-veto" / "gpt-oss-20b"
+    groups_path = run_dir / "grpo-wc3-live-r1" / "groups.jsonl"
+    # The Modal merge log for merged-sft-live records this source adapter.
+    sft_adapter = run_dir / "sft-live" / "ckpt" / "checkpoint-300"
+    training_files = {
+        "wc3-scored-groups.jsonl": groups_path,
+        "sft-adapter/adapter_config.json": sft_adapter / "adapter_config.json",
+        "sft-adapter/adapter_model.safetensors": sft_adapter / "adapter_model.safetensors",
+    }
+    data_dir = ROOT / "port-veto" / "data"
+    for fname in ["sft-train.jsonl", "sft-train-bal.jsonl", "sft-val.jsonl", "grpo-prompts.jsonl"]:
+        training_files[fname] = data_dir / fname
+    for path in training_files.values():
+        if not path.is_file() or path.stat().st_size == 0:
+            raise FileNotFoundError(f"Missing training artifact: {path}")
+    if not skip_safetensors:
+        model_path = Path(model_dir)
+        index = json.loads((model_path / "model.safetensors.index.json").read_text(encoding="utf-8"))
+        shards = set(index["weight_map"].values())
+        if not shards or any(not (model_path / name).is_file() for name in shards):
+            raise FileNotFoundError(f"Incomplete merged checkpoint: {model_path}")
+
     # 1. Model repo
     t0 = time.time()
     api.create_repo(repo_id=model_repo, repo_type="model", private=private, exist_ok=True)
+    if api.repo_info(repo_id=model_repo, repo_type="model").private != private:
+        raise RuntimeError(f"Set {model_repo} to the requested visibility before uploading")
+    api.create_repo(repo_id=dataset_repo, repo_type="dataset", private=private, exist_ok=True)
+    if api.repo_info(repo_id=dataset_repo, repo_type="dataset").private != private:
+        raise RuntimeError(f"Set {dataset_repo} to the requested visibility before uploading")
     ignore = ["README.md", ".gitattributes"]
     if skip_safetensors:
         ignore.append("*.safetensors")
@@ -1229,9 +1256,9 @@ def stage_hf_model_and_data(
         repo_id=model_repo,
         repo_type="model",
         ignore_patterns=ignore,
-        commit_message="Pre-stage grpo-wc-live-r1 config/tokenizer/provenance (private draft)"
+        commit_message=f"Pre-stage {Path(model_dir).name} metadata (private draft)"
         if skip_safetensors
-        else "Upload full grpo-wc-live-r1 merged BF16 checkpoint",
+        else f"Upload {Path(model_dir).name} BF16 checkpoint",
     )
     api.upload_file(
         path_or_fileobj=model_card_text.encode("utf-8"),
@@ -1251,14 +1278,9 @@ def stage_hf_model_and_data(
 
     # 2. Dataset repo (Hospital A training splits ONLY — never Hospital B)
     t1 = time.time()
-    api.create_repo(repo_id=dataset_repo, repo_type="dataset", private=private, exist_ok=True)
-    data_dir = ROOT / "port-veto" / "data"
-    for fname in ["sft-train.jsonl", "sft-train-bal.jsonl", "sft-val.jsonl", "grpo-prompts.jsonl"]:
-        p = data_dir / fname
-        if not p.exists():
-            raise FileNotFoundError(f"Missing dataset file on volume: {p}")
+    for fname, path in training_files.items():
         api.upload_file(
-            path_or_fileobj=str(p),
+            path_or_fileobj=str(path),
             path_in_repo=fname,
             repo_id=dataset_repo,
             repo_type="dataset",
@@ -1618,7 +1640,7 @@ def stage_trajectories_private(
 
 @app.local_entrypoint()
 def stage_hf_private(
-    model_dir: str = "/mnt/halo/port-veto/gpt-oss-20b/merged-grpo-wc-live-r1",
+    model_dir: str = "/mnt/halo/port-veto/gpt-oss-20b/merged-grpo-wc3-live-r1",
     model_repo: str = "lucy143/gpt-oss-20b-sepsis-veto",
     dataset_repo: str = "lucy143/halo-sepsis-veto-data",
     public: bool = False,
