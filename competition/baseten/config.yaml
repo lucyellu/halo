@@ -1,0 +1,48 @@
+# Baseten deployment: three-policy WC-GRPO sepsis veto (merged BF16 gpt-oss-20b).
+# Push:  truss push competition/baseten   (min 0 / max 1 replicas are set by guard.py setup)
+# Then:  python competition/baseten/guard.py setup ... && python competition/baseten/guard.py watch ...
+# The chat template is jinja-templates/gpt-oss/gpt-oss-multiturn.jinja, base64-inlined so the
+# container needs nothing from this repo. Regenerate with: base64 -w0 <that file>.
+model_name: halo-sepsis-veto
+model_metadata:
+  tags:
+    - openai-compatible
+  example_model_input:
+    model: sepsis-veto
+    messages:
+      - role: user
+        content: "PhysioNet 2019 synthetic chart goes here"
+    max_tokens: 96
+    temperature: 0
+base_image:
+  # Same vLLM release as the scored evals (halo:vllm-0.32.0-1.3.0, whose extra patches are only for
+  # trainer weight sync). Baseten refuses that ECR image for this org; it accepts the upstream one.
+  image: vllm/vllm-openai:v0.32.0
+docker_server:
+  start_command: >-
+    sh -c "echo eyMtIC0tLSBNdWx0aS10dXJuIGNoYXQgdGVtcGxhdGUgZm9yIEdQVC1PU1MgKG5vIHJlYXNvbmluZykgLS0tIC0jfQp7Iy0gU3VwcG9ydHMgYW55IG51bWJlciBvZiB1c2VyL2Fzc2lzdGFudCB0dXJucyAtI30KeyMtIFVzZXMgPHxyZXR1cm58PiB0byBlbmQgQUxMIGFzc2lzdGFudCByZXNwb25zZXMgZm9yIHRyYWluX29uX2NvbXBsZXRpb25zX29ubHkgY29tcGF0aWJpbGl0eSAtI30KeyMtIFJlbmRlcnMgc3lzdGVtL3VzZXIvYXNzaXN0YW50IGNvbnRlbnQgb25seTogYGRldmVsb3BlcmAgYW5kIGB0b29sYCB0dXJucywgYXNzaXN0YW50IGB0b29sX2NhbGxzYAogICAgYW5kIGB0aGlua2luZ2AsIGFuZCBhbnkgYHRvb2xzYCBhcmd1bWVudCBhcmUgZHJvcHBlZCDigJQgdXNlIGdwdC1vc3MtaGFybW9ueS5qaW5qYSBmb3IgdGhvc2UgLSN9CnsjLSAtLS0gTWFpbiBtZXNzYWdlIHJlbmRlcmluZyAtLS0gLSN9CnslLSBmb3IgbWVzc2FnZSBpbiBtZXNzYWdlcyAtJX0KICB7JS0gaWYgbWVzc2FnZS5yb2xlID09ICJzeXN0ZW0iIC0lfQo8fHN0YXJ0fD5zeXN0ZW08fG1lc3NhZ2V8Pnt7IG1lc3NhZ2UuY29udGVudCB9fTx8ZW5kfD4KICB7JS0gZWxpZiBtZXNzYWdlLnJvbGUgPT0gInVzZXIiIC0lfQo8fHN0YXJ0fD51c2VyPHxtZXNzYWdlfD57eyBtZXNzYWdlLmNvbnRlbnQgfX08fGVuZHw+CiAgeyUtIGVsaWYgbWVzc2FnZS5yb2xlID09ICJhc3Npc3RhbnQiIC0lfQo8fHN0YXJ0fD5hc3Npc3RhbnQ8fGNoYW5uZWx8PmFuYWx5c2lzPHxtZXNzYWdlfD48fGVuZHw+PHxzdGFydHw+YXNzaXN0YW50PHxjaGFubmVsfD5maW5hbDx8bWVzc2FnZXw+e3sgbWVzc2FnZS5jb250ZW50IH19PHxyZXR1cm58PgogIHslLSBlbmRpZiAtJX0KeyUtIGVuZGZvciAtJX0KeyMtIC0tLSBPcHRpb25hbCBnZW5lcmF0aW9uIHByb21wdCBraWNrLW9mZiAtLS0gLSN9CnslLSBpZiBhZGRfZ2VuZXJhdGlvbl9wcm9tcHQgLSV9Cjx8c3RhcnR8PmFzc2lzdGFudDx8Y2hhbm5lbHw+YW5hbHlzaXM8fG1lc3NhZ2V8Pjx8ZW5kfD48fHN0YXJ0fD5hc3Npc3RhbnQ8fGNoYW5uZWx8PmZpbmFsPHxtZXNzYWdlfD4KeyUtIGVuZGlmIC0lfQo= | base64 -d > /tmp/gpt-oss-multiturn.jinja &&
+    vllm serve /models/veto --served-model-name sepsis-veto --host 0.0.0.0 --port 8000
+    --max-model-len 8192 --gpu-memory-utilization 0.9 --max-num-seqs 16
+    --chat-template /tmp/gpt-oss-multiturn.jinja"
+  readiness_endpoint: /health
+  liveness_endpoint: /health
+  predict_endpoint: /v1/chat/completions
+  server_port: 8000
+weights:
+  # @main: a re-push picks up whatever checkpoint the repo holds; swap in a commit hash to freeze one.
+  # The read-only token works whether the repo is public or private.
+  - source: "hf://lucy143/gpt-oss-20b-sepsis-veto@main"
+    mount_location: "/models/veto"
+    auth:
+      auth_method: CUSTOM_SECRET
+      auth_secret_name: "hf_access_token"
+resources:
+  # 42 GB BF16 weights need an 80 GB card. H100 is what every eval ran on (~$6.50/h);
+  # A100 (~$4/h) is cheaper but untested for this checkpoint.
+  accelerator: H100
+  use_gpu: true
+runtime:
+  predict_concurrency: 16
+  health_checks:
+    restart_threshold_seconds: 900
+    stop_traffic_threshold_seconds: 300
