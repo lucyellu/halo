@@ -4,7 +4,7 @@
 
 model_name_or_path: unsloth/gpt-oss-20b-BF16
 dataset:
-  - lucy143/halo-sepsis-veto-data
+  - lucy143/halo-sepsis-veto-training
 conversation_field: messages
 test_size: 0.05
 use_peft: true

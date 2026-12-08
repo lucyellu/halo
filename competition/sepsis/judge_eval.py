@@ -11,6 +11,7 @@ and scores both screener-alone and screener+veto with the vendored official 2019
 
 import argparse
 import concurrent.futures as cf
+import csv
 import json
 import math
 import os
@@ -18,11 +19,11 @@ import re
 import sys
 import tempfile
 import time
-import urllib.request
 from pathlib import Path
+from urllib import error as urllib_error
+from urllib import request as urllib_request
 
 import numpy as np
-import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -94,11 +95,11 @@ NUM_RE = re.compile(r"\b\d+(?:\.\d+)?\b")
 
 UNITS = {
     "typical_B": lambda p: np.zeros(len(p), bool),
-    "older": lambda p: (p.Age > 75).to_numpy(),
-    "younger": lambda p: (p.Age < 50).to_numpy(),
-    "surgical_heavy": lambda p: (p.Unit2 == 1).to_numpy(),
-    "medical_heavy": lambda p: (p.Unit1 == 1).to_numpy(),
-    "flu_season": lambda p: (p.septic == 1).to_numpy(),
+    "older": lambda p: p["Age"] > 75,
+    "younger": lambda p: p["Age"] < 50,
+    "surgical_heavy": lambda p: p["Unit2"] == 1,
+    "medical_heavy": lambda p: p["Unit1"] == 1,
+    "flu_season": lambda p: p["septic"] == 1,
 }
 
 
@@ -116,11 +117,11 @@ def windows(values, row, w):
 
 
 def partial_sofa(f):
-    plt, bil, cre = (f[c].to_numpy() for c in ("Platelets", "Bilirubin_total", "Creatinine"))
+    plt, bil, cre = (f[c] for c in ("Platelets", "Bilirubin_total", "Creatinine"))
     platelets = np.where(np.isnan(plt), 0, 4 - np.digitize(plt, [20, 50, 100, 150]))
     bili = np.where(np.isnan(bil), 0, np.digitize(bil, [1.2 - 1e-12, 1.9, 5.9, 11.9], right=True))
     creat = np.where(np.isnan(cre), 0, np.digitize(cre, [1.2 - 1e-12, 1.9, 3.4, 4.9], right=True))
-    return platelets + bili + creat + (f.MAP.to_numpy() < 70)
+    return platelets + bili + creat + (f["MAP"] < 70)
 
 
 def logsig3(path):
@@ -144,57 +145,95 @@ def logsig3(path):
     return np.stack([s1[:, 0], s1[:, 1], l2[:, 0, 1], l3[:, 0, 0, 1], l3[:, 0, 1, 1]], axis=1)
 
 
-def sig_features(frame):
-    row = frame.groupby("pid").cumcount().to_numpy()
-    f = frame[VITALS_SIG + LABS_SIG].groupby(frame.pid).ffill()
-    f[STATIC_SIG] = frame[STATIC_SIG].to_numpy()
-    f["ShockIndex"] = f.HR / f.SBP
+def patient_groups(pids):
+    """Return the row spans of consecutive patient stays in a sorted chart."""
+    bounds = np.r_[0, np.flatnonzero(pids[1:] != pids[:-1]) + 1, len(pids)]
+    return bounds[:-1], bounds[1:]
+
+
+def forward_fill(values, row, limit=None):
+    values = np.asarray(values, dtype=float)
+    idx = np.arange(len(values))
+    previous = np.maximum.accumulate(np.where(np.isnan(values), -1, idx))
+    valid = previous >= idx - row
+    if limit is not None:
+        valid &= idx - previous <= limit
+    return np.where(valid, values[previous], np.nan)
+
+
+def signature_columns(frame, row):
+    f = {c: forward_fill(frame[c], row) for c in VITALS_SIG + LABS_SIG}
+    f.update({c: frame[c] for c in STATIC_SIG})
+    f["ShockIndex"] = f["HR"] / f["SBP"]
     f["PartialSOFA"] = partial_sofa(f)
-    f["BUN/CR"] = f.BUN / f.Creatinine
+    f["BUN/CR"] = f["BUN"] / f["Creatinine"]
     feats = {}
-    w7 = windows(f[VITALS_SIG].to_numpy(float), row, 7)
+    vitals = np.column_stack([f[c] for c in VITALS_SIG])
+    w7 = windows(vitals, row, 7)
     centered = w7 - w7.mean(axis=1, keepdims=True)
     for i in (2, 3):
         feats |= {f"moment{i}_{c}": v for c, v in zip(VITALS_SIG, ((centered**i).sum(1) / 6).T, strict=True)}
-    w6 = windows(f[VITALS_SIG].to_numpy(float), row, 6)
+    w6 = windows(vitals, row, 6)
     feats |= {f"max6_{c}": v for c, v in zip(VITALS_SIG, w6.max(1).T, strict=True)}
     feats |= {f"min6_{c}": v for c, v in zip(VITALS_SIG, w6.min(1).T, strict=True)}
     for c in SIGNATURE_VARS:
-        w = windows(np.nan_to_num(f[[c]].to_numpy(float), nan=0.0), row, 7)[:, :, 0]
+        w = windows(np.nan_to_num(f[c][:, None], nan=0.0), row, 7)[:, :, 0]
         rep = np.repeat(w, 2, axis=1)
         sig = np.full((len(w), len(LYNDON)), np.nan)
         full = row >= 6
         sig[full] = logsig3(np.stack([rep[full, 1:], rep[full, :-1]], axis=2))
         feats |= {f"logsig_{c}_{word}": sig[:, j] for j, word in enumerate(LYNDON)}
-    return pd.concat([f.reset_index(drop=True), pd.DataFrame(feats)], axis=1)
+    return f | feats
 
 
-def sample_unit_B(unit: str, n: int, seed: int) -> tuple[pd.DataFrame, pd.DataFrame]:
+def sig_features(frame):
+    """DataFrame interface used by the data tools and the parity test."""
+    import pandas as pd  # noqa: PLC0415
+
+    row = frame.groupby("pid").cumcount().to_numpy()
+    return pd.DataFrame(signature_columns(frame.to_records(index=False), row))
+
+
+def sample_unit_B(unit: str, n: int, seed: int) -> tuple[np.ndarray, np.ndarray]:
     """Draw n distinct hospital B patients via units.sample_unit logic from all 20,000 B patients."""
-    meta = pd.read_csv(HERE / "data" / "ch2019-patients.csv")
-    b = meta[meta.set == "B"].sort_values("pid").reset_index(drop=True)
-    frame_all = pd.read_parquet(HERE / "data" / "ch2019-setB.parquet")
-    first = frame_all.groupby("pid")[["Age", "Unit1", "Unit2"]].first()
-    pool = b.set_index("pid")[["septic", "first_label_hour"]].join(first).reset_index()
-    favored = UNITS[unit](pool)
-    w = np.where(favored, 2.0 if unit == "flu_season" else UNIT_WEIGHT, 1.0)
-    idx = np.random.default_rng(seed).choice(len(pool), size=n, replace=False, p=w / w.sum())
-    picked = pool.iloc[idx].reset_index(drop=True)
-    sub = frame_all[frame_all.pid.isin(set(picked.pid))].sort_values(["pid", "ICULOS"]).reset_index(drop=True)
-    return picked, sub
+    with (HERE / "data" / "ch2019-patients.csv").open(newline="", encoding="utf-8") as source:
+        patients = sorted((r for r in csv.DictReader(source) if r["set"] == "B"), key=lambda r: r["pid"])
+    with np.load(HERE / "data" / "ch2019-setB.npz", allow_pickle=False) as chart:
+        pids = chart["pid"]
+        starts, ends = patient_groups(pids)
+        sizes = ends - starts
+        if pids[starts].tolist() != [r["pid"] for r in patients]:
+            raise ValueError("Hospital B chart and patient index do not agree")
+        pool = np.empty(len(starts), dtype=[("septic", "i1"), ("first_label_hour", "f8"),
+                                             ("Age", "f8"), ("Unit1", "f8"), ("Unit2", "f8")])
+        pool["septic"] = [int(r["septic"]) for r in patients]
+        pool["first_label_hour"] = [float(r["first_label_hour"] or "nan") for r in patients]
+        for name in ("Age", "Unit1", "Unit2"):
+            values = chart[name]
+            valid_idx = np.where(np.isnan(values), len(values), np.arange(len(values)))
+            next_value = np.minimum.reduceat(valid_idx, starts)
+            pool[name] = np.r_[values, np.nan][next_value]
+        weights = np.where(UNITS[unit](pool), 2.0 if unit == "flu_season" else UNIT_WEIGHT, 1.0)
+        idx = np.sort(np.random.default_rng(seed).choice(len(pool), size=n, replace=False, p=weights / weights.sum()))
+        keep = np.repeat(np.isin(np.arange(len(pool)), idx), sizes)
+        frame = np.rec.fromarrays([chart[name][keep] for name in chart.files], names=chart.files)
+    return pool[idx], frame
 
 
-def render_stay_prompts(frame: pd.DataFrame, alarm_mask: np.ndarray, probs: np.ndarray) -> list[dict]:
+def render_stay_prompts(frame: np.ndarray, alarm_mask: np.ndarray, probs: np.ndarray) -> list[dict]:
     """Render veto chat prompts for every hour where alarm_mask is True."""
-    frame = frame.assign(_alarm=alarm_mask, _prob=probs)
-    alarm_pids = set(frame.loc[frame._alarm, "pid"].unique())
     prompts = []
-    for pid, stay in frame[frame.pid.isin(alarm_pids)].groupby("pid", sort=False):
-        age, sex = float(stay.Age.iloc[0]), int(stay.Gender.iloc[0])
+    for start, end in zip(*patient_groups(frame["pid"]), strict=True):
+        al_idx = np.flatnonzero(alarm_mask[start:end])
+        if not len(al_idx):
+            continue
+        stay = frame[start:end]
+        pid = stay["pid"][0]
+        age, sex = float(stay["Age"][0]), int(stay["Gender"][0])
         band = f"{int(age // 10) * 10}s" if age < 90 else "90+"
-        hours_arr = stay.ICULOS.to_numpy(int)
-        v_cols = [(name, stay[col].to_numpy(float)) for col, name in VITALS_CHART]
-        l_cols = [(name, unit, lo, hi, stay[col].to_numpy(float)) for col, name, unit, lo, hi in LABS_CHART]
+        hours_arr = stay["ICULOS"]
+        v_cols = [(name, stay[col]) for col, name in VITALS_CHART]
+        l_cols = [(name, unit, lo, hi, stay[col]) for col, name, unit, lo, hi in LABS_CHART]
         v_lines, l_lines = [], []
         for i in range(len(stay)):
             h = int(hours_arr[i])
@@ -206,8 +245,6 @@ def render_stay_prompts(frame: pd.DataFrame, alarm_mask: np.ndarray, probs: np.n
                     fl = " (abnormal)" if not lo <= val <= hi else ""
                     ll.append(f"+{h:03d}:00  LAB   {nm} {fmt(float(val))}{' ' + u if u else ''}{fl}")
             l_lines.append(ll)
-        al_idx = np.flatnonzero(stay._alarm.to_numpy(bool))
-        prob_arr = stay._prob.to_numpy(float)
         for j in al_idx:
             cut = int(hours_arr[j])
             lo = int(np.searchsorted(hours_arr, cut - WINDOW_H, side="right"))
@@ -221,7 +258,7 @@ def render_stay_prompts(frame: pd.DataFrame, alarm_mask: np.ndarray, probs: np.n
                 f"{min(cut, WINDOW_H)} hours up to hour {cut} of the ICU stay (times are hours since ICU admission)"
             )
             chart = head + "\n\n" + "\n".join(lines)
-            score = float(prob_arr[j])
+            score = float(probs[start + j])
             prompts.append(
                 {
                     "case_id": f"{pid}@h{cut}",
@@ -312,8 +349,6 @@ def run_openai_veto(
     (started without --chat-template) never wastes max_tokens inside Harmony `<|channel|>analysis` chain-of-thought.
     Falls back to /v1/chat/completions with extended token budget if /v1/completions is unavailable.
     """
-    import urllib.error  # noqa: PLC0415
-
     comp_url = f"{base_url.rstrip('/')}/completions"
     chat_url = f"{base_url.rstrip('/')}/chat/completions"
     is_nemotron = "nemotron" in model.lower()
@@ -330,8 +365,8 @@ def run_openai_veto(
             "max_tokens": max_tokens,
             "logprobs": 20,
         }
-        req = urllib.request.Request(comp_url, json.dumps(body).encode(), {"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=180) as resp:
+        req = urllib_request.Request(comp_url, json.dumps(body).encode(), {"Content-Type": "application/json"})
+        with urllib_request.urlopen(req, timeout=180) as resp:
             data = json.load(resp)
         choice = data["choices"][0]
         raw_text = choice.get("text") or ""
@@ -351,8 +386,8 @@ def run_openai_veto(
             "seed": seed,
             "max_tokens": max(max_tokens, 512),
         }
-        req = urllib.request.Request(chat_url, json.dumps(body).encode(), {"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=180) as resp:
+        req = urllib_request.Request(chat_url, json.dumps(body).encode(), {"Content-Type": "application/json"})
+        with urllib_request.urlopen(req, timeout=180) as resp:
             data = json.load(resp)
         msg = data["choices"][0]["message"]
         raw = msg.get("content") or ""
@@ -368,7 +403,7 @@ def run_openai_veto(
             first_k, first_v = call_completions(prompts[0])
             out = {first_k: first_v}
             rest = prompts[1:]
-        except urllib.error.HTTPError as exc:
+        except urllib_error.HTTPError as exc:
             if exc.code in (400, 404, 405, 501):
                 runner = call_chat_fallback
                 out = {}
@@ -527,17 +562,20 @@ def run_transformers_veto(
     return out
 
 
-def official_score(hours: pd.DataFrame, prob: np.ndarray, pred: np.ndarray) -> dict:
+def official_score(hours: np.ndarray, prob: np.ndarray, pred: np.ndarray) -> dict:
     with tempfile.TemporaryDirectory() as tmp:
         ld, pd_dir = Path(tmp) / "labels", Path(tmp) / "preds"
         ld.mkdir()
         pd_dir.mkdir()
-        h = hours.assign(p=prob, b=pred.astype(int))
-        for pid, g in h.groupby("pid", sort=False):
-            (ld / f"{pid}.psv").write_text("SepsisLabel\n" + "\n".join(str(int(v)) for v in g.SepsisLabel) + "\n", encoding="utf-8")
+        for start, end in zip(*patient_groups(hours["pid"]), strict=True):
+            pid = hours["pid"][start]
+            labels = "\n".join(str(int(v)) for v in hours["SepsisLabel"][start:end])
+            (ld / f"{pid}.psv").write_text(f"SepsisLabel\n{labels}\n", encoding="utf-8")
+            predictions = "\n".join(
+                f"{p:.6f}|{int(b)}" for p, b in zip(prob[start:end], pred[start:end], strict=True)
+            )
             (pd_dir / f"{pid}.psv").write_text(
-                "PredictedProbability|PredictedLabel\n" + "\n".join(f"{p:.6f}|{b}" for p, b in zip(g.p, g.b, strict=True)) + "\n",
-                encoding="utf-8",
+                f"PredictedProbability|PredictedLabel\n{predictions}\n", encoding="utf-8",
             )
         auroc, auprc, acc, f1, util = evaluate_sepsis_score(str(ld), str(pd_dir))
     return {
@@ -549,49 +587,53 @@ def official_score(hours: pd.DataFrame, prob: np.ndarray, pred: np.ndarray) -> d
     }
 
 
-def clinical_metrics(hours: pd.DataFrame, pred: np.ndarray, sirs_row: np.ndarray) -> dict:
-    h = hours.assign(kept=pred)
-    first = h[h.kept].groupby("pid").cut.min()
-    pts = h.groupby("pid").agg(septic=("septic", "first"), onset=("onset", "first"), hours=("cut", "size"))
-    pts["first"] = first.reindex(pts.index)
-    sep, non = pts[pts.septic == 1], pts[pts.septic == 0]
-    lead = sep.onset - sep["first"]
-    detected = lead.between(-DT_LATE, -DT_EARLY)
-    early = lead > -DT_EARLY
-    non_hours = int(h[h.septic == 0].kept.sum())
-    non_days = max(non.hours.sum() / 24.0, 1e-9)
+def clinical_metrics(hours: np.ndarray, pred: np.ndarray, sirs_row: np.ndarray) -> dict:
+    starts, ends = patient_groups(hours["pid"])
+    sept = hours["septic"][starts] == 1
+    first = np.minimum.reduceat(np.where(pred, hours["cut"], np.inf), starts)
+    was_alarmed = np.isfinite(first)
+    lead = hours["onset"][starts][sept] - first[sept]
+    detected = (lead >= -DT_LATE) & (lead <= -DT_EARLY)
+    early = was_alarmed[sept] & (lead > -DT_EARLY)
+    non_hours = int(pred[~hours["septic"].astype(bool)].sum())
+    non_days = max((ends - starts)[~sept].sum() / 24.0, 1e-9)
     alerts_nurse = float(pred.mean() * SHIFT_H * NURSE_PATIENTS)
-    # SIRS look-alike non-septic slice
-    non_mask = (hours.septic == 0).to_numpy()
-    sirs_pids = set(hours.loc[non_mask & sirs_row, "pid"].unique())
-    s_mask = hours.pid.isin(sirs_pids).to_numpy()
-    s_non_h = int(pred[s_mask].sum())
-    s_days = max(int(s_mask.sum()) / 24.0, 1e-9)
+
+    sirs_patients = ~sept & np.logical_or.reduceat(sirs_row, starts)
+    sirs_mask = np.repeat(sirs_patients, ends - starts)
+    s_non_h = int(pred[sirs_mask].sum())
+    s_days = max(int(sirs_mask.sum()) / 24.0, 1e-9)
     return {
-        "patients": len(pts),
-        "septic_patients": len(sep),
-        "septic_rate": round(float(len(sep) / max(1, len(pts))), 4),
+        "patients": len(starts),
+        "septic_patients": int(sept.sum()),
+        "septic_rate": round(float(sept.mean()), 4),
         "sensitivity": round(float(detected.mean()), 4),
         "early_alarm_share": round(float(early.mean()), 4),
-        "any_alarm_by_onset+3": round(float(sep["first"].notna().mean()), 4),
-        "median_lead_h": float(lead[detected].median()) if detected.any() else None,
+        "any_alarm_by_onset+3": round(float(was_alarmed[sept].mean()), 4),
+        "median_lead_h": float(np.median(lead[detected])) if detected.any() else None,
         "false_alarms_per_patient_day": round(non_hours / non_days, 3),
         "alerts_per_nurse_per_shift": round(alerts_nurse, 3),
-        "non_septic_ever_alarmed": round(float(non["first"].notna().mean()), 4),
+        "non_septic_ever_alarmed": round(float(was_alarmed[~sept].mean()), 4),
         "kept_alarm_hours": int(pred.sum()),
-        "sirs_lookalike_patients": len(sirs_pids),
+        "sirs_lookalike_patients": int(sirs_patients.sum()),
         "sirs_lookalike_fa_per_patient_day": round(s_non_h / s_days, 3),
         "sirs_lookalike_alarm_hours": s_non_h,
     }
 
 
-def sirs_flags_hourly(frame: pd.DataFrame) -> np.ndarray:
-    ff = frame.groupby("pid", sort=False)[["Temp", "HR", "Resp", "PaCO2", "WBC"]].ffill(limit=23)
-    temp = (ff["Temp"] > 38) | (ff["Temp"] < 36)
-    hr = ff["HR"] > 90
-    resp = (ff["Resp"] > 20) | (ff["PaCO2"] < 32)
-    wbc = (ff["WBC"] > 12) | (ff["WBC"] < 4)
-    return (temp.fillna(False).astype(int) + hr.fillna(False).astype(int) + resp.fillna(False).astype(int) + wbc.fillna(False).astype(int)).to_numpy() >= 2
+def sirs_flags_hourly(frame) -> np.ndarray:
+    pids = np.asarray(frame["pid"])
+    starts, ends = patient_groups(pids)
+    row = np.arange(len(pids)) - np.repeat(starts, ends - starts)
+    temp, hr, resp, paco2, wbc = (
+        forward_fill(frame[name], row, limit=23) for name in ("Temp", "HR", "Resp", "PaCO2", "WBC")
+    )
+    return (
+        ((temp > 38) | (temp < 36)).astype(int)
+        + (hr > 90)
+        + ((resp > 20) | (paco2 < 32))
+        + ((wbc < 4) | (wbc > 12))
+    ) >= 2
 
 
 def main():
@@ -616,29 +658,27 @@ def main():
     t0 = time.time()
     picked, frame = sample_unit_B(args.unit, args.n_patients, args.seed)
     meta = json.loads((Path(args.screener) / "meta.json").read_text(encoding="utf-8"))
-    x = sig_features(frame)[meta["features"]]
-    if meta.get("medians"):
-        x = x.fillna(pd.Series(meta["medians"]))
-    gain = lgbm_predict(Path(args.screener) / "model.txt", x.to_numpy())
+    starts, ends = patient_groups(frame["pid"])
+    sizes = ends - starts
+    row = np.arange(len(frame)) - np.repeat(starts, sizes)
+    features = signature_columns(frame, row)
+    medians = meta.get("medians") or {}
+    x = np.column_stack([features[name] for name in meta["features"]])
+    x = np.where(np.isnan(x), [medians.get(name, np.nan) for name in meta["features"]], x)
+    gain = lgbm_predict(Path(args.screener) / "model.txt", x)
     prob_scr = 1.0 / (1.0 + np.exp(-(gain - meta["threshold"]) / meta["scale"]))
     alarm_scr = gain >= meta["threshold"]
 
-    frame["row"] = frame.groupby("pid").cumcount()
-    first = frame[frame.SepsisLabel == 1].groupby("pid").row.min()
-    t_sepsis = (first - DT_OPTIMAL).reindex(frame.pid).to_numpy()
-    keep = np.isnan(t_sepsis) | (frame.row.to_numpy() <= t_sepsis + DT_LATE)
-
-    sirs_all = sirs_flags_hourly(frame)
-    hours = pd.DataFrame(
-        {
-            "pid": frame.pid.to_numpy()[keep],
-            "row": frame.row.to_numpy()[keep],
-            "cut": frame.ICULOS.to_numpy(int)[keep],
-            "SepsisLabel": frame.SepsisLabel.to_numpy(int)[keep],
-            "septic": frame.groupby("pid").SepsisLabel.transform("max").to_numpy(int)[keep],
-            "onset": frame.pid.map(picked.set_index("pid").first_label_hour + 6).to_numpy()[keep],
-        }
+    labels = frame["SepsisLabel"]
+    first = np.minimum.reduceat(np.where(labels == 1, row, np.inf), starts)
+    t_sepsis = np.repeat(first - DT_OPTIMAL, sizes)
+    keep = row <= t_sepsis + DT_LATE
+    hours = np.rec.fromarrays(
+        [frame["pid"][keep], frame["ICULOS"][keep], labels[keep],
+         np.repeat(np.isfinite(first), sizes)[keep], np.repeat(picked["first_label_hour"] + 6, sizes)[keep]],
+        names=["pid", "cut", "SepsisLabel", "septic", "onset"],
     )
+    sirs_all = sirs_flags_hourly(frame)
     prob_scr = prob_scr[keep]
     alarm_scr = alarm_scr[keep]
     sirs_row = sirs_all[keep]
@@ -656,7 +696,7 @@ def main():
         print(json.dumps(summary, indent=1))
         return
 
-    prompts = render_stay_prompts(frame[keep].reset_index(drop=True), alarm_scr, prob_scr)
+    prompts = render_stay_prompts(frame[keep], alarm_scr, prob_scr)
     chat_tmpl = Path(args.chat_template) if args.chat_template else None
     backend = args.backend
     if backend == "auto":
@@ -698,32 +738,35 @@ def main():
     t_llm = time.time() - t1
     print(f"[RUNTIME] {backend}_eval ({len(prompts)} alarms): {t_llm:.1f}s ({t_llm / 60:.2f} min) [budget: <=120 min -> {'OK' if t_llm <= 7200 else 'OVER'}]", flush=True)
 
-    keys = (hours.pid + "@h" + hours.cut.astype(str)).to_numpy()
-    veto = np.array([a and ((replies[k]["p_veto"] or 0.0) >= args.tau) for k, a in zip(keys, alarm_scr, strict=True)])
+    alarm_rows = np.flatnonzero(alarm_scr)
+    keys = (f"{hours.pid[i]}@h{hours.cut[i]}" for i in alarm_rows)
+    veto = np.zeros(len(hours), dtype=bool)
+    veto[alarm_rows] = [(replies[k]["p_veto"] or 0.0) >= args.tau for k in keys]
     kept = alarm_scr & ~veto
     prob_veto = np.where(kept, 0.5 + prob_scr / 2.0, prob_scr / 2.0)
 
-    in_window = ((hours.septic == 1) & (hours.onset - hours.cut <= -DT_EARLY) & (hours.onset - hours.cut >= -DT_LATE)).to_numpy()
+    in_window = (hours.septic & (hours.onset - hours.cut <= -DT_EARLY) & (hours.onset - hours.cut >= -DT_LATE))
     v_tot = int(veto.sum())
     v_wrong = int((veto & in_window).sum())
     ok_n = sum(1 for r in replies.values() if r["ok"])
     has_num = sum(1 for r in replies.values() if NUM_RE.search(r["reply"]))
 
-    veto_res = official_score(hours, prob_veto, kept) | clinical_metrics(hours, kept, sirs_row) | {
+    veto_res = official_score(hours, prob_veto, kept) | clinical_metrics(hours, kept, sirs_row)
+    veto_res |= {
         "vetoes": v_tot,
         "vetoes_right": v_tot - v_wrong,
         "vetoes_wrong": v_wrong,
         "veto_precision": round((v_tot - v_wrong) / max(1, v_tot), 4) if v_tot else None,
         "parse_rate": round(ok_n / max(1, len(replies)), 4),
         "reason_has_number_rate": round(has_num / max(1, len(replies)), 4),
-        "utility_minus_screener": round(official_score(hours, prob_veto, kept)["official_utility"] - scr_res["official_utility"], 4),
+        "utility_minus_screener": round(veto_res["official_utility"] - scr_res["official_utility"], 4),
         "false_alarm_reduction_pct": round(
-            100.0 * (scr_res["false_alarms_per_patient_day"] - clinical_metrics(hours, kept, sirs_row)["false_alarms_per_patient_day"])
+            100.0 * (scr_res["false_alarms_per_patient_day"] - veto_res["false_alarms_per_patient_day"])
             / max(scr_res["false_alarms_per_patient_day"], 1e-9),
             2,
         ),
         "alerts_nurse_shift_reduction_pct": round(
-            100.0 * (scr_res["alerts_per_nurse_per_shift"] - clinical_metrics(hours, kept, sirs_row)["alerts_per_nurse_per_shift"])
+            100.0 * (scr_res["alerts_per_nurse_per_shift"] - veto_res["alerts_per_nurse_per_shift"])
             / max(scr_res["alerts_per_nurse_per_shift"], 1e-9),
             2,
         ),

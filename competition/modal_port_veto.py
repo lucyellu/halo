@@ -9,6 +9,7 @@ Entrypoints (always launch with `modal run --detach`, `MODAL_IMAGE_BUILDER_VERSI
   ::general   Task 6:  eval/general_check.py against vllm serve for base gpt-oss and trained veto checkpoint.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -153,7 +154,7 @@ vllm_image = (
     .add_local_file(sepsis / "evaluate_sepsis_score.py", "/workspace/competition/sepsis/evaluate_sepsis_score.py")
     .add_local_file(sepsis / "judge_eval.py", "/workspace/competition/sepsis/judge_eval.py")
     .add_local_file(sepsis / "data" / "ch2019-patients.csv", "/workspace/competition/sepsis/data/ch2019-patients.csv")
-    .add_local_file(sepsis / "data" / "ch2019-setB.parquet", "/workspace/competition/sepsis/data/ch2019-setB.parquet")
+    .add_local_file(sepsis / "data" / "ch2019-setB.npz", "/workspace/competition/sepsis/data/ch2019-setB.npz")
     .add_local_file(sepsis / "models" / "signature-clean" / "model.txt", "/workspace/competition/sepsis/models/signature-clean/model.txt")
     .add_local_file(sepsis / "models" / "signature-clean" / "meta.json", "/workspace/competition/sepsis/models/signature-clean/meta.json")
     .add_local_file(repo / "eval" / "general_check.py", "/opt/eval/general_check.py")
@@ -1193,7 +1194,7 @@ def general(trained_model: str = "/mnt/halo/port-veto/gpt-oss-20b/merged-grpo-wc
 
 
 @app.function(
-    image=train_image,
+    image=train_image.add_local_file(repo / CHAT_TEMPLATE, f"/workspace/{CHAT_TEMPLATE}"),
     cpu=4,
     memory=16384,
     volumes=VOL,
@@ -1210,7 +1211,7 @@ def stage_hf_model_and_data(
     skip_safetensors: bool = True,
 ) -> dict:
     """Upload model (metadata-only while private to respect HF free private cap, or full BF16 when public) + Hospital-A datasets."""
-    from huggingface_hub import HfApi  # noqa: PLC0415
+    from huggingface_hub import CommitOperationAdd, HfApi  # noqa: PLC0415
 
     tok = os.environ.get("HF_TOKEN", "").strip()
     if not tok:
@@ -1260,12 +1261,17 @@ def stage_hf_model_and_data(
         if skip_safetensors
         else f"Upload {Path(model_dir).name} BF16 checkpoint",
     )
-    api.upload_file(
-        path_or_fileobj=model_card_text.encode("utf-8"),
-        path_in_repo="README.md",
+    api.create_commit(
         repo_id=model_repo,
         repo_type="model",
-        commit_message="Upload model card",
+        operations=[
+            CommitOperationAdd(path_in_repo="README.md", path_or_fileobj=model_card_text.encode("utf-8")),
+            CommitOperationAdd(
+                path_in_repo="gpt-oss-multiturn.jinja",
+                path_or_fileobj=f"/workspace/{CHAT_TEMPLATE}",
+            ),
+        ],
+        commit_message="Stage model card and clinical chat template",
     )
     info_m = api.repo_info(repo_id=model_repo, repo_type="model")
     out["model"] = {
@@ -1613,6 +1619,8 @@ def upload_file_to_hf_dataset(file_bytes: bytes, path_in_repo: str, dataset_repo
     if not tok:
         raise RuntimeError("HF_TOKEN missing from hf-secret")
     api = HfApi(token=tok)
+    if not api.repo_info(repo_id=dataset_repo, repo_type="dataset").private:
+        raise RuntimeError("Stage agent trajectories while the dataset is private")
     api.upload_file(
         path_or_fileobj=file_bytes,
         path_in_repo=path_in_repo,
@@ -1632,9 +1640,13 @@ def upload_file_to_hf_dataset(file_bytes: bytes, path_in_repo: str, dataset_repo
 @app.local_entrypoint()
 def stage_trajectories_private(
     tar_path: str = "L:/Projects/white-circle/staging/trajectories.tar.gz",
-    dataset_repo: str = "lucy143/halo-sepsis-veto-data",
+    dataset_repo: str = "lucy143/halo-sepsis-veto-training",
 ) -> None:
-    data = Path(tar_path).read_bytes()
+    path = Path(tar_path)
+    data = path.read_bytes()
+    audit = json.loads(path.with_name("trajectories_audit.json").read_text(encoding="utf-8"))["trufflehog"]
+    if audit["findings_after"] != 0 or audit["archive_sha256"] != hashlib.sha256(data).hexdigest():
+        raise RuntimeError("Trajectory archive does not match the clean scan report")
     print(json.dumps(upload_file_to_hf_dataset.remote(data, "trajectories.tar.gz", dataset_repo), indent=2))
 
 
@@ -1642,7 +1654,7 @@ def stage_trajectories_private(
 def stage_hf_private(
     model_dir: str = "/mnt/halo/port-veto/gpt-oss-20b/merged-grpo-wc3-live-r1",
     model_repo: str = "lucy143/gpt-oss-20b-sepsis-veto",
-    dataset_repo: str = "lucy143/halo-sepsis-veto-data",
+    dataset_repo: str = "lucy143/halo-sepsis-veto-training",
     public: bool = False,
     full_weights: bool = False,
 ) -> None:

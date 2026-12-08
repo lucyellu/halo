@@ -18,7 +18,7 @@ from huggingface_hub import snapshot_download
 out = Path(sys.argv[1]).resolve()
 data = out / "inputs"
 snapshot_download(
-    "lucy143/halo-sepsis-veto-data",
+    "lucy143/halo-sepsis-veto-training",
     repo_type="dataset",
     local_dir=data,
     allow_patterns=["sft-adapter/*", "wc3-scored-groups.jsonl"],

@@ -155,6 +155,16 @@ def test_judge_eval_dry_run_and_runtime_budget(tmp_path):
     assert "official_utility" in summary["screener_alone"]
 
 
+def test_judge_charts_match_source_without_object_arrays():
+    """The portable evaluation data must keep the original chart values and missingness."""
+    data = SEPSIS_DIR / "data"
+    source = pd.read_parquet(data / "ch2019-setB.parquet").sort_values(["pid", "ICULOS"])
+    with np.load(data / "ch2019-setB.npz", allow_pickle=False) as chart:
+        assert set(chart.files) == set(source.columns) - {"set"}
+        for name in chart.files:
+            np.testing.assert_array_equal(chart[name], source[name].to_numpy())
+
+
 def test_submission_manifest_and_repo_hygiene():
     """Verify submission.yaml schema/types, base_commit ancestry, SUBMISSION.md, artifacts, size, and secrets."""
     sub_yaml = REPO_ROOT / "competition" / "submission.yaml"

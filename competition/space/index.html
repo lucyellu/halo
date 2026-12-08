@@ -205,6 +205,13 @@
       Train with DAPO loss, <code>kl_beta: 0.08</code>,
       <code>min_log_prob: -1.0</code>, <code>lr: 2e-6</code>, streaming-merged to BF16.</li>
   </ul>
+  <p>
+    We scored the saved rollouts before training because the clinical reward depends on each patient's alarm timing,
+    while the White Circle policies evaluate the proposed decision and its explanation. We first selected rollout groups,
+    then sent their completions to White Circle with an explicit rate limiter. The scoring script adds the policy penalty
+    to each completion's clinical reward and saves the prompts, completions, and combined rewards. Halo replays those
+    same groups in offline DAPO GRPO on one B200. Replaying the saved data requires no White Circle calls or credentials.
+  </p>
 
   <h2>4. Results (Held-Out Hospital B &amp; General Skills)</h2>
 
@@ -353,9 +360,10 @@
 
   <h2>5. How to Reproduce (One-Click Copy)</h2>
   <p>
-    Every step below runs from a clean checkout of the public fork (<code>lucyellu/halo</code>, branch <code>work</code>) with zero
-    extra model-specific installs required for evaluation (pure-NumPy LightGBM screener <code>lgbm_numpy.py</code> + vendored official
-    PhysioNet 2019 scorer <code>evaluate_sepsis_score.py</code>).
+    Run from a clean checkout of the public fork (<code>lucyellu/halo</code>, branch <code>work</code>). The GPU evaluation uses
+    <code>halo:vllm-0.32.0-1.3.0</code> with no extra packages. It reads the Hospital B NumPy archive, runs the pinned LightGBM
+    screener through <code>lgbm_numpy.py</code>, and calls the official PhysioNet scorer. Use the Halo training image for the CPU
+    checks and to rebuild the archive from <code>ch2019-setB.parquet</code> with <code>python3 competition/sepsis/pack_judge_charts.py</code>.
   </p>
 
   <div class="cmd-box">
@@ -364,7 +372,8 @@
       <button type="button" class="copy-btn" data-copy-target="cmd-verify">Copy</button>
     </div>
     <pre id="cmd-verify">git clone -b work https://github.com/lucyellu/halo.git &amp;&amp; cd halo
-pytest -v competition/sepsis/test_submission.py</pre>
+git fetch https://github.com/whitecircle/halo.git competition:refs/remotes/halo/competition
+python3 -m pytest -v competition/sepsis/test_submission.py</pre>
   </div>
 
   <div class="cmd-box">
@@ -372,12 +381,12 @@ pytest -v competition/sepsis/test_submission.py</pre>
       <span><strong>2. Full Hospital B evaluation (~12 min/seed on 1&times; H100, vLLM offline)</strong> — 3,000 fresh distinct Hospital B patients, base vs trained</span>
       <button type="button" class="copy-btn" data-copy-target="cmd-eval">Copy</button>
     </div>
-    <pre id="cmd-eval">python competition/sepsis/judge_eval.py \
+    <pre id="cmd-eval">python3 competition/sepsis/judge_eval.py \
   --model unsloth/gpt-oss-20b-BF16 \
   --seed 0 \
   --out /tmp/sepsis-eval-base-s0
 
-python competition/sepsis/judge_eval.py \
+python3 competition/sepsis/judge_eval.py \
   --model lucy143/gpt-oss-20b-sepsis-veto \
   --seed 0 \
   --out /tmp/sepsis-eval-trained-s0</pre>
@@ -388,7 +397,7 @@ python competition/sepsis/judge_eval.py \
       <span><strong>3. Optional: Evaluate against an existing vLLM server (<code>VLLM_SERVER_URL</code>)</strong></span>
       <button type="button" class="copy-btn" data-copy-target="cmd-eval-url">Copy</button>
     </div>
-    <pre id="cmd-eval-url">python competition/sepsis/judge_eval.py \
+    <pre id="cmd-eval-url">python3 competition/sepsis/judge_eval.py \
   --base-url "$VLLM_SERVER_URL" \
   --model lucy143/gpt-oss-20b-sepsis-veto \
   --seed 0 \

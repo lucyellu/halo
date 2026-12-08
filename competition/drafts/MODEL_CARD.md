@@ -10,13 +10,13 @@ tags:
   - sepsis
   - gpt-oss
 datasets:
-  - lucy143/halo-sepsis-veto-data
+  - lucy143/halo-sepsis-veto-training
 ---
 
 # gpt-oss-20b Sepsis Alarm Veto (White Circle Halo Competition)
 
 > **Submitted for the White Circle Halo Competition (`ft-gpt-oss` track).**
-> Team lead: `@lucyellu` · Writeup: `[WRITEUP_URL]` · Code: `https://github.com/lucyellu/halo`
+> Team lead: `@lucyellu` · Writeup: `https://huggingface.co/spaces/lucy143/halo-sepsis-veto` · Code: `https://github.com/lucyellu/halo`
 
 ## What this model does
 
@@ -42,11 +42,13 @@ The trained model scored 0.1215, 0.1311, and 0.0860 across the three seeds. We t
 ## Usage & Reproduction
 
 ```bash
-python competition/sepsis/judge_eval.py \
+python3 competition/sepsis/judge_eval.py \
   --model lucy143/gpt-oss-20b-sepsis-veto \
   --seed 0 \
   --out /tmp/sepsis-eval
 ```
+
+The evaluator renders the clinical prompt with `gpt-oss-multiturn.jinja` and starts the JSON decision before generation. The model repo includes that template as a separate file for clinical serving. The model's standard chat template supports the general-skills check, including tool calls.
 
 ## Intended use & limitations
 

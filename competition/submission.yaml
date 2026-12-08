@@ -125,11 +125,11 @@ finetune:
   checkpoint: ""        # TODO before final_review: true -> https://huggingface.co/lucy143/gpt-oss-20b-sepsis-veto
   recipe: "competition/sepsis/configs/grpo-wc-live-gpt-oss-20b.yaml"
   command: "bash competition/sepsis/train_halo_local.sh"
-  dataset: ""           # TODO before final_review: true -> https://huggingface.co/datasets/lucy143/halo-sepsis-veto-data
+  dataset: ""           # TODO before final_review: true -> https://huggingface.co/datasets/lucy143/halo-sepsis-veto-training
   dataset_code: "competition/sepsis/veto_port_data.py"
   generated_with: []
   eval_command: "python3 competition/sepsis/judge_eval.py --model <MODEL_PATH> --seed <SEED> --out /tmp/sepsis-eval"
-  eval_data: "competition/sepsis/data/ch2019-setB.parquet"
+  eval_data: "competition/sepsis/data/ch2019-setB.npz"
   post: ""              # TODO before final_review: true -> https://x.com/<handle>/status/<id>
 
 # ------------------------------------------------------------------------------------------------------------
@@ -167,7 +167,7 @@ final_review: false
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
 trajectories:
-  - "https://huggingface.co/datasets/lucy143/halo-sepsis-veto-data/resolve/main/trajectories.tar.gz"
+  - "https://huggingface.co/datasets/lucy143/halo-sepsis-veto-training/resolve/main/trajectories.tar.gz"
 builds_on:
   - "PhysioNet/CinC Challenge 2019 sepsis dataset (Reyna et al., 2020, CC BY 4.0) and vendored official scorer evaluate_sepsis_score.py"
   - "Morrill et al. (2019), 'The Signature-Based Model for Early Detection of Sepsis from Electronic Health Records in the Intensive Care Unit' (feature design adapted for our shortcut-free screener)"
