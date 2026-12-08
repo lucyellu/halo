@@ -25,7 +25,7 @@ All competition deliverables are drafted privately inside `halo-private` (`final
    - Stock-image seed-0 preflight: `0.1028 → 0.1201` with no token or extra packages. The earlier trained seed-0 result was `0.1215`. See `competition/results/judge-eval/stock-seed0.json`.
    - Two-policy comparison (`grpo-wc-live-r1`): `0.1160` mean utility and 51% fewer estimated alerts, with fewer septic patients alerted by onset plus three hours.
 5. **Held-out Hospital B White Circle audits:** **DONE** (`600/600` 2-policy `17.0% → 14.0%`, `400/400` 3-policy `32.0% → 22.0%`, 0% contradictions).
-6. **Track 2 (`ft-nemotron` on `work-nemotron`):** Experimental private draft (`final_review: false`). Stage and evaluate the Nemotron checkpoint before considering a separate submission.
+6. **Track 2 (`ft-nemotron` on `work-nemotron`):** The trained checkpoint cut false alarms and lowered mean official utility from `0.0857` to `0.0743` across three held-out draws. The branch is a private experiment.
 
 ## Publish-day steps (Dec 11 — ahead of Dec 13, 11:59 PM PT cutoff; ONLY when user says "Publish")
 
