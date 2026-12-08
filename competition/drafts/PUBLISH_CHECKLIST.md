@@ -1,9 +1,7 @@
 # Nemotron release checklist
 
-Private draft for `ft-nemotron` on `work-nemotron`. The three base Nemotron results and general-skills baseline are in `competition/results/nemotron/`.
+Private experiment on `work-nemotron`. Both models completed the three held-out evaluations and the general-skills check. The results and pipeline report are in `competition/results/nemotron/`.
 
-1. Finish scoring the Hospital A rollout groups and training the Nemotron GRPO checkpoint.
-2. Compare the trained checkpoint with base Nemotron on the same three Hospital B draws and general-skills check. Record any regressions.
-3. If the trained checkpoint improves the competition task, stage its weights, the selected SFT adapter, and the Nemotron-specific scored groups. Verify the standalone replay uses those files.
-4. Update the manifest, competition summary, and Nemotron Space with the measured results and accurate platform usage.
-5. With publication approval, make the required artifacts public, verify the evaluation anonymously, and complete the competition submission fields.
+The trained checkpoint reduced false alarms, lowered utility from 0.0857 to 0.0743, and reduced the share of septic patients alerted by onset plus three hours from 80.0% to 51.6%. The manifest keeps `final_review: false`.
+
+For a future candidate, any checkpoint release should include the selected SFT adapter, the exact scored groups, NVIDIA's applicable notices, and a copy of the OpenMDW 1.1 license.

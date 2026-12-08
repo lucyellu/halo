@@ -34,7 +34,7 @@ partner_tracks: ["modal", "white-circle"]
 title: "Attention+Mamba LoRA SFT + 3-Policy White Circle GRPO clinical veto on Nemotron 3.5 Lightning for ICU sepsis alarm fatigue"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "This private ft-nemotron draft adapts NVIDIA Nemotron 3.5 Lightning with Halo supervised fine-tuning and plans offline DAPO GRPO using three White Circle policies. Hospital A supplies training data, and Hospital B supplies three held-out evaluations."
+description: "Private ft-nemotron experiment adapting NVIDIA Nemotron 3.5 Lightning with Halo supervised fine-tuning and offline DAPO GRPO using three White Circle policies. Hospital A supplies training data, and Hospital B supplies three held-out evaluations."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -71,11 +71,18 @@ result:
   metric: "PhysioNet 2019 official normalized utility (held-out Hospital B)"
   unit: "utility"
   baseline: 0.0857
-  value: null
-  repeats: null
+  value: 0.0743
+  repeats: 3
   seed: 0
-  conditions: "Three base Nemotron runs on H200 across seeds 0, 1 and 2, with 3,000 patients per draw. Trained evaluation pending."
-  points: []
+  conditions: "One H200 per run. Seeds 0, 1, and 2 each evaluated 3,000 held-out Hospital B patients. Both models used greedy vLLM decoding and an FP32 Mamba cache. The trained model was the step-108 offline GRPO adapter merged into the step-150 SFT starting point."
+  points:
+    - {label: "Seed 0 official utility", baseline: 0.1034, value: 0.0735}
+    - {label: "Seed 1 official utility", baseline: 0.0963, value: 0.0682}
+    - {label: "Seed 2 official utility", baseline: 0.0574, value: 0.0813}
+    - {label: "Three-seed mean false alarms per patient-day", baseline: 4.682, value: 0.782}
+    - {label: "Three-seed mean share alerted by onset plus three hours", baseline: 0.8002, value: 0.5160}
+    - {label: "Three-seed mean valid JSON rate", baseline: 0.2667, value: 1.0000}
+    - {label: "General-skills accuracy, 200 items", baseline: 0.945, value: 0.940}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -100,8 +107,8 @@ optimization:
 finetune:
   checkpoint: ""        # TODO before final_review: true -> https://huggingface.co/lucy143/nemotron-3.5-lightning-sepsis-veto
   recipe: "competition/sepsis/configs/grpo-wc3-nemotron-3.5-lightning.yaml"
-  command: "bash competition/sepsis/train_nemotron_local.sh"
-  dataset: ""           # TODO before final_review: true -> https://huggingface.co/datasets/lucy143/halo-sepsis-veto-training
+  command: "bash competition/sepsis/train_nemotron_local.sh <SFT_ADAPTER_DIR> <SCORED_GROUPS_JSONL>"
+  dataset: ""
   dataset_code: "competition/sepsis/veto_port_data.py"
   generated_with: []
   eval_command: 'python3 competition/sepsis/judge_eval.py --model <MODEL_PATH> --trust-remote-code --mamba-fp32 --chat-template "" --seed <SEED> --out /tmp/nemotron-eval'
@@ -155,13 +162,18 @@ artifacts:
   - "competition/results/nemotron/judge-base-s1.json"
   - "competition/results/nemotron/judge-base-s2.json"
   - "competition/results/nemotron/general-base.json"
+  - "competition/results/nemotron/judge-trained-s0.json"
+  - "competition/results/nemotron/judge-trained-s1.json"
+  - "competition/results/nemotron/judge-trained-s2.json"
+  - "competition/results/nemotron/general-trained.json"
+  - "competition/results/nemotron/pipeline-report.json"
   - "competition/results/nemotron/wc-stats.json"
   - "competition/results/nemotron/raw_groups.jsonl.stats.json"
 agents:
   - {name: "Claude Code", model: "claude-opus-5-5"}
   - {name: "Antigravity", model: "Gemini"}
-notes: "Private draft. The three-seed base Nemotron results are measured. The trained comparison is pending."
-limitations: "Retrospective ICU simulation. Base Nemotron parsed about 27% of outputs. The evaluator keeps screener alerts when output is unparseable."
+notes: "Private experiment. The trained checkpoint reduced false alarms and scored lower mean official utility across the three held-out draws."
+limitations: "Retrospective ICU simulation. The trained checkpoint reduced the share of septic patients alerted by onset plus three hours from 80.0% to 51.6%. The evaluator keeps screener alerts when output is unparseable."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

@@ -87,22 +87,24 @@
   <h1>Sepsis alert veto with Nemotron 3.5 Lightning</h1>
   <p><strong>Private draft</strong> · White Circle Halo Competition · <code>ft-nemotron</code></p>
   <p>An hourly ICU screener can catch early signs of sepsis and still generate alarms in patients with similar symptoms.
-    We are evaluating whether a post-trained Nemotron model can filter some of those alarms while preserving useful ones.</p>
+    We evaluated whether a post-trained Nemotron model could filter some of those alarms while preserving useful ones.</p>
   <h2>Training and evaluation</h2>
   <p>Halo supervised fine-tuning adapts the attention and Mamba projections on Hospital A cases. The second stage
     combines each completion’s clinical timing reward with three White Circle policies. Saved scores feed an offline
     DAPO GRPO run. Evaluations use 3,000 distinct Hospital B patients per seed.</p>
   <table>
-    <thead><tr><th>Hospital B draw</th><th>Base Nemotron utility</th><th>Valid JSON</th></tr></thead>
+    <thead><tr><th>Hospital B draw</th><th>Base Nemotron utility</th><th>Trained Nemotron utility</th></tr></thead>
     <tbody>
-      <tr><td>Seed 0</td><td>0.1034</td><td>26.1%</td></tr>
-      <tr><td>Seed 1</td><td>0.0963</td><td>27.0%</td></tr>
-      <tr><td>Seed 2</td><td>0.0574</td><td>26.9%</td></tr>
-      <tr><th>Mean</th><td>0.0857</td><td>26.7%</td></tr>
+      <tr><td>Seed 0</td><td>0.1034</td><td>0.0735</td></tr>
+      <tr><td>Seed 1</td><td>0.0963</td><td>0.0682</td></tr>
+      <tr><td>Seed 2</td><td>0.0574</td><td>0.0813</td></tr>
+      <tr><th>Mean</th><td>0.0857</td><td>0.0743</td></tr>
     </tbody>
   </table>
-  <p>Base Nemotron scored 94.5% on a 200-item general-skills check. Trained-model results are pending.
-    The evaluation keeps the screener alert when an output cannot be parsed. These results come from a retrospective ICU simulation.</p>
+  <p>Valid JSON rose from 26.7% to 100%, and false alarms fell from 4.68 to 0.78 per patient-day.
+    The share of septic patients alerted by onset plus three hours fell from 80.0% to 51.6%.
+    General-skills scores were 94.5% for base and 94.0% for trained on 200 items.
+    The lower utility and fewer alerts for septic patients leave the model as a private experiment.</p>
   <h2>Reproduce</h2>
   <p>Run from the <code>work-nemotron</code> checkout in the Halo vLLM image on one H200. The measured base runs took about 18–20 minutes each.</p>
   <pre><code>python3 competition/sepsis/judge_eval.py &bsol;

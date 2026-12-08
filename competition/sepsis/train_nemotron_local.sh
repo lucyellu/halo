@@ -3,33 +3,37 @@
 # Runs inside public.ecr.aws/whitecircle/halo:blackwell-1.3.0 on 1x B200 from the repository root.
 set -euo pipefail
 
+if [[ $# -ne 2 ]]; then
+  echo "Usage: bash $0 SFT_ADAPTER_DIR SCORED_GROUPS_JSONL" >&2
+  exit 2
+fi
+SFT_ADAPTER=$1
+SCORED_GROUPS=$2
+for input in "$SFT_ADAPTER/adapter_config.json" "$SFT_ADAPTER/adapter_model.safetensors" "$SCORED_GROUPS"; do
+  if [[ ! -s "$input" ]]; then
+    echo "Missing replay input: $input" >&2
+    exit 1
+  fi
+done
+
 OUT_ROOT="${HALO_SEPSIS_OUT:-/tmp/halo-nemotron-veto}"
 mkdir -p "$OUT_ROOT"
 OUT_ROOT=$(mktemp -d "$OUT_ROOT/run.XXXXXX")
 
-echo "[1/4] Download the SFT adapter and scored GRPO groups"
-python3 - "$OUT_ROOT" <<'PY'
+echo "[1/4] Configure the run with the selected Nemotron rollout groups"
+python3 - "$OUT_ROOT" "$SCORED_GROUPS" <<'PY'
 import sys
 from pathlib import Path
 
 import yaml
-from huggingface_hub import snapshot_download
 
 out = Path(sys.argv[1]).resolve()
-data = out / "inputs"
-snapshot_download(
-    "lucy143/halo-sepsis-veto-training",
-    repo_type="dataset",
-    local_dir=data,
-    allow_patterns=["nemotron/sft-adapter/*", "nemotron/wc3-scored-groups.jsonl"],
-    token=False,
-)
-data = data / "nemotron"
+groups = Path(sys.argv[2]).resolve()
 recipe = Path("competition/sepsis/configs/grpo-wc3-nemotron-3.5-lightning.yaml")
 config = yaml.safe_load(recipe.read_text(encoding="utf-8"))
 config.update(
     model_name_or_path=str(out / "merged-sft"),
-    dataset=[str(data / "wc3-scored-groups.jsonl")],
+    dataset=[str(groups)],
     output_dir=str(out / "grpo-ckpt"),
 )
 (out / "grpo.yaml").write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
@@ -37,7 +41,7 @@ PY
 
 echo "[2/4] Streaming merge of Stage-1 SFT adapter"
 python3 scripts/after_training/merge_peft_adapters.py \
-  --adapter_dir "$OUT_ROOT/inputs/nemotron/sft-adapter" \
+  --adapter_dir "$SFT_ADAPTER" \
   --output_dir "$OUT_ROOT/merged-sft" \
   --streaming
 
