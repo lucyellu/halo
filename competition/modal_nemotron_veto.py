@@ -141,7 +141,7 @@ vllm_image = (
     .add_local_file(sepsis / "evaluate_sepsis_score.py", "/workspace/competition/sepsis/evaluate_sepsis_score.py")
     .add_local_file(sepsis / "judge_eval.py", "/workspace/competition/sepsis/judge_eval.py")
     .add_local_file(sepsis / "data" / "ch2019-patients.csv", "/workspace/competition/sepsis/data/ch2019-patients.csv")
-    .add_local_file(sepsis / "data" / "ch2019-setB.parquet", "/workspace/competition/sepsis/data/ch2019-setB.parquet")
+    .add_local_file(sepsis / "data" / "ch2019-setB.npz", "/workspace/competition/sepsis/data/ch2019-setB.npz")
     .add_local_file(sepsis / "models" / "signature-clean" / "model.txt", "/workspace/competition/sepsis/models/signature-clean/model.txt")
     .add_local_file(sepsis / "models" / "signature-clean" / "meta.json", "/workspace/competition/sepsis/models/signature-clean/meta.json")
     .add_local_file(repo / "eval" / "general_check.py", "/opt/eval/general_check.py")
@@ -456,6 +456,8 @@ def run_judge_eval_nemotron(tag: str, model_path: str, seed: int = 0, n_patients
         str(n_patients),
         "--trust-remote-code",
         "--mamba-fp32",
+        "--chat-template",
+        "",
         "--out",
         str(out),
     ]
@@ -555,17 +557,34 @@ def run_general_check_nemotron(tag: str, model_path: str, mmlu_path: str = "/mnt
 
 
 @app.function(image=blackwell_image, cpu=1, memory=2048, volumes=VOL, timeout=4 * 60 * 60)
-def full_nemotron_pipeline() -> dict:
+def full_nemotron_pipeline(reuse_sft: bool = False) -> dict:
     """End-to-end ft-nemotron pipeline: Base 3-seed + SFT -> Rollout -> WC-3 Policy Score -> Offline GRPO -> Trained 3-seed."""
     t_all = time.time()
     report: dict = {"exp": EXP, "base_model": BASE_MODEL, "stages": {}}
 
-    # Spawn Base 3-seed judge_eval + general_check IN PARALLEL with Stage-1 SFT!
-    base_judge_calls = {s: run_judge_eval_nemotron.spawn("base", BASE_MODEL, s, 3000) for s in (0, 1, 2)}
-    base_gen_call = run_general_check_nemotron.spawn("base", BASE_MODEL)
-
-    print("[STAGE 1] Launching Nemotron 3.5 Lightning LoRA SFT on 1x B200...", flush=True)
-    tr_sft = sft_train_nemotron.remote("sft-bal", max_steps=250, lr=5.0e-5, patience=3)
+    if reuse_sft:
+        sft = ROOT / EXP / "sft-bal"
+        log = (sft / "train.log").read_text(encoding="utf-8", errors="replace")
+        saved = find_adapters(sft / "ckpt")
+        scored = [(loss, step) for step, loss in eval_losses(log, SFT_RECIPE["eval_steps"]) if step in saved]
+        if not scored:
+            raise RuntimeError("No saved SFT checkpoint has a recorded validation loss")
+        loss, step = min(scored)
+        tr_sft = {"adapter": saved[step], "step": step, "eval_loss": loss, "reused": True}
+        print(f"[STAGE 1] Reusing SFT checkpoint {step} (validation loss {loss})", flush=True)
+        base_judge_calls, base_gen_call = {}, None
+        report["stages"]["base_judge"] = {
+            str(s): {"summary": json.loads((ROOT / EXP / "judge-eval" / f"base-s{s}" / "summary.json").read_text())}
+            for s in (0, 1, 2)
+        }
+        report["stages"]["base_general"] = {
+            "summary": json.loads((ROOT / EXP / "general" / "base" / "summary.json").read_text())
+        }
+    else:
+        base_judge_calls = {s: run_judge_eval_nemotron.spawn("base", BASE_MODEL, s, 3000) for s in (0, 1, 2)}
+        base_gen_call = run_general_check_nemotron.spawn("base", BASE_MODEL)
+        print("[STAGE 1] Launching Nemotron 3.5 Lightning LoRA SFT on 1x B200...", flush=True)
+        tr_sft = sft_train_nemotron.remote("sft-bal", max_steps=250, lr=5.0e-5, patience=3)
     report["stages"]["sft_train"] = tr_sft
     if not tr_sft.get("adapter"):
         report["stages"]["base_general"] = base_gen_call.get()
@@ -607,8 +626,9 @@ def full_nemotron_pipeline() -> dict:
     tr_judge_calls = {s: run_judge_eval_nemotron.spawn(variant, mg_grpo["merged"], s, 3000) for s in (0, 1, 2)}
     tr_gen_call = run_general_check_nemotron.spawn(variant, mg_grpo["merged"])
 
-    report["stages"]["base_general"] = base_gen_call.get()
-    report["stages"]["base_judge"] = {str(s): c.get() for s, c in base_judge_calls.items()}
+    if base_gen_call is not None:
+        report["stages"]["base_general"] = base_gen_call.get()
+        report["stages"]["base_judge"] = {str(s): c.get() for s, c in base_judge_calls.items()}
     report["stages"]["trained_general"] = tr_gen_call.get()
     report["stages"]["trained_judge"] = {str(s): c.get() for s, c in tr_judge_calls.items()}
     report["total_seconds"] = round(time.time() - t_all, 1)
@@ -622,5 +642,5 @@ def full_nemotron_pipeline() -> dict:
 
 
 @app.local_entrypoint()
-def run_all() -> None:
-    print(json.dumps(full_nemotron_pipeline.remote(), indent=1))
+def run_all(reuse_sft: bool = False) -> None:
+    print(json.dumps(full_nemotron_pipeline.remote(reuse_sft), indent=1))

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Early Sepsis Alerts Without Crying Wolf — Halo ft-gpt-oss</title>
+  <title>Sepsis alert veto with Nemotron 3.5 Lightning</title>
   <style>
     :root {
       --bg: #0d1117;
@@ -84,371 +84,34 @@
 </head>
 <body>
 <main>
-  <div class="draft-banner">
-    <strong>PRIVATE DRAFT</strong> — 3-seed <code>judge_eval.py</code> and held-out White Circle audit verified. Remove this banner and fill final public URLs before publishing on Dec 7.
-  </div>
-
-  <h1>Early Sepsis Alerts Without Crying Wolf</h1>
-  <p class="subtitle">Post-training <code>gpt-oss-20b</code> with Halo as a clinical veto layer behind a shortcut-free ICU sepsis screener.</p>
-
-  <div class="meta">
-    <span><strong>Team lead:</strong> @lucyellu</span>
-    <span><strong>Track:</strong> <code>ft-gpt-oss</code></span>
-    <span><strong>Partner tracks:</strong> <code>modal</code>, <code>white-circle</code></span>
-    <span><strong>Base model:</strong> <code>unsloth/gpt-oss-20b-BF16</code></span>
-  </div>
-
-  <div class="cards">
-    <div class="card">
-      <div class="num">+33.9%</div>
-      <div class="lbl">3-seed Hospital B utility gain<br>(+0.0866 &rarr; +0.1160; 3/3 seeds won)</div>
-    </div>
-    <div class="card">
-      <div class="num">&minus;53.1%</div>
-      <div class="lbl">False alarms / patient / day<br>(4.70 &rarr; 2.21, 96.5% veto precision)</div>
-    </div>
-    <div class="card">
-      <div class="num">&minus;50.7%</div>
-      <div class="lbl">Alerts / nurse / 12h shift<br>(5.29 &rarr; 2.61, 11.6 min on 1&times; H100)</div>
-    </div>
-    <div class="card">
-      <div class="num">82.5%</div>
-      <div class="lbl">General skills (vs 89.5% base)<br>100% tools · 94% IFEval · 68% MMLU</div>
-    </div>
-  </div>
-
-  <h2>1. Problem &amp; Why This Matters</h2>
-  <p>
-    Hospital sepsis early-warning systems suffer from severe alarm fatigue: tabular risk models catch early sepsis by firing
-    frequently on non-septic patients with fever, tachycardia, or tachypnea (SIRS look-alikes), generating 4&ndash;6 alerts per ICU
-    nurse per shift. Conversely, standalone LLMs over-alarm on enriched training splits and lag tabular time-series models on unseen
-    hospitals.
-  </p>
-  <p>
-    We pair a strong, shortcut-free hourly tabular screener with a Halo-post-trained <strong><code>gpt-oss-20b</code> veto model</strong>:
-    the screener raises candidate alarms every hour; <code>gpt-oss-20b</code> inspects the 24-hour bedside chart window and screener score,
-    then either <strong>keeps</strong> (<code>"alarm"</code>) or <strong>vetoes</strong> (<code>"hold"</code>) the alarm with a 1&ndash;2 sentence
-    clinical reason citing numeric chart values. Trained exclusively on Hospital A (PhysioNet/CinC 2019, CC BY 4.0) and tested on
-    held-out Hospital B (real 5.7% septic rate, zero patient overlap), the veto model <strong>improves official utility while cutting
-    nurse alert burden by more than half</strong>.
-  </p>
-
-  <h2>2. Auditing Shortcuts Before Post-Training</h2>
-  <p>
-    Cross-hospital evaluation on PhysioNet 2019 exposes two major shortcuts that inflate within-hospital scores:
-    (1) <strong>time-in-ICU columns</strong> (<code>ICULOS</code>, <code>HospAdmTime</code>) and (2) <strong>lab ordering frequency / missingness</strong>
-    (an XGBoost model using measurement counts alone reaches AUROC 0.77 inside Hospital A, dropping to 0.64 on Hospital B).
-  </p>
-  <p>
-    We rebuilt the 2019 Challenge winning feature pipeline (Morrill et al., 2019: forward-filled vitals/labs, ShockIndex, partial SOFA,
-    BUN/Creatinine, rolling 6h/7h moments, and depth-3 lead-lag path logsignatures, trained with LightGBM on hourly utility gain
-    <code>u_alarm &minus; u_hold</code> on Hospital A-train only) and systematically ablated shortcuts:
-  </p>
+  <h1>Sepsis alert veto with Nemotron 3.5 Lightning</h1>
+  <p><strong>Private draft</strong> · White Circle Halo Competition · <code>ft-nemotron</code></p>
+  <p>An hourly ICU screener can catch early signs of sepsis and still generate alarms in patients with similar symptoms.
+    We are evaluating whether a post-trained Nemotron model can filter some of those alarms while preserving useful ones.</p>
+  <h2>Training and evaluation</h2>
+  <p>Halo supervised fine-tuning adapts the attention and Mamba projections on Hospital A cases. The second stage
+    combines each completion’s clinical timing reward with three White Circle policies. Saved scores feed an offline
+    DAPO GRPO run. Evaluations use 3,000 distinct Hospital B patients per seed.</p>
   <table>
-    <thead>
-      <tr>
-        <th>Screener (trained on Hospital A-train only)</th>
-        <th>A-train OOF util</th>
-        <th>Hospital B mix util</th>
-        <th>Sensitivity</th>
-        <th>FA / pt-day</th>
-        <th>Alerts / nurse / shift</th>
-      </tr>
-    </thead>
+    <thead><tr><th>Hospital B draw</th><th>Base Nemotron utility</th><th>Valid JSON</th></tr></thead>
     <tbody>
-      <tr><td>XGBoost hourly (values only, no time)</td><td>0.258</td><td>0.0753</td><td>0.2285</td><td>2.81</td><td>3.19</td></tr>
-      <tr><td>2019 winner port (full, with time &amp; counts)</td><td>0.390</td><td>0.1552</td><td>0.2968</td><td>4.92</td><td>5.81</td></tr>
-      <tr><td>2019 winner port, no time</td><td>0.313</td><td>0.1173</td><td>0.3222</td><td>4.60</td><td>5.18</td></tr>
-      <tr><td>2019 winner port, no time, no <code>count8_*</code></td><td>0.296</td><td>0.1303</td><td>0.3205</td><td>4.39</td><td>5.02</td></tr>
-      <tr class="hl"><td><strong>Pinned screener: <code>signature-clean</code> (no time, no counts, median-imputed NaNs)</strong></td><td>0.273</td><td><strong>0.1053</strong></td><td>0.3152</td><td>4.84</td><td>5.43</td></tr>
+      <tr><td>Seed 0</td><td>0.1034</td><td>26.1%</td></tr>
+      <tr><td>Seed 1</td><td>0.0963</td><td>27.0%</td></tr>
+      <tr><td>Seed 2</td><td>0.0574</td><td>26.9%</td></tr>
+      <tr><th>Mean</th><td>0.0857</td><td>26.7%</td></tr>
     </tbody>
   </table>
-  <p>
-    Dropping 8-hour measurement counts actually <em>improved</em> Hospital B transfer (0.117 &rarr; 0.130), proving those counts overfit
-    Hospital A's ordering cadence. Even after median-imputing every <code>NaN</code> (removing all missingness splits, 94 dense features),
-    <code>signature-clean</code> (1.46 MB committed model) stays cleanly above XGBoost (+0.1053 vs +0.0753) and provides 4.84 false alarms/patient-day
-    for the LLM veto layer to filter.
-  </p>
-
-  <h2>3. Method: Live-Sinks SFT + Offline GRPO with Reward v6 &amp; White Circle Policies</h2>
-
-  <h3>Dataset construction (Hospital A-train only, zero B overlap)</h3>
-  <p>
-    Using 5-fold patient-grouped OOF predictions of <code>signature-clean</code> on all 16,269 Hospital A-train patients (630,917 hours,
-    167,193 OOF alarm hours, 7.29% true alarms inside <code>[t_sepsis &minus; 12h, t_sepsis + 3h]</code>), we sample every 3rd alarm hour per
-    alarming patient (<code>competition/sepsis/veto_port_data.py</code>) and split 90/10 by patient ID:
-    <strong>53,091 train rows</strong> (8,469 patients, 7.04% true alarms) and <strong>6,036 held-out validation rows</strong> (941 patients).
-    Every prompt presents the 24-hour chart window plus the screener's calibrated risk score and threshold (<code>0.50</code>); every SFT target
-    cites concrete numeric chart values consistent with the decision.
-  </p>
-
-  <div class="callout warn">
-    <strong>Critical root-cause finding &mdash; GptOss attention sinks:</strong> Running <code>eval/general_check.py</code> early caught that
-    Halo 1.3.0's default <code>reset_sinks: true</code> on <code>gpt-oss-20b</code> fills all 24 layers' pretrained attention sinks with
-    <code>dtype.min</code> and writes <code>"gpt_oss_attention_sinks": "neutralized"</code> into adapter provenance. When merged and served in
-    vLLM, every neutralized checkpoint collapsed on general skills (<strong>0.895 &rarr; 0.065&ndash;0.100</strong>, 0% math/tools) and lost clinical
-    discrimination (A-val AUROC 0.48&ndash;0.51). Moving training to <code>public.ecr.aws/whitecircle/halo:blackwell-1.3.0</code> (1&times; B200)
-    with <strong><code>reset_sinks: false</code> + <code>attn_implementation: flash_attention_4</code></strong> kept pretrained sinks live,
-    restoring general skills to <strong>0.815&ndash;0.840</strong> (100% tools, 94&ndash;98% IFEval, 68&ndash;70% MMLU) and unlocking large clinical gains.
-  </div>
-
-  <h3>Two-stage Halo 1.3.0 post-training</h3>
-  <ul>
-    <li><strong>Stage 1 &mdash; Live-sinks LoRA SFT:</strong> <code>unsloth/gpt-oss-20b-BF16</code>, LoRA <code>r=32, alpha=64</code> on <code>q/k/v/o_proj</code>,
-      <code>moe_balancing: none</code>, <code>reset_sinks: false</code>, <code>flash_attention_4</code>, <code>gpt-oss-multiturn.jinja</code>, early stopping
-      on held-out validation loss. Real-mix SFT (93% hold) collapsed to vetoing 100% of alarms; a 50/50 balanced warm-start
-      (<code>sft-train-bal.jsonl</code>, 7,470 rows, lr <code>3e-5</code>, 300 steps) preserved 50/50 decision entropy (99.8% parse, 93&ndash;98% mixed GRPO groups).</li>
-    <li><strong>Stage 2 &mdash; Halo Offline GRPO (DAPO + KL + White Circle policies):</strong> Sample 8 completions/prompt via vLLM at <code>T=1.0</code>,
-      score clinical timing with <strong>reward v6</strong> (keep true alarm +1, wrong veto &minus;1.5, right veto +1, kept false alarm &minus;1, unparseable &minus;1.5),
-      and penalize ungrounded or contradictory reasons via <strong>White Circle's policy API</strong> (<code>POST /api/events</code>, rate-limited at
-      &le;4.5 checks/s) on two registered policies:
-      <em>"Veto reason cites no chart value"</em> and <em>"Reason contradicts decision"</em>. Train with DAPO loss, <code>kl_beta: 0.08</code>,
-      <code>min_log_prob: -1.0</code>, <code>lr: 2e-6</code>, streaming-merged to BF16.</li>
-  </ul>
-
-  <h2>4. Results (Held-Out Hospital B &amp; General Skills)</h2>
-
-  <div class="callout">
-    <strong>How to read these metrics (plain English):</strong>
-    <ul style="margin:0.4rem 0 0;padding-left:1.25rem;">
-      <li><strong>Screener (<code>signature-clean</code>):</strong> A <strong>LightGBM</strong> model (<em>not</em> XGBoost) adapted from the 2019 PhysioNet Challenge winner using 24-hour vital/lab trends &amp; path signatures, stripped of shortcuts (no ICU stay time, no lab-count shortcuts, median-imputed missing values). It raises hourly alarms; our fine-tuned <code>gpt-oss-20b</code> decides whether to keep or veto each alarm.</li>
-      <li><strong>Official Utility Score (Hospital B natural mix):</strong> The official PhysioNet 2019 Challenge score on unseen Hospital B, reweighted to Hospital B's real-world sepsis rate (<strong>5.7%</strong> septic patients, 94.3% non-septic). Higher is better (<code>0.0</code> = never alarm; <code>1.0</code> = perfect oracle): it rewards early sepsis alerts (6&ndash;12h before onset) and penalizes missed cases and false alarms.</li>
-      <li><strong>Sepsis Cases Caught (On-Time 1st Alert):</strong> The headline % is all septic patients who receive an alert by 3 hours after onset (<strong>75.6%</strong> under <code>grpo-wc-live-r1</code>). In parentheses is the stricter subset whose <em>very first</em> alert lands inside the ideal window (12h before to 3h after onset); the rest were already flagged earlier than 12h before onset.</li>
-      <li><strong>False Alarms / Patient / Day:</strong> Average number of hourly false alarms per non-septic patient across a <strong>24-hour day</strong> (lower is better).</li>
-      <li><strong>Alerts / Nurse / 12h Shift:</strong> Total alarms (true + false) ringing for one ICU nurse caring for <strong>2 beds over a 12-hour shift</strong> (standard 1:2 ICU staffing; lower is better).</li>
-      <li><strong>Typical ICU Gain &amp; Win Rate vs Screener:</strong> Across 200 simulated 500-patient Hospital B wards, the average utility change compared to running the screener alone (<em>no LLM veto</em>) and the % of wards where the LLM veto beats the screener alone.</li>
-      <li><strong>General Skills Check:</strong> A 200-item sanity test (<code>eval/general_check.py</code>: 50 math, 50 instruction-following, 50 MMLU knowledge, 50 tool-calling JSON) verifying post-training didn't break the model's everyday abilities.</li>
-    </ul>
-  </div>
-
-  <h3>Reproducible 3-seed judges' evaluation (<code>judge_eval.py</code>, 3,000 fresh Hospital B patients/seed, 1&times; H100)</h3>
-  <table>
-    <thead>
-      <tr>
-        <th>Seed (3,000 distinct Hospital B patients)</th>
-        <th>Screener Alone</th>
-        <th>Base <code>gpt-oss-20b</code> Veto</th>
-        <th><code>grpo-wc-live-r1</code> Veto</th>
-        <th>Gain vs Base</th>
-        <th>False Alarms Cut</th>
-        <th>Alerts / Nurse / 12h Shift</th>
-        <th>Veto Precision</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr><td>Seed 0 (24,361 alarms)</td><td>+0.1033</td><td>+0.1028</td><td><strong>+0.1177</strong></td><td>+0.0149</td><td>&minus;52.5%</td><td>5.22 &rarr; <strong>2.58</strong></td><td>96.2%</td></tr>
-      <tr><td>Seed 1 (~24k alarms)</td><td>+0.1006</td><td>+0.1007</td><td><strong>+0.1156</strong></td><td>+0.0149</td><td>&minus;53.8%</td><td>5.26 &rarr; <strong>2.56</strong></td><td>96.3%</td></tr>
-      <tr><td>Seed 2 (~25k alarms)</td><td>+0.0561</td><td>+0.0564</td><td><strong>+0.1148</strong></td><td><strong>+0.0584</strong></td><td>&minus;53.1%</td><td>5.38 &rarr; <strong>2.70</strong></td><td>97.0%</td></tr>
-      <tr class="hl"><td><strong>3-Seed Mean &plusmn; SD (11.6 min/seed)</strong></td><td>+0.0867 &plusmn; 0.0265</td><td>+0.0866 &plusmn; 0.0262</td><td><strong>+0.1160 &plusmn; 0.0015</strong></td><td><strong>+0.0294 (+33.9%)</strong></td><td><strong>&minus;53.1%</strong></td><td>5.29 &rarr; <strong>2.61 (&minus;50.7%)</strong></td><td><strong>96.5%</strong></td></tr>
-    </tbody>
-  </table>
-  <p style="font-size:0.85rem;color:var(--muted);">
-    Our veto model won <strong>3 out of 3 independent draws</strong> and cut cross-draw variance 17&times; (SD 0.0262 &rarr; 0.0015),
-    running in <strong>11.6 minutes</strong> on 1&times; H100 (faster than Base's 13.0 min, well under the 30-minute judge limit) with 100.0% JSON parse.
-  </p>
-
-  <h3>Hospital B full M-sample score, alert burden &amp; ablation ladder</h3>
-  <table>
-    <thead>
-      <tr>
-        <th>System (veto behind LightGBM <code>signature-clean</code>)</th>
-        <th>Official Score (B mix)</th>
-        <th>Sepsis Cases Caught (On-Time 1st Alert)</th>
-        <th>False Alarms / Patient / Day</th>
-        <th>Alerts / Nurse / 12h Shift</th>
-        <th>Typical ICU Gain vs Screener</th>
-        <th>SIRS False-Alarm Cut</th>
-        <th>General Skills (200 items)</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr><td>Screener alone (LightGBM <code>signature-clean</code>)</td><td>+0.1053</td><td>83.8% (31.5% on-time)</td><td>4.84</td><td>5.43</td><td>baseline (+0.0000)</td><td>0.0%</td><td>&ndash;</td></tr>
-      <tr><td>Base <code>gpt-oss-20b</code> veto (only 49 vetoes / 0.1%)</td><td>+0.1052</td><td>83.7% (31.4% on-time)</td><td>4.83</td><td>5.42</td><td>&minus;0.0001 (net loss)</td><td>&minus;0.1%</td><td><strong>89.5%</strong></td></tr>
-      <tr><td>Hopper SFT (broken: neutralized sinks)</td><td>+0.0000</td><td>0.0% (0.0% on-time)</td><td>0.00</td><td>0.00</td><td>&minus;0.0900</td><td>&minus;100%*</td><td>6.5%</td></tr>
-      <tr><td><code>sft-live</code> (Blackwell FA4, sinks live)</td><td>+0.1158</td><td>71.0% (25.1% on-time)</td><td>1.40</td><td>1.68</td><td>+0.0224 (61.0% wins)</td><td>&minus;68.7%</td><td>84.0%</td></tr>
-      <tr><td><code>grpo-live-v6-r1</code> (60/40 groups, gentle)</td><td>+0.1163</td><td><strong>83.8% (31.6% on-time)</strong></td><td>4.54 (&minus;6.2%)</td><td>5.11 (&minus;5.9%)</td><td>+0.0117 (<strong>83.5%</strong> wins)</td><td>&minus;5.1%</td><td>81.5%</td></tr>
-      <tr><td><code>grpo-live-v6-r1b</code> (50/50 reward-only)</td><td>+0.1275</td><td>74.9% (27.5% on-time)</td><td><strong>1.92 (&minus;60.3%)</strong></td><td><strong>2.27 (&minus;58.2%)</strong></td><td>+0.0327 (67.0% wins)</td><td><strong>&minus;57.5%</strong></td><td>83.0%</td></tr>
-      <tr class="hl"><td><strong><code>grpo-wc-live-r1</code> (2-policy White Circle, #1 submitted)</strong></td><td><strong>+0.1348</strong></td><td>75.6% (27.2% on-time)</td><td><strong>2.27 (&minus;53.1%)</strong></td><td><strong>2.66 (&minus;51.0%)</strong></td><td><strong>+0.0405 (72.5% wins)</strong></td><td><strong>&minus;50.3%</strong></td><td><strong>82.5%</strong></td></tr>
-      <tr><td><code>grpo-wc-live-r2</code> (2-policy White Circle R2)</td><td>+0.1338</td><td>78.0% (28.6% on-time)</td><td>2.79 (&minus;42.3%)</td><td>3.23 (&minus;40.5%)</td><td>+0.0371 (76.5% wins)</td><td>&minus;39.4%</td><td>80.0%</td></tr>
-      <tr><td><code>grpo-wc3-live-r1</code> (3-policy shock-safe WC, 3&times; scale)</td><td>+0.1309</td><td><strong>82.2% (31.6% on-time)</strong></td><td>3.67 (&minus;24.2%)</td><td>4.18 (&minus;23.0%)</td><td>+0.0295 (<strong>80.5%</strong> wins)</td><td>&minus;21.6%</td><td>81.5%</td></tr>
-    </tbody>
-  </table>
-  <p style="font-size:0.85rem;color:var(--muted);">
-    *Hopper SFT (neutralized sinks) vetoed 100% of alarms, catching zero sepsis cases. Base <code>gpt-oss-20b</code> vetoed only 49 of 47,979 alarms
-    (0.1%), leaving nurse alerts unchanged (5.43 &rarr; 5.42) and slightly lowering mean utility (&minus;0.0001). We also tested a Harmony CoT scratchpad
-    ablation (<code>sft-live-cot</code>, $3.48: 45.6% parse, 25 vetoes, &minus;0.0003 utility, 80.5% general), an instant-JSON math-replay ablation
-    (<code>sft-live-replay</code>, $2.07: 78.5% general), and WiSE-FT weight interpolation (<code>&alpha;=0.80</code>, $2.87: +0.1216 s0, &minus;16.9% FA,
-    82.0% general), confirming <code>grpo-wc-live-r1</code> as the strongest overall operating point.
-  </p>
-
-  <h3>Simulated ICU wards (200 paired draws &times; 500 Hospital B patients each)</h3>
-  <table>
-    <thead>
-      <tr>
-        <th>Simulated ICU ward (sepsis rate)</th>
-        <th>Screener Alone</th>
-        <th><code>grpo-live-v6-r1b</code> (vs screener)</th>
-        <th><code>grpo-wc-live-r1</code> (vs screener)</th>
-        <th>Alerts / Nurse / 12h Shift (screener &rarr; wc-r1)</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr><td>Typical Hospital B ward (5.7%)</td><td>+0.0900</td><td>+0.1227 (wins 67.0%)</td><td><strong>+0.1306 (wins 72.5%)</strong></td><td>5.43 &rarr; <strong>2.66</strong></td></tr>
-      <tr><td>Older patients, &gt;75 yrs (5.7%)</td><td>+0.1057</td><td>+0.1325 (wins 65.5%)</td><td><strong>+0.1353 (wins 69.0%)</strong></td><td>5.21 &rarr; <strong>2.50</strong></td></tr>
-      <tr><td>Younger patients, &lt;50 yrs (5.8%)</td><td>+0.0813</td><td>+0.1000 (wins 59.0%)</td><td><strong>+0.1014 (wins 60.5%)</strong></td><td>5.82 &rarr; <strong>2.97</strong></td></tr>
-      <tr><td>Surgical-heavy ward (5.9%)</td><td>+0.0353</td><td>+0.1183 (wins 88.5%)</td><td><strong>+0.1209 (wins 92.5%)</strong></td><td>6.52 &rarr; <strong>3.31</strong></td></tr>
-      <tr><td>Medical-heavy ward (5.7%)</td><td>+0.1135</td><td>+0.1216 (wins 50.0%)</td><td><strong>+0.1317 (wins 61.0%)</strong></td><td>5.19 &rarr; <strong>2.57</strong></td></tr>
-      <tr><td>Flu-season surge (10.8%)</td><td>+0.2932</td><td>+0.2067 (wins 2.0%)</td><td><strong>+0.2266 (wins 4.0%)</strong></td><td>5.88 &rarr; <strong>2.98</strong></td></tr>
-    </tbody>
-  </table>
-
-  <h3>White Circle policy findings (training + held-out Hospital B audit)</h3>
-  <p>
-    While a simple numeric regex marked 100% of generated veto reasons as containing a digit, White Circle's semantic policy judge flagged
-    <strong>22.2% of scored completions (33.4% of vetoes)</strong> in GRPO Round 1 (and 22.5% / 34.3% in Round 2) under
-    <em>"Veto reason cites no chart value"</em> and <strong>0.07%</strong> under <em>"Reason contradicts decision"</em>, generating 16&ndash;18
-    additional GRPO training groups per round purely from reason-quality variance. Rather than trading away clinical performance, combining
-    White Circle's policy signal with reward v6 <strong>improved unseen Hospital B utility across all 6 simulated ICU wards</strong>
-    (+0.1275 &rarr; <strong>+0.1348</strong>).
-  </p>
-  <p>
-    In an independent <strong>held-out Hospital B White Circle audit</strong> (200 distinct unseen patients &times; 3 models = 600/600 checks scored,
-    0 errors, $1.50), White Circle GRPO (<code>grpo-wc-live-r1</code>) cut overall policy violations from <strong>17.0% &rarr; 14.0%</strong>
-    (&minus;17.6% relative reduction vs reward-only GRPO <code>grpo-live-v6-r1b</code>), cut kept-alarm violations to <strong>5.0%</strong>
-    (nearly half of Base's 9.6%), lowered veto flags from 33.4% pre-GRPO to <strong>23.0%</strong>, and achieved <strong>0.0% contradictions</strong>.
-  </p>
-  <p>
-    <strong>3-Policy Shock-Safety Ablation (<code>grpo-wc3-live-r1</code>, 5,760 White Circle checks, $14.40):</strong> Adding a third natural-language
-    White Circle safety policy &mdash; <em>"Veto ignores severe organ dysfunction or shock"</em> (Lactate &ge; 2.5, MAP &lt; 65, SBP &lt; 90,
-    Platelets &lt; 100, Bilirubin &ge; 2.0, or Creatinine &ge; 2.0 with abnormal vitals) &mdash; caught 738 unsafe vetoes during rollout (14.0%) and
-    measurably steered the model on unseen Hospital B: overall 3-policy audit violations dropped <strong>32.0% &rarr; 22.0% (&minus;31.3%)</strong>
-    (shock-safety violations <strong>18.0% &rarr; 11.0%, &minus;38.9%</strong>; 400/400 scored, 0 errors), sepsis catch rate rose to <strong>82.2%</strong>
-    (31.6% on-time 1st alert, beating the unvetoed screener alone), flu-season drop shrank <strong>&minus;72%</strong> (&minus;0.067 &rarr; &minus;0.018),
-    and 3-seed <code>judge_eval.py</code> reached <strong>+0.1129 &plusmn; 0.0238</strong> (+30.4% vs Base, 97.0% veto precision, beating
-    <code>grpo-wc-live-r1</code> on 2 of 3 seeds: +0.1215 s0 and +0.1311 s1). We select <code>grpo-wc-live-r1</code> as our primary submitted
-    checkpoint for its higher 3-seed mean (+0.1160 &plusmn; 0.0015), 16&times; tighter cross-draw stability, and 53% false-alarm reduction.
-  </p>
-
-  <h3>General-skills regression check (<code>eval/general_check.py</code>, 200 items, seed 0)</h3>
-  <table>
-    <thead>
-      <tr><th>Model</th><th>Sinks</th><th>Arithmetic</th><th>IFEval</th><th>Knowledge (MMLU)</th><th>Tools (valid JSON)</th><th>Overall</th></tr>
-    </thead>
-    <tbody>
-      <tr><td>Base <code>gpt-oss-20b</code></td><td>live</td><td>1.00</td><td>0.96</td><td>0.62</td><td>1.00 (1.00)</td><td><strong>0.895</strong></td></tr>
-      <tr><td>Hopper SFT / GRPO (before fix)</td><td>neutralized</td><td>0.00</td><td>0.24</td><td>0.10</td><td>0.00 (0.00)</td><td>0.065&ndash;0.085</td></tr>
-      <tr><td>Blackwell <code>grpo-live-v6-r1b</code></td><td>live</td><td>0.66</td><td><strong>0.96</strong></td><td><strong>0.70</strong></td><td><strong>1.00 (1.00)</strong></td><td>0.830</td></tr>
-      <tr class="hl"><td><strong>Blackwell <code>grpo-wc-live-r1</code></strong></td><td><strong>live</strong></td><td>0.68</td><td>0.94</td><td>0.68</td><td><strong>1.00 (1.00)</strong></td><td><strong>0.825</strong></td></tr>
-    </tbody>
-  </table>
-
-  <h3>Side test: Calibrated standalone LLM (<code>d/</code>)</h3>
-  <p>
-    Tuning a <code>P(alarm)</code> threshold (<code>tau = 0.66</code>) on held-out Hospital A-test for our earlier standalone SFT model
-    (<code>d/</code>) lifted Hospital B utility from &minus;0.040 to <strong>+0.1898</strong> (2.11 FA/pt-day), showing standalone LLMs fail
-    primarily from 50/50 training miscalibration. We did not select it as the main entry because <code>d/</code> had neutralized sinks
-    (general-skills collapse) and saw <code>ICULOS</code> in the chart header (78% alarm rate past hour 100, though it still led every
-    tabular baseline on stays &le;72h).
-  </p>
-
-  <h2>5. How to Reproduce (One-Click Copy)</h2>
-  <p>
-    Every step below runs from a clean checkout of the public fork (<code>lucyellu/halo</code>, branch <code>work</code>) with zero
-    extra model-specific installs required for evaluation (pure-NumPy LightGBM screener <code>lgbm_numpy.py</code> + vendored official
-    PhysioNet 2019 scorer <code>evaluate_sepsis_score.py</code>).
-  </p>
-
-  <div class="cmd-box">
-    <div class="cmd-head">
-      <span><strong>1. Quick CPU verification suite (~15 sec, no GPU needed)</strong> — zero Hospital A/B overlap, shortcut-free screener parity, manifest &amp; dry-run check</span>
-      <button type="button" class="copy-btn" data-copy-target="cmd-verify">Copy</button>
-    </div>
-    <pre id="cmd-verify">git clone -b work https://github.com/lucyellu/halo.git &amp;&amp; cd halo
-pytest -v competition/sepsis/test_submission.py</pre>
-  </div>
-
-  <div class="cmd-box">
-    <div class="cmd-head">
-      <span><strong>2. Full Hospital B evaluation (~11.6 min/seed on 1&times; H100, vLLM offline)</strong> — 3,000 fresh distinct Hospital B patients, base vs trained</span>
-      <button type="button" class="copy-btn" data-copy-target="cmd-eval">Copy</button>
-    </div>
-    <pre id="cmd-eval">python competition/sepsis/judge_eval.py \
-  --model unsloth/gpt-oss-20b-BF16 \
-  --seed 0 \
-  --out /tmp/sepsis-eval-base-s0
-
-python competition/sepsis/judge_eval.py \
-  --model lucy143/gpt-oss-20b-sepsis-veto \
-  --seed 0 \
-  --out /tmp/sepsis-eval-trained-s0</pre>
-  </div>
-
-  <div class="cmd-box">
-    <div class="cmd-head">
-      <span><strong>3. Optional: Evaluate against an existing vLLM server (<code>VLLM_SERVER_URL</code>)</strong></span>
-      <button type="button" class="copy-btn" data-copy-target="cmd-eval-url">Copy</button>
-    </div>
-    <pre id="cmd-eval-url">python competition/sepsis/judge_eval.py \
-  --base-url "$VLLM_SERVER_URL" \
-  --model lucy143/gpt-oss-20b-sepsis-veto \
-  --seed 0 \
-  --out /tmp/sepsis-eval-trained-s0</pre>
-  </div>
-
-  <div class="cmd-box">
-    <div class="cmd-head">
-      <span><strong>4. Full training reproduction on Modal (1&times; B200 live-sinks SFT + 1-round White Circle GRPO)</strong></span>
-      <button type="button" class="copy-btn" data-copy-target="cmd-train">Copy</button>
-    </div>
-    <pre id="cmd-train">MODAL_IMAGE_BUILDER_VERSION=2025.06 python -m modal run --detach competition/modal_port_veto.py::sft_live
-MODAL_IMAGE_BUILDER_VERSION=2025.06 python -m modal run --detach competition/modal_port_veto.py::grpo \
-  --rounds 1 --start-model /mnt/halo/port-veto/gpt-oss-20b/merged-sft-live \
-  --prefix grpo-wc-live --wc-weight 0.6 --target-true-share 0.52 \
-  --max-mixed 200 --max-unanimous 40 --lr 2e-6 --kl-beta 0.08 --live-sinks</pre>
-  </div>
-
-  <h2>6. Third-Party Materials &amp; Versions</h2>
-  <ul>
-    <li><strong>Base model:</strong> <code>unsloth/gpt-oss-20b-BF16</code> (BF16 mirror of <code>openai/gpt-oss-20b</code>, Apache 2.0).</li>
-    <li><strong>Clinical data:</strong> PhysioNet/Computing in Cardiology Challenge 2019 v1.0.0 (Reyna et al., 2020; CC BY 4.0). Zero MIMIC data used.</li>
-    <li><strong>Official scorer:</strong> <code>evaluate_sepsis_score.py</code> from the PhysioNet 2019 Challenge, vendored unchanged.</li>
-    <li><strong>Screener feature design:</strong> Adapted from Morrill et al. (2019), <em>"Can I get your Signature?"</em> (signature features + utility-gain target, stripped of time/count/missingness shortcuts).</li>
-    <li><strong>General-skills eval:</strong> <code>cais/mmlu</code> test split (MIT) + seeded programmatic arithmetic, IFEval, and tool-calling suites (<code>eval/general_check.py</code>).</li>
-    <li><strong>Framework:</strong> White Circle Halo 1.3.0 (<code>whitehalo==1.3.0</code>, images <code>public.ecr.aws/whitecircle/halo:{hopper,blackwell,vllm-0.32.0}-1.3.0</code>).</li>
-  </ul>
-
-  <h2>7. Platforms Used</h2>
-  <ul>
-    <li><strong>Modal (<code>modal</code>):</strong> All GPU post-training, vLLM rollouts, Hospital B evaluations, 3-seed judges' eval verification, WiSE-FT/CoT/replay ablations, and general-skills checks ran on Modal (1&times; H100 and 1&times; B200 containers with Halo 1.3.0 ECR images, outputs stored on Modal Volume <code>halo-runs</code>; calling code in <code>competition/modal_port_veto.py</code>). Total verified Modal spend across Dec 1&ndash;7: <strong>$95.84</strong> (<code>halo-port-veto</code>: $65.40; earlier <code>halo-trainability</code> exploration: $29.94; smoke check: $0.49).</li>
-    <li><strong>White Circle (<code>white-circle</code>):</strong> Used White Circle's Policy API (<code>whitecircle==0.1.0</code>, <code>POST /api/events</code>, region <code>us</code>; calling code in <code>competition/sepsis/score_wc_groups.py</code> and <code>competition/sepsis/audit_wc_hospital_b.py</code>) across <strong>10,600 policy checks ($26.50 total)</strong>: 2-policy offline GRPO (3,840 checks, $9.60), held-out 2-policy audit (600/600 scored, 0 errors, $1.50), 3&times;-scaled 3-policy shock-safety GRPO (5,760 checks, $14.40), and held-out 3-policy audit (400/400 scored, 0 errors, $1.00).</li>
-  </ul>
-
-  <h2>8. Limitations</h2>
-  <ul>
-    <li>Research prototype evaluated on retrospective ICU records (PhysioNet 2019); not validated for prospective clinical deployment.</li>
-    <li>Aggressive vetoing (<code>grpo-wc-live-r1</code>) trades off utility during extreme sepsis-prevalence surges (simulated 10.8% flu season, &minus;0.067 vs screener), whereas the conservative checkpoint (<code>grpo-live-v6-r1</code>) ties/beats the screener in all 6 units with smaller alert reduction.</li>
-    <li>No-reasoning template SFT reduced multi-step mental arithmetic accuracy (1.00 &rarr; 0.68) while keeping tool calling (1.00), instruction following (0.94), and MMLU knowledge (0.68) intact or improved.</li>
-  </ul>
-
-  <footer>
-    Team lead: @lucyellu · White Circle Halo Competition (<code>ft-gpt-oss</code>) · Code: <code>lucyellu/halo</code>
-  </footer>
+  <p>Base Nemotron scored 94.5% on a 200-item general-skills check. Trained-model results are pending.
+    The evaluation keeps the screener alert when an output cannot be parsed. These results come from a retrospective ICU simulation.</p>
+  <h2>Reproduce</h2>
+  <p>Run from the <code>work-nemotron</code> checkout in the Halo vLLM image on one H200. The measured base runs took about 18–20 minutes each.</p>
+  <pre><code>python3 competition/sepsis/judge_eval.py &bsol;
+  --model nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 &bsol;
+  --trust-remote-code --mamba-fp32 --chat-template "" --seed 0 --out /tmp/nemotron-base</code></pre>
+  <h2>Platforms used</h2>
+  <p>Modal ran the H200 baseline evaluations and the B200 Halo training. White Circle scored 1,920 completions
+    across 240 groups for reason grounding, decision consistency and severe-shock safety. The scoring script
+    retained 216 groups for offline GRPO.</p>
 </main>
-<script>
-  document.querySelectorAll('.copy-btn[data-copy-target]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const el = document.getElementById(btn.dataset.copyTarget);
-      if (!el) return;
-      try {
-        await navigator.clipboard.writeText(el.textContent.trim());
-        const orig = btn.textContent;
-        btn.textContent = 'Copied!';
-        setTimeout(() => { btn.textContent = orig; }, 1400);
-      } catch (_) {
-        btn.textContent = 'Select & Ctrl+C';
-      }
-    });
-  });
-</script>
 </body>
 </html>

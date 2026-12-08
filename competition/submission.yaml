@@ -34,7 +34,7 @@ partner_tracks: ["modal", "white-circle"]
 title: "Attention+Mamba LoRA SFT + 3-Policy White Circle GRPO clinical veto on Nemotron 3.5 Lightning for ICU sepsis alarm fatigue"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "We post-trained nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 (hybrid Mamba-2 + MoE + attention) with Halo 1.3.0 (Stage-1 Attention+Mamba LoRA SFT on q/k/v/o_proj + Mamba in_proj/out_proj, followed by Stage-2 offline DAPO GRPO combining clinical reward v6 with 3 White Circle clinical grounding and severe-shock safety policies) as an hourly clinical veto behind a shortcut-free LightGBM rebuild of the PhysioNet 2019 winning sepsis screener (no ICU stay time, no measurement counts, median-imputed NaNs). Trained strictly on Hospital A and evaluated across 3 independent seeds of 3,000 unseen Hospital B patients."
+description: "This private ft-nemotron draft adapts NVIDIA Nemotron 3.5 Lightning with Halo supervised fine-tuning and plans offline DAPO GRPO using three White Circle policies. Hospital A supplies training data, and Hospital B supplies three held-out evaluations."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -54,11 +54,11 @@ base_commit: "a7d02b5d56f41fd53ab51a26f8fa7770c5405388"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: "python3 competition/sepsis/judge_eval.py --model nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 --seed 0 --out /tmp/sepsis-eval-base && python3 competition/sepsis/judge_eval.py --model lucy143/nemotron-3.5-lightning-sepsis-veto --seed 0 --out /tmp/sepsis-eval-trained"
+  command: 'python3 competition/sepsis/judge_eval.py --model nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 --trust-remote-code --mamba-fp32 --chat-template "" --seed 0 --out /tmp/nemotron-base'
   config: "competition/sepsis/configs/grpo-wc3-nemotron-3.5-lightning.yaml"
   gpus: 1
   hardware: "H200"
-  minutes: 25
+  minutes: 20
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -68,34 +68,14 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: "PhysioNet 2019 official normalized utility (3-seed mean on 3,000 fresh Hospital B patients per seed)"
+  metric: "PhysioNet 2019 official normalized utility (held-out Hospital B)"
   unit: "utility"
-  baseline: 0.0866
-  value: 0.1160
-  repeats: 3
+  baseline: 0.0857
+  value: null
+  repeats: null
   seed: 0
-  conditions: "3 independent seeds (0, 1, 2) of competition/sepsis/judge_eval.py, each drawing 3,000 fresh distinct Hospital B patients (natural ~5.7% sepsis rate, never seen in training) behind pinned clean LightGBM screener (models/signature-clean, no ICULOS/HospAdmTime/counts/missingness), greedy vLLM decoding (temperature 0.0, max_tokens 96), gpt-oss-multiturn.jinja, 1x H100 (~11.6 min/seed). Per-seed utility (base -> grpo-wc-live-r1): s0 0.1028 -> 0.1177, s1 0.1007 -> 0.1156, s2 0.0564 -> 0.1148."
-  # Every point you measured, slowdowns included, and every point your category requires. A submission that
-  # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
-  # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
-  # and 128k.
-  points:
-    - {label: "judge_eval 3-seed mean official utility (seeds 0,1,2 x 3,000 B pts)", baseline: 0.0866, value: 0.1160}
-    - {label: "judge_eval seed 0 official utility (3,000 B pts)", baseline: 0.1028, value: 0.1177}
-    - {label: "judge_eval seed 1 official utility (3,000 B pts)", baseline: 0.1007, value: 0.1156}
-    - {label: "judge_eval seed 2 official utility (3,000 B pts)", baseline: 0.0564, value: 0.1148}
-    - {label: "judge_eval 3-seed false alarms per patient-day (lower better)", baseline: 4.70, value: 2.21}
-    - {label: "judge_eval 3-seed alerts per nurse per 12h shift (lower better)", baseline: 5.29, value: 2.61}
-    - {label: "judge_eval 3-seed SIRS look-alike FA/patient-day (lower better)", baseline: 5.82, value: 2.88}
-    - {label: "Hospital B M-sample utility (reweighted to B's 5.7% mix)", baseline: 0.1052, value: 0.1348}
-    - {label: "Typical B simulated ward utility (200 draws x 500 pts)", baseline: 0.0899, value: 0.1306}
-    - {label: "Older (>75) ward utility", baseline: 0.1058, value: 0.1353}
-    - {label: "Younger (<50) ward utility", baseline: 0.0805, value: 0.1014}
-    - {label: "Surgical-heavy ward utility", baseline: 0.0352, value: 0.1209}
-    - {label: "Medical-heavy ward utility", baseline: 0.1127, value: 0.1317}
-    - {label: "Flu season (10.8% septic) ward utility", baseline: 0.2928, value: 0.2266}
-    - {label: "Held-out Hospital B White Circle policy flag rate vs reward-only GRPO (lower better)", baseline: 0.170, value: 0.140}
-    - {label: "General-skills check overall (eval/general_check.py, 200 items)", baseline: 0.895, value: 0.825}
+  conditions: "Three base Nemotron runs on H200 across seeds 0, 1 and 2, with 3,000 patients per draw. Trained evaluation pending."
+  points: []
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -121,11 +101,11 @@ finetune:
   checkpoint: ""        # TODO before final_review: true -> https://huggingface.co/lucy143/nemotron-3.5-lightning-sepsis-veto
   recipe: "competition/sepsis/configs/grpo-wc3-nemotron-3.5-lightning.yaml"
   command: "bash competition/sepsis/train_nemotron_local.sh"
-  dataset: ""           # TODO before final_review: true -> https://huggingface.co/datasets/lucy143/halo-sepsis-veto-data
+  dataset: ""           # TODO before final_review: true -> https://huggingface.co/datasets/lucy143/halo-sepsis-veto-training
   dataset_code: "competition/sepsis/veto_port_data.py"
   generated_with: []
-  eval_command: "python3 competition/sepsis/judge_eval.py --model <MODEL_PATH> --seed <SEED> --out /tmp/sepsis-eval"
-  eval_data: "competition/sepsis/data/ch2019-setB.parquet"
+  eval_command: 'python3 competition/sepsis/judge_eval.py --model <MODEL_PATH> --trust-remote-code --mamba-fp32 --chat-template "" --seed <SEED> --out /tmp/nemotron-eval'
+  eval_data: "competition/sepsis/data/ch2019-setB.npz"
   post: ""              # TODO before final_review: true -> https://x.com/<handle>/status/<id>
 
 # ------------------------------------------------------------------------------------------------------------
@@ -134,7 +114,7 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: "Modal (competition/modal_port_veto.py: H100 + B200 GPU LoRA SFT/GRPO training, vLLM rollouts, 3-seed Hospital B evaluations, ablations, and general-skills checks on Halo 1.3.0 ECR images + halo-runs Volume; $95.84 verified spend Dec 1-7) and White Circle (competition/sepsis/score_wc_groups.py and audit_wc_hospital_b.py: POST /api/events Policy API across 2-policy and 3-policy shock-safety offline GRPO + held-out Hospital B audits; 10,600 checks, $26.50 total)."
+  used: "Modal ran the H200 baseline evaluations and rollouts and the B200 Halo SFT and offline GRPO jobs. White Circle scored 1,920 completions across 240 groups for grounding, consistency and severe-shock safety. 216 groups went to offline GRPO."
   url: ""
   video: ""
 
@@ -163,36 +143,25 @@ final_review: false
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
 trajectories:
-  - "https://huggingface.co/datasets/lucy143/halo-sepsis-veto-data/resolve/main/trajectories.tar.gz"
+  - "https://huggingface.co/datasets/lucy143/halo-sepsis-veto-training/resolve/main/trajectories.tar.gz"
 builds_on:
   - "PhysioNet/CinC Challenge 2019 sepsis dataset (Reyna et al., 2020, CC BY 4.0) and vendored official scorer evaluate_sepsis_score.py"
   - "Morrill et al. (2019), 'The Signature-Based Model for Early Detection of Sepsis from Electronic Health Records in the Intensive Care Unit' (feature design adapted for our shortcut-free screener)"
   - "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
   - "cais/mmlu (MIT) for the knowledge slice of eval/general_check.py"
-writeup: ""         # TODO before final_review: true -> https://huggingface.co/spaces/lucy143/halo-sepsis-veto
+writeup: ""         # TODO before final_review: true -> https://huggingface.co/spaces/lucy143/halo-nemotron-sepsis-veto
 artifacts:
-  - "competition/results/SUMMARY.md"
-  - "competition/results/port-veto/score-wc-live.json"
-  - "competition/results/port-veto/score-wc3-live.json"
-  - "competition/results/port-veto/wc-audit-hospital-b.json"
-  - "competition/results/port-veto/wc3-audit-hospital-b.json"
-  - "competition/results/judge-eval/base-s0.json"
-  - "competition/results/judge-eval/base-s1.json"
-  - "competition/results/judge-eval/base-s2.json"
-  - "competition/results/judge-eval/grpo-wc-live-r1-s0.json"
-  - "competition/results/judge-eval/grpo-wc-live-r1-s1.json"
-  - "competition/results/judge-eval/grpo-wc-live-r1-s2.json"
-  - "competition/results/judge-eval/grpo-wc3-live-r1-s0.json"
-  - "competition/results/judge-eval/grpo-wc3-live-r1-s1.json"
-  - "competition/results/judge-eval/grpo-wc3-live-r1-s2.json"
-  - "competition/results/general/base/summary.json"
-  - "competition/results/general/grpo-wc-live-r1/summary.json"
-  - "competition/results/general/grpo-wc3-live-r1/summary.json"
+  - "competition/results/nemotron/judge-base-s0.json"
+  - "competition/results/nemotron/judge-base-s1.json"
+  - "competition/results/nemotron/judge-base-s2.json"
+  - "competition/results/nemotron/general-base.json"
+  - "competition/results/nemotron/wc-stats.json"
+  - "competition/results/nemotron/raw_groups.jsonl.stats.json"
 agents:
   - {name: "Claude Code", model: "claude-opus-5-5"}
   - {name: "Antigravity", model: "Gemini"}
-notes: "PRIVATE DRAFT (final_review: false). Confirmed deadline Dec 13, 11:59 PM PT (Dec 14, 08:59 CET); pushes allowed after final_review: true until deadline. 3-seed judge_eval.py (base 0.0866 vs grpo-wc-live-r1 0.1160, +33.9%, 11.6 min/seed) and held-out Hospital B White Circle audit (600/600 scored, 17.0% -> 14.0%) verified."
-limitations: "Retrospective ICU dataset only (not cleared for clinical deployment). Aggressive vetoing (grpo-wc-live-r1) trades off utility under doubled sepsis prevalence (simulated 10.8% flu season, -0.0666 vs screener), whereas the gentler 60/40 GRPO variant (grpo-live-v6-r1) beats the screener in all 6 units including flu season with smaller alert reduction. No-reasoning SFT reduced mental arithmetic accuracy (1.00 -> 0.68) while keeping tool use (1.00), IFEval (0.94), and MMLU (0.68) intact or higher."
+notes: "Private draft. The three-seed base Nemotron results are measured. The trained comparison is pending."
+limitations: "Retrospective ICU simulation. Base Nemotron parsed about 27% of outputs. The evaluator keeps screener alerts when output is unparseable."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

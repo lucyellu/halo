@@ -1,0 +1,16 @@
+{
+ "prompts_rolled": 1600,
+ "true_prompts": 800,
+ "false_prompts": 800,
+ "samples": 12800,
+ "parse_rate": 0.9984,
+ "keep_alarm_rate": 0.3757,
+ "mean_v6_reward": -0.0512,
+ "mixed_true_found": 747,
+ "mixed_false_found": 762,
+ "kept_mixed_true": 108,
+ "kept_mixed_false": 92,
+ "kept_unanimous": 40,
+ "kept_total_groups": 240,
+ "seconds": 603.2
+}

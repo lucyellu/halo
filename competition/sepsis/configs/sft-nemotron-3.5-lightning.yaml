@@ -1,13 +1,13 @@
 # Standalone Halo 1.3.0 Stage-1 Attention+Mamba LoRA SFT recipe for ft-nemotron sepsis alarm veto.
 # Targets 6 attention layers (q/k/v/o_proj) and 23 Mamba-2 layers (in_proj/out_proj), freezing routed experts
 # so scripts/after_training/merge_peft_adapters.py --streaming exports a clean BF16 checkpoint.
-# Launch: python3 scripts/training/sft.py competition/sepsis/configs/sft-nemotron-3.5-lightning.yaml --report_to=none
+# Point dataset at a DatasetDict built from the released sft-train-bal.jsonl and sft-val.jsonl (train and validation).
 
 model_name_or_path: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
 dataset:
-  - lucy143/halo-sepsis-veto-data
+  - /tmp/halo-nemotron-veto/sft-hospital-a
 conversation_field: messages
-test_size: 0.05
+test_size: null
 use_peft: true
 lora_r: 32
 lora_alpha: 64

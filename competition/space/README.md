@@ -1,5 +1,5 @@
 ---
-title: Early Sepsis Alerts Without Crying Wolf (Halo ft-gpt-oss)
+title: Sepsis alert veto with Nemotron 3.5 Lightning
 emoji: 🩺
 colorFrom: blue
 colorTo: indigo
@@ -8,5 +8,5 @@ pinned: false
 license: apache-2.0
 ---
 
-Static writeup for the White Circle Halo Competition (`ft-gpt-oss`, partner tracks `modal` and `white-circle`).
+Static writeup for the White Circle Halo Competition (`ft-nemotron`, partner tracks `modal` and `white-circle`).
 Team lead: @lucyellu
