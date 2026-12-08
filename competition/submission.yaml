@@ -82,6 +82,7 @@ result:
   points:
     - {label: "judge_eval 3-seed mean official utility (seeds 0,1,2 x 3,000 B pts)", baseline: 0.0866, value: 0.1129}
     - {label: "judge_eval seed 0 official utility (3,000 B pts)", baseline: 0.1028, value: 0.1215}
+    - {label: "Stock Halo vLLM image seed 0 reproduction with cached weights", baseline: 0.1028, value: 0.1201}
     - {label: "judge_eval seed 1 official utility (3,000 B pts)", baseline: 0.1007, value: 0.1311}
     - {label: "judge_eval seed 2 official utility (3,000 B pts)", baseline: 0.0564, value: 0.0860}
     - {label: "judge_eval 3-seed false alarms per patient-day (lower better)", baseline: 4.70, value: 3.60}
@@ -175,6 +176,7 @@ builds_on:
   - "cais/mmlu (MIT) for the knowledge slice of eval/general_check.py"
 writeup: ""         # TODO before final_review: true -> https://huggingface.co/spaces/lucy143/halo-sepsis-veto
 artifacts:
+  - "competition/results/judge-eval/stock-seed0.json"
   - "competition/results/SUMMARY.md"
   - "competition/results/port-veto/score-wc-live.json"
   - "competition/results/port-veto/score-wc3-live.json"
@@ -196,7 +198,7 @@ agents:
   - {name: "Claude Code", model: "claude-opus-5-5"}
   - {name: "Antigravity", model: "Gemini"}
   - {name: "Codex", model: "GPT-6"}
-notes: "Private draft. Primary checkpoint: grpo-wc3-live-r1. Recorded Modal evaluations used the merged checkpoint directly. Verification from the public Hugging Face revision is pending publication."
+notes: "Private draft. Primary checkpoint: grpo-wc3-live-r1. The stock-image seed-0 pair took 22.6 minutes with cached weights on one H100. The trained model scored 0.1201 in the stock image and 0.1215 in the earlier seed-0 run. Verification from the public Hugging Face revision is pending publication."
 limitations: "Retrospective data and estimated alert burden. In the simulated 10.8% sepsis ward, utility was 0.2747 versus 0.2932 for the unvetoed screener. The 200-item general-skills score fell from 89.5% to 81.5%, with a regression on arithmetic. The policy audit used 200 cases sampled by the three-policy model decision and is not a prevalence estimate."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.

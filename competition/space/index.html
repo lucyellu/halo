@@ -365,6 +365,10 @@
     screener through <code>lgbm_numpy.py</code>, and calls the official PhysioNet scorer. Use the Halo training image for the CPU
     checks and to rebuild the archive from <code>ch2019-setB.parquet</code> with <code>python3 competition/sepsis/pack_judge_charts.py</code>.
   </p>
+  <p>
+    In a stock-image preflight with cached weights, the seed-0 pair took 22.6 minutes on one H100. The base scored
+    0.1028 and the trained checkpoint scored 0.1201. The earlier trained run scored 0.1215 on the same draw.
+  </p>
 
   <div class="cmd-box">
     <div class="cmd-head">

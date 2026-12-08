@@ -1,0 +1,36 @@
+{
+  "image": "public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0",
+  "hardware": "1x H100",
+  "seed": 0,
+  "patients": 3000,
+  "alarm_hours": 24361,
+  "screener_official_utility": 0.1033,
+  "run": "https://modal.com/apps/lucyellu/main/ap-G1Byk2VFWKZZqEEtJzGsvn",
+  "packages": {
+    "pandas": false,
+    "pyarrow": false,
+    "vllm": true
+  },
+  "checkpoint_access": "cached weights, Hugging Face offline and implicit token disabled",
+  "base": {
+    "model": "unsloth/gpt-oss-20b-BF16",
+    "official_utility": 0.1028,
+    "total_seconds": 714.7,
+    "valid_json_rate": 0.8523,
+    "false_alarms_per_patient_day": 4.677
+  },
+  "trained": {
+    "model": "grpo-wc3-live-r1",
+    "official_utility": 0.1201,
+    "total_seconds": 640.4,
+    "valid_json_rate": 1,
+    "false_alarms_per_patient_day": 3.649
+  },
+  "previous_trained_seed_0_official_utility": 0.1215,
+  "transformers_smoke": {
+    "image": "public.ecr.aws/whitecircle/halo:hopper-1.3.0",
+    "patients": 20,
+    "total_seconds": 93.6,
+    "run": "https://modal.com/apps/lucyellu/main/ap-Nda5gXxivgZta4uYP8WoiG"
+  }
+}

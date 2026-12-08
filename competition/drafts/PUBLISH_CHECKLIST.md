@@ -12,7 +12,7 @@ All competition deliverables are drafted privately inside `halo-private` (`final
 | X post (required for `ft-*`) | `competition/drafts/x_post.md` | Draft complete (`[WRITEUP_URL]` placeholder) |
 | Model card (`lucy143/gpt-oss-20b-sepsis-veto`) | `competition/drafts/MODEL_CARD.md` | Draft complete |
 | Dataset card (`lucy143/halo-sepsis-veto-training`) | `competition/drafts/DATASET_CARD.md` | Draft complete |
-| Reproducible judges' eval | `competition/sepsis/judge_eval.py` + `lgbm_numpy.py` | NumPy-only input and scoring; all three saved screener results matched without pandas or PyArrow. |
+| Reproducible judges' eval | `competition/sepsis/judge_eval.py` + `lgbm_numpy.py` | All three saved screener results matched. The stock-image seed-0 pair scored `0.1028 → 0.1201` in 22.6 minutes with cached weights. |
 
 ## Pre-staged right now (all PRIVATE — nothing published yet)
 
@@ -22,6 +22,7 @@ All competition deliverables are drafted privately inside `halo-private` (`final
    - The staged metadata and model card point to the three-policy checkpoint. The private model repository hit a storage cap on the earlier dry run, so the full-weight upload is pending.
 4. **3-seed `judge_eval.py` (both checkpoints verified):**
    - Primary (`grpo-wc3-live-r1`): `0.0866 → 0.1129` against base across three seeds, with 22% fewer estimated alerts per nurse per shift.
+   - Stock-image seed-0 preflight: `0.1028 → 0.1201` with no token or extra packages. The earlier trained seed-0 result was `0.1215`. See `competition/results/judge-eval/stock-seed0.json`.
    - Two-policy comparison (`grpo-wc-live-r1`): `0.1160` mean utility and 51% fewer estimated alerts, with fewer septic patients alerted by onset plus three hours.
 5. **Held-out Hospital B White Circle audits:** **DONE** (`600/600` 2-policy `17.0% → 14.0%`, `400/400` 3-policy `32.0% → 22.0%`, 0% contradictions).
 6. **Track 2 (`ft-nemotron` on `work-nemotron`):** Experimental private draft (`final_review: false`). Stage and evaluate the Nemotron checkpoint before considering a separate submission.
