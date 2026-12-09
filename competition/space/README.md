@@ -8,7 +8,7 @@ pinned: false
 license: apache-2.0
 ---
 
-Static writeup for the White Circle Halo Competition (`ft-gpt-oss`, partner tracks `modal` and `white-circle`).
+Static writeup for the White Circle Halo Competition (`ft-gpt-oss`, best-use tracks `modal`, `white-circle`, `nebius` and `openrouter`).
 Team lead: @lucyellu
 
 Selected checkpoint: `grpo-wc3-live-r1`.

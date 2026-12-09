@@ -4,7 +4,7 @@
 
 - Track: `ft-gpt-oss`
 - Model: `unsloth/gpt-oss-20b-BF16`
-- Best-use tracks: `modal`, `white-circle`
+- Best-use tracks: `modal`, `white-circle`, `nebius`, `openrouter`
 - Team lead: `@lucyellu`
 - Branch of the public fork that holds the final code: `work`
 
