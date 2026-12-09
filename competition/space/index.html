@@ -213,7 +213,7 @@
   <p>
     For the submitted model we added a third policy, <em>"Veto ignores severe organ dysfunction or shock"</em> (lactate &ge; 2.5,
     MAP &lt; 65, SBP &lt; 90, platelets &lt; 100, bilirubin &ge; 2.0, or creatinine &ge; 2.0 with abnormal vitals). On 5,760 checks it
-    flagged <strong>738 unsafe vetoes (14.0% of the 5,284 scored)</strong>, and 83 of 683 training groups differed only on the
+    flagged <strong>738 vetoes despite those signs (14.0% of the 5,284 scored)</strong>, and 83 of 683 training groups differed only on the
     White Circle score.
   </p>
   <p>
@@ -225,11 +225,15 @@
     retraining needs no White Circle key.
   </p>
 
-  <h2>6. Our top-scoring model is not the one we shipped</h2>
+  <h2>6. Two policies vetoed too many alarms; a third fixed it</h2>
   <p>
-    The two-policy model (<code>grpo-wc-live-r1</code>) had the best numbers on paper: the highest utility and half the false alarms.
-    It also alerted fewer septic patients in time (75.6% by onset + 3 h, against 82.2%) and drew more policy flags. On the same 200 hospital B audit cases, the three-policy
-    model cut White Circle flags from 32% to 22%. We shipped the three-policy model.
+    Every false alarm has a cost: someone goes to the bedside to recheck, and after enough of them the alarm stops being
+    trusted. So the reward pays the model for removing false alarms, and the official utility score rewards that too. Our first
+    White Circle run, with two policies (<code>grpo-wc-live-r1</code>), pushed it too far. It removed half the false alarms and
+    posted the highest utility, but it also vetoed alarms on patients who were becoming septic: 75.6% were alerted by onset + 3 h,
+    against 83.8% for the screener alone, and the audit flagged it for vetoing patients in shock. That is why we added the shock
+    policy from section 5 and retrained. The three-policy model removes fewer false alarms but
+    alerts 82.2% in time, and on the same 200 hospital B audit cases its White Circle flags fell from 32% to 22%. We shipped it.
   </p>
   <table>
     <thead>

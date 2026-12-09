@@ -78,7 +78,7 @@ And gpt-oss alone as the alarm scored below zero at the new hospital. So the LLM
 <!-- post -->
 4/ We put @whitecircle_ai policy checks inside the GRPO reward.
 
-Our top-scoring run alerted fewer septic patients on time, and White Circle flagged 32% of its reasons. A third policy, on shock, cut flags to 22% and alerted 82% on time vs 76%. We shipped that one.
+With two policies the model vetoed too many alarms, and some septic patients slipped by (76% alerted on time). A third policy, on shock, brought that to 82% and cut White Circle flags from 32% to 22%.
 <!-- /post -->
 
 <!-- post -->
