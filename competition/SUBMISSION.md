@@ -1,10 +1,10 @@
-# Submission (Private Draft)
+# Submission
 
 ## Track
 
 - Track: `ft-gpt-oss`
 - Model: `unsloth/gpt-oss-20b-BF16`
-- Best-use tracks are listed in [`submission.yaml`](submission.yaml) under `partner_tracks`.
+- Best-use tracks: `modal`, `white-circle`, `nebius`, `openrouter`, `firecrawl`, `lovable` (see [`submission.yaml`](submission.yaml) under `partner_tracks`).
 - Team lead: `@lucyellu`
 - Branch of the public fork that holds the final code: `work`
 

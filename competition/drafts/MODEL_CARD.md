@@ -16,7 +16,7 @@ datasets:
 # gpt-oss-20b Sepsis Alarm Veto (White Circle Halo Competition)
 
 > **Submitted for the White Circle Halo Competition (`ft-gpt-oss` track).**
-> Team lead: `@lucyellu` · Writeup: `https://huggingface.co/spaces/lucy143/halo-sepsis-veto` · Code: `https://github.com/lucyellu/halo`
+> Team lead: `@lucyellu` · Writeup: `https://huggingface.co/spaces/lucy143/halo-sepsis-veto` · Code: `https://github.com/lucyellu/halo/tree/work` · Live Demo: `https://catching-sepsis-sooner.lovable.app`
 
 ## What this model does
 
