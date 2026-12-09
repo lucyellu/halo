@@ -1,5 +1,5 @@
 # X post draft
 
-We trained gpt-oss-20b with Halo + 3 White Circle policies to veto ICU sepsis alarms. On an unseen hospital it cut false alarms 24%, and 97% of the alarms it silenced were false. Utility rose 0.087 → 0.113 over 3 seeds.
+We trained gpt-oss-20b with Halo and White Circle policy rewards. In held-out ICU replays it cut false alarms 23.6% vs. the base model. Alerts by onset +3h went from 80.4% to 79.4% vs. the screener alone.
 
 https://huggingface.co/spaces/lucy143/halo-sepsis-veto @whitecircle_ai #HaloCompetition

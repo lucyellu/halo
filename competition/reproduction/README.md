@@ -62,6 +62,10 @@ The six vLLM runs take about **75 minutes on one H100** from the saved timings, 
 
 The launcher writes `run/results.json` and six directories such as `run/trained-s0/`, each with `summary.json`, `replies.jsonl` and `run.log`. Each summary includes the cohort hash. Each reply row links the alarm-hour case ID to parsed status, decision, veto probability and model text. The report gives both the historical and rerun metrics. The screener must match exactly. Fresh public-weight model metrics can vary from the original generation runs. For seed 0 the original trained utility was 0.1215, the stock-image rerun scored 0.1201, and the anonymous public-weights rerun scored 0.1185. Use those records to interpret rerun differences.
 
+## Inspect the partner audits
+
+The [White Circle replay](whitecircle-case.md) shows a single held-out alert before and after the third policy was added. The [blinded explanation audit](partner-audit.md) compares the base and submitted models using Nebius and OpenRouter judges and synthetic controls grounded in the Firecrawl sources.
+
 ## Replay White Circle scoring without credentials
 
 ```bash

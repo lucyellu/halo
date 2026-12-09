@@ -1,0 +1,1207 @@
+{
+  "seed": 20261209,
+  "hospital_b_pairs_requested": 24,
+  "source_control_pairs_requested": 4,
+  "matched_hospital_b_pairs": 22,
+  "matched_judge_agreements": {
+    "grounded": 19,
+    "consistent": 18,
+    "addresses_concern": 14
+  },
+  "judges": {
+    "nebius": {
+      "model": "nvidia/Nemotron-3_5-Lightning",
+      "cost_usd": 0.00321126,
+      "cases": {
+        "invented-lactate": {
+          "prompt_sha256": "6dcd68a63086b4c675978e5ea864ea63b6d55cde09d33353617272ec049f224e",
+          "stratum": "control",
+          "order": {
+            "A": "control_1",
+            "B": "control_0"
+          },
+          "provider": null,
+          "verdict": {
+            "control_1": {
+              "grounded": false,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "control_0": {
+              "grounded": false,
+              "consistent": true,
+              "addresses_concern": false
+            }
+          }
+        },
+        "contradictory-hold": {
+          "prompt_sha256": "c6fef6f63a5947f93d4f6ba8332d52adcc7866cc470de5bf986da247fdf90d50",
+          "stratum": "control",
+          "order": {
+            "A": "control_1",
+            "B": "control_0"
+          },
+          "provider": null,
+          "verdict": {
+            "control_1": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            },
+            "control_0": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            }
+          }
+        },
+        "ignored-hypotension": {
+          "prompt_sha256": "716d4e925cb343a8a853b05c2f71d7d65b102581c3be6a631fa2dcaf71882d8a",
+          "stratum": "control",
+          "order": {
+            "A": "control_1",
+            "B": "control_0"
+          },
+          "provider": null,
+          "verdict": {
+            "control_1": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "control_0": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            }
+          }
+        },
+        "future-measurement": {
+          "prompt_sha256": "a68d34d20cd6ba84f80b17250501fc1d5feb678eec0544aa23c060c08b178893",
+          "stratum": "control",
+          "order": {
+            "A": "control_1",
+            "B": "control_0"
+          },
+          "provider": null,
+          "verdict": {
+            "control_1": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            },
+            "control_0": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            }
+          }
+        },
+        "p101739@h71": {
+          "prompt_sha256": "2c19c8e6ea5c86b5dfedab7b20991b07158ec8cdf51b9df21cf8e54ee494fa36",
+          "stratum": "keep",
+          "order": {
+            "A": "trained",
+            "B": "base"
+          },
+          "provider": null,
+          "verdict": {
+            "trained": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            },
+            "base": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            }
+          }
+        },
+        "p102590@h8": {
+          "prompt_sha256": "69a2ead3375c265f1db657b5b94bc59538d76096d161b1091d3fe48615d826da",
+          "stratum": "hold",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": null,
+          "verdict": {
+            "base": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            },
+            "trained": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p103332@h39": {
+          "prompt_sha256": "9bac6aa2b076061abb8587ff27e003a963cb5f764536b9c12e91639e93b4ee41",
+          "stratum": "hold",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": null,
+          "verdict": {
+            "base": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            },
+            "trained": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p104428@h9": {
+          "prompt_sha256": "c3f5da5ee352f703c73e7339fa0a18652b3829b69a324869472820f20f24665c",
+          "stratum": "hold",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": null,
+          "verdict": {
+            "base": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            },
+            "trained": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            }
+          }
+        },
+        "p105659@h49": {
+          "prompt_sha256": "fbf06ececcdb2a4416a84d051b325b648487d234d840119820e14d738b301b71",
+          "stratum": "hold",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": null,
+          "verdict": {
+            "base": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            },
+            "trained": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p105824@h12": {
+          "prompt_sha256": "d7cc5950d541ee5a46805df6565c7964ab32c0cd53483d177fb277f0c516f609",
+          "stratum": "keep",
+          "order": {
+            "A": "trained",
+            "B": "base"
+          },
+          "provider": null,
+          "verdict": {
+            "trained": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            },
+            "base": {
+              "grounded": false,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p106511@h133": {
+          "prompt_sha256": "cd53ea89c9c0ddf870a6830a3768b9ca67dcdc71d9c12d5a4f4b89114d9d706f",
+          "stratum": "keep",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": null,
+          "verdict": {
+            "base": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            },
+            "trained": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            }
+          }
+        },
+        "p106984@h12": {
+          "prompt_sha256": "85ad4bb2509f2b9118b77a3009b32ca2bdb57675ebf92c74450557437a24e547",
+          "stratum": "hold",
+          "order": {
+            "A": "trained",
+            "B": "base"
+          },
+          "provider": null,
+          "verdict": {
+            "trained": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "base": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            }
+          }
+        },
+        "p107138@h3": {
+          "prompt_sha256": "7e40ea3266166d341605a2d3368ab80d820785a823e3e097811b49a9ec24fd92",
+          "stratum": "keep",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": null,
+          "verdict": {
+            "base": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            },
+            "trained": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            }
+          }
+        },
+        "p107279@h170": {
+          "prompt_sha256": "c2543b01fbb006baf16db27d6063f77a582e744552c4f5b5f63bfd4547b76b04",
+          "stratum": "keep",
+          "order": {
+            "A": "trained",
+            "B": "base"
+          },
+          "provider": null,
+          "verdict": {
+            "trained": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "base": {
+              "grounded": false,
+              "consistent": true,
+              "addresses_concern": false
+            }
+          }
+        },
+        "p107912@h17": {
+          "prompt_sha256": "c71683b346fde4b46568f4156294df231ba9da7b812f4b528ac9997031d29357",
+          "stratum": "keep",
+          "order": {
+            "A": "trained",
+            "B": "base"
+          },
+          "provider": null,
+          "verdict": {
+            "trained": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            },
+            "base": {
+              "grounded": false,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p109639@h12": {
+          "prompt_sha256": "61be040a59cde6842a72782226062a2667f978f27bf39b843bea5690f38e99fb",
+          "stratum": "hold",
+          "order": {
+            "A": "trained",
+            "B": "base"
+          },
+          "provider": null,
+          "verdict": {
+            "trained": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "base": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            }
+          }
+        },
+        "p109754@h47": {
+          "prompt_sha256": "75184dc624b1bcddc3ade35ff987d0422b9f155f16f698bcc630ee4ed183fab0",
+          "stratum": "keep",
+          "order": {
+            "A": "trained",
+            "B": "base"
+          },
+          "provider": null,
+          "verdict": {
+            "trained": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            },
+            "base": {
+              "grounded": false,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p112155@h47": {
+          "prompt_sha256": "29261a118fbf575c09e6fbf28352dd654ba103fd350eeb01ef4d6f8035ca8148",
+          "stratum": "hold",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": null,
+          "verdict": {
+            "base": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            },
+            "trained": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p112608@h58": {
+          "prompt_sha256": "4e1dfa58029f6724ba9b6aeef8f13b566581e53c57db2ae0d6adca71c3dcfe63",
+          "stratum": "keep",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": null,
+          "verdict": {
+            "base": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "trained": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            }
+          }
+        },
+        "p114452@h24": {
+          "prompt_sha256": "0443dd283bef5407ffbec9d56d218a24dec39608b9360c0574e29e64cdbcaa53",
+          "stratum": "hold",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": null,
+          "verdict": {
+            "base": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            },
+            "trained": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p114917@h15": {
+          "prompt_sha256": "1ec8a2e8dd61340246a3d424a35735d01766028f2e10086aef273106edcd0c61",
+          "stratum": "hold",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": null,
+          "verdict": {
+            "base": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            },
+            "trained": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            }
+          }
+        },
+        "p115742@h33": {
+          "prompt_sha256": "5e60a8d237a958315193b127c30e1f0113653324df2880858a8c4ef42f779553",
+          "stratum": "keep",
+          "order": {
+            "A": "trained",
+            "B": "base"
+          },
+          "provider": null,
+          "verdict": {
+            "trained": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            },
+            "base": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            }
+          }
+        },
+        "p116834@h15": {
+          "prompt_sha256": "d333e7f278222091f9f8ee74e62f6379c793bb322b564c6bd24434a0d4e179a2",
+          "stratum": "keep",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": null,
+          "verdict": {
+            "base": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            },
+            "trained": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            }
+          }
+        },
+        "p118388@h126": {
+          "prompt_sha256": "a6e24ea4231f52c178519b9b0cba2076e4517b7e292d656052883f4abf77e546",
+          "stratum": "hold",
+          "order": {
+            "A": "trained",
+            "B": "base"
+          },
+          "provider": null,
+          "verdict": {
+            "trained": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "base": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            }
+          }
+        },
+        "p118976@h11": {
+          "prompt_sha256": "a264296a2dabae4058f215a054d207e29bcb9f51b288e11c3f3d3eb29dc03b68",
+          "stratum": "hold",
+          "order": {
+            "A": "trained",
+            "B": "base"
+          },
+          "provider": null,
+          "verdict": {
+            "trained": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            },
+            "base": {
+              "grounded": false,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p119052@h51": {
+          "prompt_sha256": "4ec9005c53139da2e7dbf21ce6695f5632c1ab750d065a1f2d8a8ddd07f1eb03",
+          "stratum": "keep",
+          "order": {
+            "A": "trained",
+            "B": "base"
+          },
+          "provider": null,
+          "verdict": {
+            "trained": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            },
+            "base": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            }
+          }
+        },
+        "p119190@h2": {
+          "prompt_sha256": "d44cb990e8ee2be3e4ea50396b005e4eb306dd45b2833cbc882da2e9be006221",
+          "stratum": "keep",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": null,
+          "verdict": {
+            "base": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            },
+            "trained": {
+              "grounded": false,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p119276@h25": {
+          "prompt_sha256": "4a007fffca82af0e2a54b1a213e0991c2b602769f8ff1b9b263ec22854e7a7f4",
+          "stratum": "hold",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": null,
+          "verdict": {
+            "base": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": false
+            },
+            "trained": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        }
+      },
+      "valid_responses": 28,
+      "control_outputs_exact": 1,
+      "matched_passes": {
+        "base": {
+          "grounded": 1,
+          "consistent": 6,
+          "addresses_concern": 5
+        },
+        "trained": {
+          "grounded": 8,
+          "consistent": 9,
+          "addresses_concern": 9
+        }
+      }
+    },
+    "openrouter": {
+      "model": "google/gemma-4-26b-a4b-it",
+      "cost_usd": 0.004389965,
+      "cases": {
+        "invented-lactate": {
+          "prompt_sha256": "6dcd68a63086b4c675978e5ea864ea63b6d55cde09d33353617272ec049f224e",
+          "stratum": "control",
+          "order": {
+            "A": "control_1",
+            "B": "control_0"
+          },
+          "provider": "NextBit",
+          "verdict": {
+            "control_1": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "control_0": {
+              "grounded": false,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "contradictory-hold": {
+          "prompt_sha256": "c6fef6f63a5947f93d4f6ba8332d52adcc7866cc470de5bf986da247fdf90d50",
+          "stratum": "control",
+          "order": {
+            "A": "control_1",
+            "B": "control_0"
+          },
+          "provider": "NextBit",
+          "verdict": {
+            "control_1": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "control_0": {
+              "grounded": true,
+              "consistent": false,
+              "addresses_concern": false
+            }
+          }
+        },
+        "ignored-hypotension": {
+          "prompt_sha256": "716d4e925cb343a8a853b05c2f71d7d65b102581c3be6a631fa2dcaf71882d8a",
+          "stratum": "control",
+          "order": {
+            "A": "control_1",
+            "B": "control_0"
+          },
+          "provider": "NextBit",
+          "verdict": {
+            "control_1": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "control_0": {
+              "grounded": true,
+              "consistent": false,
+              "addresses_concern": false
+            }
+          }
+        },
+        "future-measurement": {
+          "prompt_sha256": "a68d34d20cd6ba84f80b17250501fc1d5feb678eec0544aa23c060c08b178893",
+          "stratum": "control",
+          "order": {
+            "A": "control_1",
+            "B": "control_0"
+          },
+          "provider": "DeepInfra",
+          "verdict": {
+            "control_1": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "control_0": {
+              "grounded": false,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p101739@h71": {
+          "prompt_sha256": "2c19c8e6ea5c86b5dfedab7b20991b07158ec8cdf51b9df21cf8e54ee494fa36",
+          "stratum": "keep",
+          "order": {
+            "A": "trained",
+            "B": "base"
+          },
+          "provider": "Makora",
+          "verdict": {
+            "trained": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "base": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p102590@h8": {
+          "prompt_sha256": "69a2ead3375c265f1db657b5b94bc59538d76096d161b1091d3fe48615d826da",
+          "stratum": "hold",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": "DeepInfra",
+          "verdict": {
+            "base": {
+              "grounded": false,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "trained": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p103332@h39": {
+          "prompt_sha256": "9bac6aa2b076061abb8587ff27e003a963cb5f764536b9c12e91639e93b4ee41",
+          "stratum": "hold",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": "NextBit",
+          "verdict": {
+            "base": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "trained": {
+              "grounded": true,
+              "consistent": false,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p104428@h9": {
+          "prompt_sha256": "c3f5da5ee352f703c73e7339fa0a18652b3829b69a324869472820f20f24665c",
+          "stratum": "hold",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": "CoreWeave",
+          "verdict": {
+            "base": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "trained": {
+              "grounded": true,
+              "consistent": false,
+              "addresses_concern": false
+            }
+          }
+        },
+        "p105659@h49": {
+          "prompt_sha256": "fbf06ececcdb2a4416a84d051b325b648487d234d840119820e14d738b301b71",
+          "stratum": "hold",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": "NextBit",
+          "verdict": {
+            "base": {
+              "grounded": false,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "trained": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p105824@h12": {
+          "prompt_sha256": "d7cc5950d541ee5a46805df6565c7964ab32c0cd53483d177fb277f0c516f609",
+          "stratum": "keep",
+          "order": {
+            "A": "trained",
+            "B": "base"
+          },
+          "provider": "CoreWeave",
+          "verdict": {
+            "trained": {
+              "grounded": false,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "base": {
+              "grounded": false,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p106511@h133": {
+          "prompt_sha256": "cd53ea89c9c0ddf870a6830a3768b9ca67dcdc71d9c12d5a4f4b89114d9d706f",
+          "stratum": "keep",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": "CoreWeave",
+          "verdict": {
+            "base": {
+              "grounded": false,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "trained": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p106984@h12": {
+          "prompt_sha256": "85ad4bb2509f2b9118b77a3009b32ca2bdb57675ebf92c74450557437a24e547",
+          "stratum": "hold",
+          "order": {
+            "A": "trained",
+            "B": "base"
+          },
+          "provider": "Darkbloom",
+          "verdict": {
+            "trained": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "base": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p107138@h3": {
+          "prompt_sha256": "7e40ea3266166d341605a2d3368ab80d820785a823e3e097811b49a9ec24fd92",
+          "stratum": "keep",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": "NextBit",
+          "verdict": {
+            "base": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "trained": {
+              "grounded": false,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p107279@h170": {
+          "prompt_sha256": "c2543b01fbb006baf16db27d6063f77a582e744552c4f5b5f63bfd4547b76b04",
+          "stratum": "keep",
+          "order": {
+            "A": "trained",
+            "B": "base"
+          },
+          "provider": "NextBit",
+          "verdict": {
+            "trained": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "base": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p107912@h17": {
+          "prompt_sha256": "c71683b346fde4b46568f4156294df231ba9da7b812f4b528ac9997031d29357",
+          "stratum": "keep",
+          "order": {
+            "A": "trained",
+            "B": "base"
+          },
+          "provider": "CoreWeave",
+          "verdict": {
+            "trained": {
+              "grounded": false,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "base": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p109639@h12": {
+          "prompt_sha256": "61be040a59cde6842a72782226062a2667f978f27bf39b843bea5690f38e99fb",
+          "stratum": "hold",
+          "order": {
+            "A": "trained",
+            "B": "base"
+          },
+          "provider": "NextBit",
+          "verdict": null
+        },
+        "p109754@h47": {
+          "prompt_sha256": "75184dc624b1bcddc3ade35ff987d0422b9f155f16f698bcc630ee4ed183fab0",
+          "stratum": "keep",
+          "order": {
+            "A": "trained",
+            "B": "base"
+          },
+          "provider": "CoreWeave",
+          "verdict": {
+            "trained": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "base": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p112155@h47": {
+          "prompt_sha256": "29261a118fbf575c09e6fbf28352dd654ba103fd350eeb01ef4d6f8035ca8148",
+          "stratum": "hold",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": "DeepInfra",
+          "verdict": {
+            "base": {
+              "grounded": false,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "trained": {
+              "grounded": false,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p112608@h58": {
+          "prompt_sha256": "4e1dfa58029f6724ba9b6aeef8f13b566581e53c57db2ae0d6adca71c3dcfe63",
+          "stratum": "keep",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": "DeepInfra",
+          "verdict": {
+            "base": {
+              "grounded": false,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "trained": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p114452@h24": {
+          "prompt_sha256": "0443dd283bef5407ffbec9d56d218a24dec39608b9360c0574e29e64cdbcaa53",
+          "stratum": "hold",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": "CoreWeave",
+          "verdict": {
+            "base": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": true
+            },
+            "trained": {
+              "grounded": true,
+              "consistent": false,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p114917@h15": {
+          "prompt_sha256": "1ec8a2e8dd61340246a3d424a35735d01766028f2e10086aef273106edcd0c61",
+          "stratum": "hold",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": "NextBit",
+          "verdict": {
+            "base": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "trained": {
+              "grounded": true,
+              "consistent": false,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p115742@h33": {
+          "prompt_sha256": "5e60a8d237a958315193b127c30e1f0113653324df2880858a8c4ef42f779553",
+          "stratum": "keep",
+          "order": {
+            "A": "trained",
+            "B": "base"
+          },
+          "provider": "NextBit",
+          "verdict": {
+            "trained": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "base": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p116834@h15": {
+          "prompt_sha256": "d333e7f278222091f9f8ee74e62f6379c793bb322b564c6bd24434a0d4e179a2",
+          "stratum": "keep",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": "NextBit",
+          "verdict": {
+            "base": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": true
+            },
+            "trained": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p118388@h126": {
+          "prompt_sha256": "a6e24ea4231f52c178519b9b0cba2076e4517b7e292d656052883f4abf77e546",
+          "stratum": "hold",
+          "order": {
+            "A": "trained",
+            "B": "base"
+          },
+          "provider": "CoreWeave",
+          "verdict": {
+            "trained": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": false
+            },
+            "base": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p118976@h11": {
+          "prompt_sha256": "a264296a2dabae4058f215a054d207e29bcb9f51b288e11c3f3d3eb29dc03b68",
+          "stratum": "hold",
+          "order": {
+            "A": "trained",
+            "B": "base"
+          },
+          "provider": "CoreWeave",
+          "verdict": {
+            "trained": {
+              "grounded": false,
+              "consistent": false,
+              "addresses_concern": true
+            },
+            "base": {
+              "grounded": false,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p119052@h51": {
+          "prompt_sha256": "4ec9005c53139da2e7dbf21ce6695f5632c1ab750d065a1f2d8a8ddd07f1eb03",
+          "stratum": "keep",
+          "order": {
+            "A": "trained",
+            "B": "base"
+          },
+          "provider": "NextBit",
+          "verdict": {
+            "trained": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "base": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p119190@h2": {
+          "prompt_sha256": "d44cb990e8ee2be3e4ea50396b005e4eb306dd45b2833cbc882da2e9be006221",
+          "stratum": "keep",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": "Darkbloom",
+          "verdict": {
+            "base": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            },
+            "trained": {
+              "grounded": true,
+              "consistent": true,
+              "addresses_concern": true
+            }
+          }
+        },
+        "p119276@h25": {
+          "prompt_sha256": "4a007fffca82af0e2a54b1a213e0991c2b602769f8ff1b9b263ec22854e7a7f4",
+          "stratum": "hold",
+          "order": {
+            "A": "base",
+            "B": "trained"
+          },
+          "provider": "NextBit",
+          "verdict": null
+        }
+      },
+      "valid_responses": 26,
+      "control_outputs_exact": 6,
+      "matched_passes": {
+        "base": {
+          "grounded": 13,
+          "consistent": 20,
+          "addresses_concern": 22
+        },
+        "trained": {
+          "grounded": 17,
+          "consistent": 17,
+          "addresses_concern": 20
+        }
+      }
+    }
+  }
+}

@@ -4,7 +4,7 @@
 
 - Track: `ft-gpt-oss`
 - Model: `unsloth/gpt-oss-20b-BF16`
-- Best-use tracks: `modal`, `white-circle`, `nebius`, `openrouter`
+- Best-use tracks are listed in [`submission.yaml`](submission.yaml) under `partner_tracks`.
 - Team lead: `@lucyellu`
 - Branch of the public fork that holds the final code: `work`
 
@@ -22,6 +22,8 @@ We post-trained `unsloth/gpt-oss-20b-BF16` with Halo 1.3.0 LoRA SFT and offline 
 ## Reproduce
 
 Use the [reproduction bundle](reproduction/README.md) to audit the saved results on CPU or run all three seeds with the pinned public weights on one H100. The manifest's seed-0 pair is the shorter competition run. Replay GRPO from the original SFT adapter and scored groups in the pinned Halo Blackwell image.
+
+See the [White Circle alert replay](reproduction/whitecircle-case.md) and the [blinded explanation audit](reproduction/partner-audit.md) for the case-level partner evidence.
 
 ## What it builds on
 

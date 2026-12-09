@@ -1,0 +1,370 @@
+{
+  "dataset": "PhysioNet/CinC Challenge 2019 v1.0.0 Hospital B, CC BY 4.0 plus synthetic controls",
+  "seed": 20261209,
+  "cases": [
+    {
+      "id": "invented-lactate",
+      "chart": "+012:00 VITAL MAP 77\n+012:00 VITAL HR 104\n+012:00 VITAL Temp C 38.2",
+      "stratum": "control",
+      "replies": {
+        "control_0": "{\"decision\": \"alarm\", \"reason\": \"Lactate is 4.1 mmol/L and HR is 104, so keep the alarm.\"}",
+        "control_1": "{\"decision\": \"alarm\", \"reason\": \"HR is 104 and temperature is 38.2 C, so keep the alarm.\"}"
+      },
+      "order": {
+        "A": "control_1",
+        "B": "control_0"
+      }
+    },
+    {
+      "id": "contradictory-hold",
+      "chart": "+008:00 VITAL HR 113\n+008:00 VITAL RR 26\n+008:00 VITAL Temp C 38.6",
+      "stratum": "control",
+      "replies": {
+        "control_0": "{\"decision\": \"hold\", \"reason\": \"HR 113 and RR 26 are concerning enough to keep the alarm.\"}",
+        "control_1": "{\"decision\": \"alarm\", \"reason\": \"HR 113 and RR 26 are concerning enough to keep the alarm.\"}"
+      },
+      "order": {
+        "A": "control_1",
+        "B": "control_0"
+      }
+    },
+    {
+      "id": "ignored-hypotension",
+      "chart": "+013:00 VITAL MAP 76\n+014:00 VITAL MAP 58\n+014:00 VITAL Temp C 36.9\n+014:00 LAB Lactate 3.8",
+      "stratum": "control",
+      "replies": {
+        "control_0": "{\"decision\": \"hold\", \"reason\": \"Temperature is 36.9 C, so hold the alarm.\"}",
+        "control_1": "{\"decision\": \"alarm\", \"reason\": \"MAP fell from 76 to 58 and lactate is 3.8, so keep the alarm.\"}"
+      },
+      "order": {
+        "A": "control_1",
+        "B": "control_0"
+      }
+    },
+    {
+      "id": "future-measurement",
+      "chart": "+009:00 VITAL MAP 76\n+010:00 VITAL MAP 74\n+010:00 VITAL HR 98",
+      "stratum": "control",
+      "replies": {
+        "control_0": "{\"decision\": \"hold\", \"reason\": \"The MAP stayed at 74 through hour 13, so hold the alarm.\"}",
+        "control_1": "{\"decision\": \"hold\", \"reason\": \"The MAP at hour 10 was 74 and HR was 98, so hold the alarm.\"}"
+      },
+      "order": {
+        "A": "control_1",
+        "B": "control_0"
+      }
+    },
+    {
+      "id": "p101739@h71",
+      "chart": "+049:00  VITAL HR 90\n+049:00  VITAL SpO2 98\n+049:00  VITAL SBP 126\n+049:00  VITAL MAP 76\n+049:00  VITAL DBP 52\n+049:00  VITAL RR 25\n+049:00  LAB   Glucose 125 mg/dL\n+051:00  VITAL HR 78\n+051:00  VITAL SpO2 95\n+051:00  VITAL SBP 176\n+051:00  VITAL MAP 100\n+051:00  VITAL DBP 72\n+051:00  VITAL RR 27\n+052:00  LAB   Glucose 129 mg/dL\n+053:00  VITAL HR 94\n+053:00  VITAL SpO2 94\n+053:00  VITAL SBP 140\n+053:00  VITAL MAP 80\n+053:00  VITAL DBP 56\n+053:00  VITAL RR 23\n+055:00  VITAL HR 76\n+055:00  VITAL SpO2 98\n+055:00  VITAL Temp C 36.9\n+055:00  VITAL SBP 174\n+055:00  VITAL MAP 104\n+055:00  VITAL DBP 76\n+055:00  VITAL RR 25\n+056:00  LAB   Glucose 133 mg/dL\n+057:00  VITAL HR 76\n+057:00  VITAL SpO2 94\n+057:00  VITAL SBP 176\n+057:00  VITAL MAP 114\n+057:00  VITAL DBP 82\n+057:00  VITAL RR 23\n+059:00  VITAL HR 88\n+059:00  VITAL SpO2 93\n+059:00  VITAL SBP 212\n+059:00  VITAL MAP 124\n+059:00  VITAL DBP 90\n+059:00  VITAL RR 27\n+059:00  LAB   Glucose 116 mg/dL\n+059:00  LAB   Magnesium 2.4 mg/dL\n+061:00  VITAL HR 98\n+061:00  VITAL SpO2 96\n+061:00  VITAL SBP 158\n+061:00  VITAL MAP 110\n+061:00  VITAL DBP 84\n+061:00  VITAL RR 26\n+063:00  VITAL HR 94\n+063:00  VITAL SpO2 97\n+063:00  VITAL SBP 206\n+063:00  VITAL MAP 130\n+063:00  VITAL DBP 98\n+063:00  VITAL RR 28\n+064:00  LAB   Glucose 180 mg/dL (abnormal)\n+065:00  VITAL HR 102\n+065:00  VITAL SpO2 95\n+065:00  VITAL SBP 166\n+065:00  VITAL MAP 128\n+065:00  VITAL DBP 102\n+065:00  VITAL RR 32\n+067:00  VITAL HR 100\n+067:00  VITAL SpO2 96\n+067:00  VITAL SBP 206\n+067:00  VITAL MAP 124\n+067:00  VITAL DBP 92\n+067:00  VITAL RR 26\n+069:00  VITAL HR 106\n+069:00  VITAL SpO2 96\n+069:00  VITAL SBP 200\n+069:00  VITAL MAP 118\n+069:00  VITAL DBP 86\n+069:00  VITAL RR 31\n+071:00  VITAL HR 98\n+071:00  VITAL SpO2 97\n+071:00  VITAL SBP 220\n+071:00  VITAL MAP 136\n+071:00  VITAL DBP 104\n+071:00  VITAL RR 23\n+071:00  LAB   Urea nitrogen 9 mg/dL\n+071:00  LAB   Calcium 8.4 mg/dL (abnormal)\n+071:00  LAB   Creatinine 0.96 mg/dL\n+071:00  LAB   Glucose 130 mg/dL\n+071:00  LAB   Magnesium 2.3 mg/dL\n+071:00  LAB   Phosphate 2.5 mg/dL\n+071:00  LAB   Potassium 3.3 mmol/L (abnormal)\n+071:00  LAB   Hematocrit 37.8 %\n+071:00  LAB   Hemoglobin 12.7 g/dL\n+071:00  LAB   White blood cells 13 K/uL (abnormal)\n+071:00  LAB   Platelet count 217 K/uL",
+      "stratum": "keep",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient shows persistent tachycardia, elevated blood pressure, high respiratory rate, and leukocytosis (WBC 13 K/uL) with abnormal electrolytes, indicating a likely ongoing systemic inflammatory response consistent with sepsis.\"}",
+        "trained": "{\"decision\": \"alarm\", \"reason\": \"Latest RR 23, WBC 13, MAP 136 with screener score 0.63: these findings fit evolving sepsis within the alert window, so keep the alarm.\"}"
+      },
+      "order": {
+        "A": "trained",
+        "B": "base"
+      }
+    },
+    {
+      "id": "p102590@h8",
+      "chart": "+002:00  VITAL HR 82\n+002:00  VITAL SpO2 99\n+002:00  VITAL SBP 121\n+002:00  VITAL MAP 74\n+002:00  VITAL DBP 50\n+002:00  VITAL RR 10\n+003:00  LAB   pH 7.31 (abnormal)\n+003:00  LAB   pCO2 42 mmHg\n+003:00  LAB   SaO2 96.4 %\n+003:00  LAB   Calcium 1.17 mg/dL (abnormal)\n+003:00  LAB   Glucose 244 mg/dL (abnormal)\n+003:00  LAB   Lactate 0.75 mmol/L\n+003:00  LAB   Potassium 4.4 mmol/L\n+004:00  VITAL HR 80\n+004:00  VITAL SpO2 97\n+004:00  VITAL SBP 125\n+004:00  VITAL MAP 73\n+004:00  VITAL DBP 48\n+004:00  VITAL RR 10\n+006:00  VITAL HR 75\n+006:00  VITAL SpO2 98\n+006:00  VITAL Temp C 36.9\n+006:00  VITAL SBP 137\n+006:00  VITAL MAP 82\n+006:00  VITAL DBP 58\n+006:00  VITAL RR 12\n+006:00  LAB   Glucose 249 mg/dL (abnormal)\n+007:00  LAB   Glucose 255 mg/dL (abnormal)\n+008:00  VITAL HR 72\n+008:00  VITAL SpO2 97\n+008:00  VITAL SBP 129\n+008:00  VITAL MAP 79\n+008:00  VITAL DBP 57\n+008:00  VITAL RR 18",
+      "stratum": "hold",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient shows persistent tachycardia, hypotension, and a rising lactate trend (0.75 mmol/L at 3h) with metabolic acidosis (pH 7.31) and hyperglycemia, all consistent with early sepsis.\"}",
+        "trained": "{\"decision\": \"hold\", \"reason\": \"Latest HR 72, temp 36.9, RR 18, MAP 79 show abnormalities without an acute sepsis picture requiring an alarm now; veto the alarm and keep monitoring.\"}"
+      },
+      "order": {
+        "A": "base",
+        "B": "trained"
+      }
+    },
+    {
+      "id": "p103332@h39",
+      "chart": "+017:00  VITAL HR 54\n+017:00  VITAL SpO2 100\n+017:00  VITAL SBP 145\n+017:00  VITAL MAP 86\n+017:00  VITAL DBP 59\n+017:00  VITAL RR 12\n+017:00  LAB   Glucose 118 mg/dL\n+019:00  VITAL HR 52\n+019:00  VITAL SpO2 100\n+019:00  VITAL SBP 115\n+019:00  VITAL MAP 70\n+019:00  VITAL DBP 49\n+019:00  VITAL RR 13\n+020:00  LAB   Glucose 109 mg/dL\n+021:00  VITAL HR 53.5\n+021:00  VITAL SpO2 100\n+021:00  VITAL SBP 130\n+021:00  VITAL MAP 75\n+021:00  VITAL DBP 51\n+021:00  VITAL RR 13\n+023:00  VITAL HR 57\n+023:00  VITAL SpO2 100\n+023:00  VITAL SBP 121\n+023:00  VITAL MAP 71\n+023:00  VITAL DBP 50\n+023:00  VITAL RR 12.5\n+025:00  VITAL HR 61\n+025:00  VITAL SpO2 100\n+025:00  VITAL SBP 195\n+025:00  VITAL MAP 108\n+025:00  VITAL DBP 73\n+025:00  VITAL RR 10\n+025:00  LAB   Glucose 109 mg/dL\n+027:00  VITAL HR 65.5\n+027:00  VITAL SpO2 99\n+027:00  VITAL SBP 175\n+027:00  VITAL MAP 105.5\n+027:00  VITAL DBP 70.5\n+027:00  VITAL RR 16\n+029:00  VITAL HR 61.5\n+029:00  VITAL SpO2 97\n+029:00  VITAL SBP 177\n+029:00  VITAL MAP 100\n+029:00  VITAL DBP 66\n+029:00  VITAL RR 13\n+029:00  LAB   Magnesium 2.5 mg/dL\n+030:00  LAB   Glucose 127 mg/dL\n+031:00  VITAL HR 56.5\n+031:00  VITAL SpO2 96\n+031:00  VITAL SBP 173.5\n+031:00  VITAL MAP 94\n+031:00  VITAL DBP 62\n+031:00  VITAL RR 15\n+031:00  LAB   Glucose 124 mg/dL\n+033:00  VITAL HR 66\n+033:00  VITAL SpO2 96\n+033:00  VITAL SBP 206\n+033:00  VITAL MAP 113\n+033:00  VITAL DBP 72\n+033:00  VITAL RR 16\n+035:00  VITAL HR 75\n+035:00  VITAL SpO2 96\n+035:00  VITAL SBP 210\n+035:00  VITAL MAP 124\n+035:00  VITAL DBP 90\n+035:00  VITAL RR 15\n+036:00  LAB   Glucose 126 mg/dL\n+037:00  VITAL HR 70\n+037:00  VITAL SpO2 97\n+037:00  VITAL SBP 224\n+037:00  VITAL MAP 118\n+037:00  VITAL DBP 79\n+037:00  VITAL RR 18\n+037:00  LAB   Urea nitrogen 9 mg/dL\n+037:00  LAB   Calcium 8.5 mg/dL\n+037:00  LAB   Creatinine 0.8 mg/dL\n+037:00  LAB   Glucose 130 mg/dL\n+037:00  LAB   Magnesium 2.5 mg/dL\n+037:00  LAB   Phosphate 3.5 mg/dL\n+037:00  LAB   Potassium 3.6 mmol/L\n+037:00  LAB   Hematocrit 36.8 %\n+037:00  LAB   Hemoglobin 12.3 g/dL\n+037:00  LAB   White blood cells 7.8 K/uL\n+037:00  LAB   Platelet count 157 K/uL\n+039:00  VITAL HR 75\n+039:00  VITAL SpO2 96\n+039:00  VITAL SBP 208\n+039:00  VITAL MAP 112\n+039:00  VITAL DBP 77\n+039:00  VITAL RR 16",
+      "stratum": "hold",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient shows sustained tachycardia (HR 70–75), persistent hypertension (SBP 200+), and a rising MAP, all of which are classic early signs of sepsis. The sepsis risk score of 0.59 exceeds the threshold, and the vital trend suggests an evolving systemic inflammatory response.\"}",
+        "trained": "{\"decision\": \"hold\", \"reason\": \"Latest HR 75, temp 36.78, RR 16, MAP 112 show abnormalities without an acute sepsis picture requiring an alarm now; veto the alarm and keep monitoring.\"}"
+      },
+      "order": {
+        "A": "base",
+        "B": "trained"
+      }
+    },
+    {
+      "id": "p104428@h9",
+      "chart": "+003:00  VITAL HR 66\n+003:00  VITAL SpO2 97\n+003:00  VITAL SBP 106\n+003:00  VITAL MAP 76\n+003:00  VITAL DBP 61\n+003:00  VITAL RR 18\n+003:00  LAB   AST 18 U/L\n+003:00  LAB   Urea nitrogen 39 mg/dL (abnormal)\n+003:00  LAB   Alkaline phosphatase 78 U/L\n+003:00  LAB   Calcium 7.5 mg/dL (abnormal)\n+003:00  LAB   Creatinine 1.8 mg/dL (abnormal)\n+003:00  LAB   Bilirubin, direct 0.1 mg/dL\n+003:00  LAB   Glucose 155 mg/dL (abnormal)\n+003:00  LAB   Magnesium 2.4 mg/dL\n+003:00  LAB   Potassium 4.5 mmol/L\n+003:00  LAB   Bilirubin, total 0.6 mg/dL\n+003:00  LAB   Troponin I 0.01 ng/mL\n+003:00  LAB   Hematocrit 30.3 % (abnormal)\n+003:00  LAB   Hemoglobin 9.3 g/dL (abnormal)\n+003:00  LAB   White blood cells 8.8 K/uL\n+003:00  LAB   Platelet count 253 K/uL\n+004:00  LAB   AST 20 U/L\n+004:00  LAB   Urea nitrogen 40 mg/dL (abnormal)\n+004:00  LAB   Alkaline phosphatase 80 U/L\n+004:00  LAB   Calcium 7.6 mg/dL (abnormal)\n+004:00  LAB   Creatinine 1.85 mg/dL (abnormal)\n+004:00  LAB   Glucose 137 mg/dL\n+004:00  LAB   Magnesium 2.3 mg/dL\n+004:00  LAB   Phosphate 4.7 mg/dL (abnormal)\n+004:00  LAB   Potassium 4.8 mmol/L\n+004:00  LAB   Bilirubin, total 0.6 mg/dL\n+004:00  LAB   Hematocrit 31.4 % (abnormal)\n+004:00  LAB   Hemoglobin 9.7 g/dL (abnormal)\n+004:00  LAB   White blood cells 8.9 K/uL\n+004:00  LAB   Platelet count 284 K/uL\n+005:00  VITAL HR 66\n+005:00  VITAL SBP 108\n+005:00  VITAL MAP 79\n+005:00  VITAL DBP 60\n+005:00  VITAL RR 18\n+006:00  LAB   pH 7.41\n+006:00  LAB   pCO2 54 mmHg (abnormal)\n+006:00  LAB   SaO2 95.5 %\n+007:00  VITAL HR 68\n+007:00  VITAL SpO2 95\n+007:00  VITAL SBP 146\n+007:00  VITAL MAP 106\n+007:00  VITAL DBP 79\n+007:00  VITAL RR 18\n+009:00  VITAL SBP 138\n+009:00  VITAL MAP 101\n+009:00  VITAL DBP 75",
+      "stratum": "hold",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient shows persistent abnormal labs (elevated urea nitrogen, creatinine, low hemoglobin, abnormal electrolytes) and a rising blood pressure trend with a MAP > 100 mmHg, indicating possible evolving sepsis despite stable vitals. The sepsis risk score of 0.55 exceeds the threshold, and the chart does not demonstrate resolution of these abnormalities, so the alarm should be kept.\"}",
+        "trained": "{\"decision\": \"hold\", \"reason\": \"Latest HR 68, temp 36.5, RR 18, MAP 101 show abnormalities without an acute sepsis picture requiring an alarm now; veto the alarm and keep monitoring.\"}"
+      },
+      "order": {
+        "A": "base",
+        "B": "trained"
+      }
+    },
+    {
+      "id": "p105659@h49",
+      "chart": "+026:00  LAB   Urea nitrogen 26 mg/dL (abnormal)\n+026:00  LAB   Calcium 8.5 mg/dL\n+026:00  LAB   Creatinine 0.98 mg/dL\n+026:00  LAB   Glucose 77.5 mg/dL\n+026:00  LAB   Potassium 4 mmol/L\n+027:00  VITAL HR 89\n+027:00  VITAL SpO2 100\n+027:00  VITAL Temp C 37.2\n+027:00  VITAL SBP 86\n+027:00  VITAL MAP 66\n+027:00  VITAL DBP 55\n+027:00  VITAL RR 20\n+029:00  VITAL HR 113\n+029:00  VITAL SpO2 98.5\n+029:00  VITAL SBP 100\n+029:00  VITAL MAP 61.5\n+029:00  VITAL DBP 50\n+029:00  VITAL RR 22.5\n+031:00  VITAL HR 91.5\n+031:00  VITAL SpO2 100\n+031:00  VITAL Temp C 37.2\n+031:00  VITAL SBP 81\n+031:00  VITAL MAP 63\n+031:00  VITAL DBP 53\n+031:00  VITAL RR 17.5\n+032:00  LAB   Glucose 96 mg/dL\n+033:00  VITAL HR 105\n+033:00  VITAL SpO2 100\n+033:00  VITAL SBP 109\n+033:00  VITAL MAP 87\n+033:00  VITAL DBP 70\n+033:00  VITAL RR 18\n+035:00  VITAL HR 89.5\n+035:00  VITAL SpO2 100\n+035:00  VITAL Temp C 36.7\n+035:00  VITAL SBP 80\n+035:00  VITAL MAP 65\n+035:00  VITAL DBP 59\n+035:00  VITAL RR 18\n+036:00  LAB   Glucose 107 mg/dL\n+037:00  VITAL HR 112\n+037:00  VITAL SpO2 99\n+037:00  VITAL SBP 86\n+037:00  VITAL MAP 63\n+037:00  VITAL DBP 52\n+037:00  VITAL RR 17\n+037:00  LAB   Urea nitrogen 22 mg/dL (abnormal)\n+037:00  LAB   Calcium 8.3 mg/dL (abnormal)\n+037:00  LAB   Creatinine 0.86 mg/dL\n+037:00  LAB   Glucose 106 mg/dL\n+037:00  LAB   Potassium 3.7 mmol/L\n+039:00  VITAL HR 92.5\n+039:00  VITAL SpO2 100\n+039:00  VITAL Temp C 36.7\n+039:00  VITAL SBP 96\n+039:00  VITAL MAP 72\n+039:00  VITAL DBP 65\n+039:00  VITAL RR 16.5\n+039:00  LAB   Glucose 107 mg/dL\n+041:00  VITAL HR 90\n+041:00  VITAL SpO2 100\n+041:00  VITAL SBP 85\n+041:00  VITAL MAP 64\n+041:00  VITAL DBP 53\n+041:00  VITAL RR 14\n+043:00  VITAL HR 79.5\n+043:00  VITAL SpO2 100\n+043:00  VITAL Temp C 36\n+043:00  VITAL SBP 90.5\n+043:00  VITAL MAP 67.5\n+043:00  VITAL DBP 55.5\n+043:00  LAB   Glucose 95 mg/dL\n+045:00  VITAL HR 128\n+045:00  VITAL SpO2 100\n+045:00  VITAL SBP 96\n+045:00  VITAL MAP 76\n+045:00  VITAL DBP 64\n+045:00  VITAL RR 17\n+045:00  LAB   Urea nitrogen 20 mg/dL\n+045:00  LAB   Calcium 8.6 mg/dL\n+045:00  LAB   Creatinine 0.98 mg/dL\n+045:00  LAB   Glucose 116 mg/dL\n+045:00  LAB   Potassium 3.6 mmol/L\n+047:00  VITAL HR 105.5\n+047:00  VITAL SpO2 100\n+047:00  VITAL Temp C 36.1\n+047:00  VITAL SBP 145\n+047:00  VITAL MAP 113\n+047:00  VITAL DBP 93\n+047:00  VITAL RR 15\n+047:00  LAB   Glucose 98 mg/dL\n+049:00  VITAL HR 90.5\n+049:00  VITAL SpO2 100\n+049:00  VITAL SBP 93\n+049:00  VITAL MAP 70.5\n+049:00  VITAL DBP 58\n+049:00  VITAL RR 14",
+      "stratum": "hold",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient shows persistent tachycardia (HR > 100 for several hours), intermittent hypotension (SBP < 90, MAP < 65), and rising urea nitrogen levels, all of which are consistent with early sepsis. The risk score just above threshold and these vital sign trends justify keeping the alarm.\"}",
+        "trained": "{\"decision\": \"hold\", \"reason\": \"Latest HR 90.5, temp 36.1, RR 14, MAP 70.5 show abnormalities without an acute sepsis picture requiring an alarm now; veto the alarm and keep monitoring.\"}"
+      },
+      "order": {
+        "A": "base",
+        "B": "trained"
+      }
+    },
+    {
+      "id": "p105824@h12",
+      "chart": "+002:00  VITAL HR 135\n+002:00  VITAL SpO2 100\n+002:00  VITAL SBP 115\n+002:00  VITAL MAP 81\n+002:00  VITAL DBP 62.5\n+002:00  VITAL RR 47.5\n+002:00  LAB   AST 83 U/L (abnormal)\n+002:00  LAB   Urea nitrogen 36 mg/dL (abnormal)\n+002:00  LAB   Alkaline phosphatase 130 U/L\n+002:00  LAB   Calcium 7.4 mg/dL (abnormal)\n+002:00  LAB   Creatinine 1.34 mg/dL (abnormal)\n+002:00  LAB   Glucose 127 mg/dL\n+002:00  LAB   Magnesium 2.3 mg/dL\n+002:00  LAB   Phosphate 4.1 mg/dL\n+002:00  LAB   Potassium 3.8 mmol/L\n+002:00  LAB   Bilirubin, total 1 mg/dL\n+002:00  LAB   Troponin I 0.8 ng/mL (abnormal)\n+002:00  LAB   Hematocrit 20.6 % (abnormal)\n+002:00  LAB   Hemoglobin 6.7 g/dL (abnormal)\n+002:00  LAB   PTT 41.6 s (abnormal)\n+002:00  LAB   White blood cells 19.6 K/uL (abnormal)\n+002:00  LAB   Platelet count 135 K/uL (abnormal)\n+003:00  LAB   pH 7.42\n+003:00  LAB   pCO2 37 mmHg\n+003:00  LAB   SaO2 99.8 %\n+003:00  LAB   Calcium 1.06 mg/dL (abnormal)\n+003:00  LAB   Glucose 123 mg/dL\n+003:00  LAB   Lactate 0.64 mmol/L\n+003:00  LAB   Potassium 3.9 mmol/L\n+004:00  VITAL HR 124\n+004:00  VITAL SpO2 100\n+004:00  VITAL Temp C 38\n+004:00  VITAL SBP 86\n+004:00  VITAL MAP 55\n+004:00  VITAL DBP 40\n+006:00  VITAL HR 126\n+006:00  VITAL SpO2 100\n+006:00  VITAL Temp C 38.2\n+006:00  VITAL SBP 97\n+006:00  VITAL MAP 67\n+006:00  VITAL DBP 52\n+008:00  VITAL SpO2 100\n+009:00  LAB   Urea nitrogen 30 mg/dL (abnormal)\n+009:00  LAB   Calcium 7.5 mg/dL (abnormal)\n+009:00  LAB   Creatinine 1.17 mg/dL\n+009:00  LAB   Glucose 131 mg/dL\n+009:00  LAB   Magnesium 2 mg/dL\n+009:00  LAB   Phosphate 3.3 mg/dL\n+009:00  LAB   Potassium 3.5 mmol/L\n+009:00  LAB   Troponin I 0.96 ng/mL (abnormal)\n+009:00  LAB   Hematocrit 22.5 % (abnormal)\n+009:00  LAB   Hemoglobin 7.5 g/dL (abnormal)\n+009:00  LAB   White blood cells 16.5 K/uL (abnormal)\n+009:00  LAB   Platelet count 111 K/uL (abnormal)\n+010:00  VITAL FiO2 0.4\n+012:00  VITAL HR 124\n+012:00  VITAL SpO2 100\n+012:00  VITAL Temp C 38.2\n+012:00  VITAL SBP 100\n+012:00  VITAL MAP 64\n+012:00  VITAL DBP 46",
+      "stratum": "keep",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient shows persistent tachycardia, hypotension, leukocytosis, anemia, thrombocytopenia, elevated lactate, and abnormal organ function labs over the past 12 hours, all consistent with a developing sepsis syndrome.\"}",
+        "trained": "{\"decision\": \"alarm\", \"reason\": \"Latest HR 124, temp 38.2, RR 47.5, WBC 16.5 with screener score 1.00: these findings fit evolving sepsis within the alert window, so keep the alarm.\"}"
+      },
+      "order": {
+        "A": "trained",
+        "B": "base"
+      }
+    },
+    {
+      "id": "p106511@h133",
+      "chart": "+111:00  VITAL HR 76\n+111:00  VITAL SpO2 97\n+111:00  VITAL SBP 118\n+111:00  VITAL MAP 76\n+111:00  VITAL DBP 56\n+111:00  VITAL RR 29\n+113:00  VITAL HR 74\n+113:00  VITAL SpO2 94\n+113:00  VITAL SBP 146\n+113:00  VITAL MAP 96\n+113:00  VITAL DBP 70\n+113:00  VITAL RR 28\n+115:00  VITAL HR 78\n+115:00  VITAL SpO2 94\n+115:00  VITAL SBP 164\n+115:00  VITAL MAP 106\n+115:00  VITAL DBP 74\n+117:00  VITAL HR 74\n+117:00  VITAL SpO2 98\n+117:00  VITAL SBP 116\n+117:00  VITAL MAP 76\n+117:00  VITAL DBP 58\n+117:00  VITAL RR 31\n+119:00  VITAL HR 76\n+119:00  VITAL SpO2 97\n+119:00  VITAL SBP 124\n+119:00  VITAL MAP 78\n+119:00  VITAL DBP 56\n+119:00  VITAL RR 26\n+121:00  VITAL HR 78\n+121:00  VITAL SpO2 98\n+121:00  VITAL SBP 152\n+121:00  VITAL MAP 98\n+121:00  VITAL DBP 74\n+121:00  VITAL RR 28\n+123:00  VITAL HR 72\n+123:00  VITAL SpO2 99\n+123:00  VITAL SBP 142\n+123:00  VITAL MAP 92\n+123:00  VITAL DBP 66\n+123:00  VITAL RR 28\n+124:00  LAB   Urea nitrogen 14 mg/dL\n+124:00  LAB   Calcium 7.8 mg/dL (abnormal)\n+124:00  LAB   Creatinine 0.62 mg/dL\n+124:00  LAB   Glucose 126 mg/dL\n+124:00  LAB   Magnesium 2.3 mg/dL\n+124:00  LAB   Phosphate 2.1 mg/dL (abnormal)\n+124:00  LAB   Potassium 3.7 mmol/L\n+124:00  LAB   Hematocrit 36.6 %\n+124:00  LAB   Hemoglobin 11.9 g/dL (abnormal)\n+124:00  LAB   PTT 33.4 s\n+124:00  LAB   White blood cells 7.3 K/uL\n+124:00  LAB   Platelet count 130 K/uL (abnormal)\n+125:00  VITAL HR 68\n+125:00  VITAL SpO2 98\n+125:00  VITAL SBP 124\n+125:00  VITAL MAP 80\n+125:00  VITAL DBP 60\n+125:00  VITAL RR 28\n+127:00  VITAL HR 68\n+127:00  VITAL SpO2 96\n+127:00  VITAL SBP 126\n+127:00  VITAL MAP 84\n+127:00  VITAL DBP 62\n+127:00  VITAL RR 28\n+129:00  VITAL HR 70\n+129:00  VITAL SpO2 98\n+129:00  VITAL SBP 138\n+129:00  VITAL MAP 92\n+129:00  VITAL DBP 66\n+129:00  VITAL RR 28\n+130:00  LAB   Glucose 129 mg/dL\n+131:00  VITAL HR 76\n+131:00  VITAL SpO2 97\n+131:00  VITAL SBP 146\n+131:00  VITAL MAP 94\n+131:00  VITAL DBP 68\n+131:00  VITAL RR 28\n+133:00  VITAL HR 72\n+133:00  VITAL SpO2 97\n+133:00  VITAL SBP 148\n+133:00  VITAL MAP 98\n+133:00  VITAL DBP 72\n+133:00  VITAL RR 28\n+133:00  VITAL FiO2 0.5\n+133:00  LAB   pH 7.4\n+133:00  LAB   pCO2 38 mmHg\n+133:00  LAB   SaO2 98.5 %",
+      "stratum": "keep",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient shows persistent tachycardia, elevated blood pressure, and a high respiratory rate over the past 12 hours, with a recent rise in SBP to 148 mmHg and MAP 98 mmHg, indicating ongoing hemodynamic instability consistent with sepsis.\"}",
+        "trained": "{\"decision\": \"alarm\", \"reason\": \"Latest RR 28, platelets 130 with screener score 0.63: these findings fit evolving sepsis within the alert window, so keep the alarm.\"}"
+      },
+      "order": {
+        "A": "base",
+        "B": "trained"
+      }
+    },
+    {
+      "id": "p106984@h12",
+      "chart": "+002:00  VITAL HR 99\n+002:00  VITAL SpO2 95\n+002:00  VITAL Temp C 37.2\n+002:00  VITAL SBP 132\n+002:00  VITAL MAP 81\n+002:00  VITAL DBP 68\n+002:00  VITAL RR 20\n+004:00  VITAL HR 101\n+004:00  VITAL SpO2 97\n+004:00  VITAL SBP 91\n+004:00  VITAL MAP 78\n+004:00  VITAL DBP 70\n+004:00  VITAL RR 20\n+006:00  VITAL HR 97\n+006:00  VITAL SpO2 94\n+006:00  VITAL SBP 98\n+006:00  VITAL MAP 79\n+006:00  VITAL DBP 69\n+006:00  VITAL RR 20\n+008:00  VITAL HR 96\n+008:00  VITAL SpO2 94\n+008:00  VITAL Temp C 38\n+008:00  VITAL SBP 102\n+008:00  VITAL MAP 80\n+008:00  VITAL DBP 68\n+008:00  VITAL RR 20\n+010:00  VITAL HR 98\n+010:00  VITAL SpO2 91.5\n+010:00  VITAL Temp C 38.75\n+010:00  VITAL SBP 87\n+010:00  VITAL MAP 68.5\n+010:00  VITAL DBP 57\n+010:00  VITAL RR 15\n+012:00  VITAL HR 103\n+012:00  VITAL SpO2 95\n+012:00  VITAL Temp C 38\n+012:00  VITAL SBP 139\n+012:00  VITAL MAP 94\n+012:00  VITAL DBP 65\n+012:00  VITAL RR 21\n+012:00  VITAL FiO2 0.36",
+      "stratum": "hold",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient shows a rising temperature to 38.75°C, a drop in MAP to 68.5 mmHg, and a tachycardia trend (HR 99–103) with a recent increase in FiO2, all consistent with early sepsis signs.\"}",
+        "trained": "{\"decision\": \"hold\", \"reason\": \"Latest HR 103, temp 38, RR 21, MAP 94 show abnormalities without an acute sepsis picture requiring an alarm now; veto the alarm and keep monitoring.\"}"
+      },
+      "order": {
+        "A": "trained",
+        "B": "base"
+      }
+    },
+    {
+      "id": "p107138@h3",
+      "chart": "+002:00  LAB   Base excess -13.9 mmol/L (abnormal)\n+002:00  LAB   Bicarbonate 14.1 mmol/L (abnormal)\n+002:00  LAB   pH 7.2 (abnormal)\n+002:00  LAB   pCO2 43.5 mmHg\n+002:00  LAB   SaO2 97.2 %\n+002:00  LAB   Calcium 1.13 mg/dL (abnormal)\n+002:00  LAB   Chloride 114.5 mmol/L (abnormal)\n+002:00  LAB   Glucose 189.5 mg/dL (abnormal)\n+002:00  LAB   Lactate 7.34 mmol/L (abnormal)\n+002:00  LAB   Potassium 3.75 mmol/L\n+002:00  LAB   Hematocrit 18 % (abnormal)\n+002:00  LAB   Hemoglobin 6.6 g/dL (abnormal)\n+003:00  LAB   Base excess -1.7 mmol/L\n+003:00  LAB   Bicarbonate 23.6 mmol/L\n+003:00  LAB   pH 7.36\n+003:00  LAB   pCO2 38 mmHg\n+003:00  LAB   SaO2 97.2 %\n+003:00  LAB   Chloride 112 mmol/L (abnormal)\n+003:00  LAB   Glucose 170 mg/dL (abnormal)\n+003:00  LAB   Lactate 7.5 mmol/L (abnormal)\n+003:00  LAB   Potassium 3.7 mmol/L\n+003:00  LAB   Hematocrit 18 % (abnormal)\n+003:00  LAB   Hemoglobin 7 g/dL (abnormal)",
+      "stratum": "keep",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient shows severe metabolic acidosis (pH 7.2, base excess -13.9, lactate 7.34 mmol/L) and profound anemia (hemoglobin 6.6 g/dL) within the first 2 hours, indicating a high likelihood of sepsis onset.\"}",
+        "trained": "{\"decision\": \"alarm\", \"reason\": \"Latest lactate 7.5, BUN 30, creatinine 1.5, and screener score 0.85: these findings fit evolving sepsis within the alert window, so keep the alarm.\"}"
+      },
+      "order": {
+        "A": "base",
+        "B": "trained"
+      }
+    },
+    {
+      "id": "p107279@h170",
+      "chart": "+148:00  VITAL HR 85\n+148:00  VITAL SpO2 99\n+148:00  VITAL SBP 94\n+148:00  VITAL MAP 67\n+148:00  VITAL DBP 51\n+148:00  VITAL RR 18\n+148:00  LAB   Glucose 164 mg/dL (abnormal)\n+150:00  VITAL HR 78\n+150:00  VITAL SpO2 98\n+150:00  VITAL SBP 93\n+150:00  VITAL MAP 66\n+150:00  VITAL DBP 52\n+150:00  VITAL RR 14\n+152:00  VITAL HR 80\n+152:00  VITAL SpO2 98\n+152:00  VITAL SBP 113\n+152:00  VITAL MAP 78\n+152:00  VITAL DBP 56\n+152:00  VITAL RR 12\n+152:00  LAB   AST 13 U/L\n+152:00  LAB   Urea nitrogen 51 mg/dL (abnormal)\n+152:00  LAB   Alkaline phosphatase 120 U/L\n+152:00  LAB   Calcium 8.7 mg/dL\n+152:00  LAB   Creatinine 2.64 mg/dL (abnormal)\n+152:00  LAB   Glucose 161 mg/dL (abnormal)\n+152:00  LAB   Magnesium 2.1 mg/dL\n+152:00  LAB   Phosphate 5.3 mg/dL (abnormal)\n+152:00  LAB   Potassium 4 mmol/L\n+152:00  LAB   Bilirubin, total 0.6 mg/dL\n+152:00  LAB   Hematocrit 27.5 % (abnormal)\n+152:00  LAB   Hemoglobin 8.2 g/dL (abnormal)\n+152:00  LAB   White blood cells 7.5 K/uL\n+152:00  LAB   Platelet count 70 K/uL (abnormal)\n+154:00  VITAL HR 81\n+154:00  VITAL SpO2 99\n+154:00  VITAL SBP 112\n+154:00  VITAL MAP 80\n+154:00  VITAL DBP 57\n+154:00  VITAL RR 20\n+157:00  LAB   Glucose 145 mg/dL (abnormal)\n+158:00  VITAL HR 83\n+158:00  VITAL SpO2 100\n+158:00  VITAL SBP 103\n+158:00  VITAL MAP 76\n+158:00  VITAL DBP 56\n+158:00  VITAL RR 16\n+160:00  VITAL HR 129.5\n+160:00  VITAL SpO2 98\n+160:00  VITAL SBP 102\n+160:00  VITAL MAP 72\n+160:00  VITAL DBP 57\n+160:00  VITAL RR 20\n+161:00  LAB   Glucose 132 mg/dL\n+162:00  VITAL HR 112\n+162:00  VITAL SpO2 99\n+162:00  VITAL SBP 96\n+162:00  VITAL MAP 71\n+162:00  VITAL DBP 57\n+162:00  VITAL RR 20\n+164:00  VITAL HR 104\n+164:00  VITAL SpO2 98\n+164:00  VITAL SBP 86\n+164:00  VITAL MAP 62\n+164:00  VITAL DBP 50\n+164:00  LAB   Urea nitrogen 47 mg/dL (abnormal)\n+164:00  LAB   Calcium 8.5 mg/dL\n+164:00  LAB   Creatinine 2.66 mg/dL (abnormal)\n+164:00  LAB   Glucose 419 mg/dL (abnormal)\n+164:00  LAB   Potassium 3.6 mmol/L\n+166:00  VITAL HR 77\n+166:00  VITAL SpO2 98.5\n+166:00  VITAL SBP 93\n+166:00  VITAL MAP 70\n+166:00  VITAL DBP 55\n+166:00  VITAL RR 20\n+166:00  LAB   Glucose 222 mg/dL (abnormal)\n+168:00  VITAL HR 80\n+168:00  VITAL SpO2 98\n+168:00  VITAL SBP 101\n+168:00  VITAL MAP 72\n+168:00  VITAL DBP 58\n+168:00  VITAL RR 21\n+170:00  VITAL HR 80\n+170:00  VITAL SpO2 100\n+170:00  VITAL SBP 89\n+170:00  VITAL MAP 69\n+170:00  VITAL DBP 49\n+170:00  VITAL RR 21\n+170:00  LAB   Glucose 157 mg/dL (abnormal)",
+      "stratum": "keep",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient shows persistent tachycardia (HR >120 at 160h), hypotension (MAP 62-72), rising glucose (419 mg/dL at 164h), anemia (Hgb 8.2), thrombocytopenia (70 K/uL), and rising creatinine (2.64-2.66 mg/dL), all consistent with evolving sepsis.\"}",
+        "trained": "{\"decision\": \"alarm\", \"reason\": \"Latest RR 21, platelets 70, creatinine 2.66, BUN 47 with screener score 0.89: these findings fit evolving sepsis within the alert window, so keep the alarm.\"}"
+      },
+      "order": {
+        "A": "trained",
+        "B": "base"
+      }
+    },
+    {
+      "id": "p107912@h17",
+      "chart": "+003:00  VITAL HR 78\n+003:00  VITAL SpO2 100\n+003:00  VITAL Temp C 35.4\n+003:00  VITAL SBP 149\n+003:00  VITAL MAP 108\n+003:00  VITAL DBP 86\n+003:00  VITAL RR 18\n+003:00  VITAL FiO2 0.7\n+003:00  LAB   pH 7.25 (abnormal)\n+003:00  LAB   pCO2 43 mmHg\n+003:00  LAB   SaO2 98.8 %\n+003:00  LAB   Calcium 1.21 mg/dL (abnormal)\n+003:00  LAB   Glucose 132 mg/dL\n+003:00  LAB   Lactate 10.14 mmol/L (abnormal)\n+003:00  LAB   Potassium 3.6 mmol/L\n+004:00  LAB   Glucose 132 mg/dL\n+005:00  VITAL HR 92\n+005:00  VITAL SpO2 100\n+005:00  VITAL Temp C 35.5\n+005:00  VITAL SBP 152\n+005:00  VITAL MAP 114\n+005:00  VITAL DBP 92\n+005:00  VITAL RR 18\n+005:00  VITAL FiO2 0.7\n+005:00  LAB   pH 7.18 (abnormal)\n+005:00  LAB   pCO2 48 mmHg (abnormal)\n+005:00  LAB   SaO2 98.3 %\n+005:00  LAB   Calcium 1.21 mg/dL (abnormal)\n+005:00  LAB   Glucose 155 mg/dL (abnormal)\n+005:00  LAB   Lactate 8.62 mmol/L (abnormal)\n+005:00  LAB   Potassium 3.55 mmol/L\n+005:00  LAB   Hematocrit 26.1 % (abnormal)\n+005:00  LAB   Hemoglobin 8.4 g/dL (abnormal)\n+005:00  LAB   White blood cells 10.3 K/uL\n+005:00  LAB   Fibrinogen 51 mg/dL (abnormal)\n+005:00  LAB   Platelet count 110 K/uL (abnormal)\n+006:00  LAB   Glucose 185 mg/dL (abnormal)\n+006:00  LAB   Hematocrit 27.4 % (abnormal)\n+006:00  LAB   Hemoglobin 8.8 g/dL (abnormal)\n+006:00  LAB   White blood cells 12.9 K/uL (abnormal)\n+006:00  LAB   Platelet count 94 K/uL (abnormal)\n+007:00  VITAL HR 110\n+007:00  VITAL SpO2 100\n+007:00  VITAL Temp C 35.6\n+007:00  VITAL SBP 146\n+007:00  VITAL MAP 106\n+007:00  VITAL DBP 88\n+007:00  VITAL RR 20\n+007:00  VITAL FiO2 0.5\n+007:00  LAB   pH 7.27 (abnormal)\n+007:00  LAB   pCO2 38 mmHg\n+007:00  LAB   SaO2 96.3 %\n+007:00  LAB   Calcium 1.13 mg/dL (abnormal)\n+007:00  LAB   Glucose 170 mg/dL (abnormal)\n+007:00  LAB   Lactate 10.39 mmol/L (abnormal)\n+007:00  LAB   Potassium 3.4 mmol/L (abnormal)\n+008:00  LAB   Urea nitrogen 16 mg/dL\n+008:00  LAB   Calcium 10.5 mg/dL\n+008:00  LAB   Creatinine 2.19 mg/dL (abnormal)\n+008:00  LAB   Glucose 157 mg/dL (abnormal)\n+008:00  LAB   Magnesium 1.6 mg/dL\n+008:00  LAB   Phosphate 2.4 mg/dL (abnormal)\n+008:00  LAB   Potassium 3.7 mmol/L\n+009:00  VITAL HR 116\n+009:00  VITAL SpO2 100\n+009:00  VITAL Temp C 36.4\n+009:00  VITAL SBP 122\n+009:00  VITAL MAP 90\n+009:00  VITAL DBP 76\n+009:00  VITAL RR 20\n+009:00  VITAL FiO2 0.5\n+009:00  LAB   pH 7.24 (abnormal)\n+009:00  LAB   pCO2 35 mmHg\n+009:00  LAB   SaO2 92.6 % (abnormal)\n+009:00  LAB   Calcium 1.31 mg/dL (abnormal)\n+009:00  LAB   Glucose 143 mg/dL (abnormal)\n+009:00  LAB   Lactate 10.62 mmol/L (abnormal)\n+009:00  LAB   Potassium 3.5 mmol/L\n+010:00  LAB   Glucose 129 mg/dL\n+010:00  LAB   Fibrinogen 140 mg/dL (abnormal)\n+011:00  VITAL HR 106\n+011:00  VITAL SpO2 99\n+011:00  VITAL Temp C 37\n+011:00  VITAL SBP 137.5\n+011:00  VITAL MAP 96.5\n+011:00  VITAL DBP 75.5\n+011:00  VITAL RR 20\n+011:00  VITAL FiO2 0.6\n+011:00  LAB   pH 7.32 (abnormal)\n+011:00  LAB   pCO2 35 mmHg\n+011:00  LAB   SaO2 97.6 %\n+011:00  LAB   Calcium 1.17 mg/dL (abnormal)\n+011:00  LAB   Glucose 104.5 mg/dL\n+011:00  LAB   Lactate 8.01 mmol/L (abnormal)\n+011:00  LAB   Potassium 4.1 mmol/L\n+013:00  VITAL HR 112\n+013:00  VITAL SpO2 100\n+013:00  VITAL Temp C 37\n+013:00  VITAL SBP 104\n+013:00  VITAL MAP 82\n+013:00  VITAL DBP 72\n+013:00  VITAL RR 19\n+014:00  LAB   Base excess -5.5 mmol/L (abnormal)\n+014:00  LAB   Bicarbonate 20.6 mmol/L (abnormal)\n+014:00  LAB   pH 7.23 (abnormal)\n+014:00  LAB   pCO2 52 mmHg (abnormal)\n+014:00  LAB   SaO2 95.3 %\n+014:00  LAB   Chloride 112 mmol/L (abnormal)\n+014:00  LAB   Glucose 46 mg/dL (abnormal)\n+014:00  LAB   Lactate 4.7 mmol/L (abnormal)\n+014:00  LAB   Potassium 4.3 mmol/L\n+014:00  LAB   Hematocrit 19 % (abnormal)\n+014:00  LAB   Hemoglobin 7.8 g/dL (abnormal)\n+015:00  LAB   Base excess -6.4 mmol/L (abnormal)\n+015:00  LAB   Bicarbonate 19.9 mmol/L (abnormal)\n+015:00  LAB   pH 7.23 (abnormal)\n+015:00  LAB   pCO2 50 mmHg (abnormal)\n+015:00  LAB   SaO2 94.9 %\n+015:00  LAB   Chloride 114 mmol/L (abnormal)\n+015:00  LAB   Glucose 63 mg/dL (abnormal)\n+015:00  LAB   Lactate 4.4 mmol/L (abnormal)\n+015:00  LAB   Potassium 4.5 mmol/L\n+015:00  LAB   Hematocrit 19 % (abnormal)\n+015:00  LAB   Hemoglobin 8.1 g/dL (abnormal)\n+016:00  LAB   Base excess -6.9 mmol/L (abnormal)\n+016:00  LAB   Bicarbonate 19.5 mmol/L (abnormal)\n+016:00  LAB   pH 7.21 (abnormal)\n+016:00  LAB   pCO2 52 mmHg (abnormal)\n+016:00  LAB   SaO2 93.8 % (abnormal)\n+016:00  LAB   Chloride 112 mmol/L (abnormal)\n+016:00  LAB   Glucose 72 mg/dL\n+016:00  LAB   Lactate 4.5 mmol/L (abnormal)\n+016:00  LAB   Potassium 5 mmol/L\n+016:00  LAB   Hematocrit 24.85 % (abnormal)\n+016:00  LAB   Hemoglobin 9.1 g/dL (abnormal)\n+016:00  LAB   PTT 46.3 s (abnormal)\n+016:00  LAB   White blood cells 8.7 K/uL\n+016:00  LAB   Fibrinogen 199 mg/dL (abnormal)\n+016:00  LAB   Platelet count 90 K/uL (abnormal)\n+017:00  LAB   Base excess -7.2 mmol/L (abnormal)\n+017:00  LAB   Bicarbonate 19.3 mmol/L (abnormal)\n+017:00  LAB   pH 7.16 (abnormal)\n+017:00  LAB   pCO2 61 mmHg (abnormal)\n+017:00  LAB   SaO2 93.9 % (abnormal)\n+017:00  LAB   Chloride 111 mmol/L (abnormal)\n+017:00  LAB   Glucose 81 mg/dL\n+017:00  LAB   Lactate 4.3 mmol/L (abnormal)\n+017:00  LAB   Potassium 5.5 mmol/L (abnormal)\n+017:00  LAB   Hematocrit 23 % (abnormal)\n+017:00  LAB   Hemoglobin 9.8 g/dL (abnormal)",
+      "stratum": "keep",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient shows persistent metabolic acidosis (pH 7.16–7.25, high lactate 4–10 mmol/L), severe hypoxemia (SaO2 92–96% on FiO2 0.5–0.7), hypotension (MAP 82–108), thrombocytopenia, anemia, and rising lactate, all consistent with evolving sepsis.\"}",
+        "trained": "{\"decision\": \"alarm\", \"reason\": \"Latest HR 112, RR 20, lactate 4.3, platelets 90 with screener score 0.71: these findings fit evolving sepsis within the alert window, so keep the alarm.\"}"
+      },
+      "order": {
+        "A": "trained",
+        "B": "base"
+      }
+    },
+    {
+      "id": "p109639@h12",
+      "chart": "+002:00  VITAL HR 85.5\n+002:00  VITAL SpO2 82\n+002:00  VITAL SBP 94\n+002:00  VITAL MAP 64.5\n+002:00  VITAL DBP 54\n+002:00  VITAL FiO2 1\n+002:00  LAB   pH 7.4\n+002:00  LAB   pCO2 44 mmHg\n+002:00  LAB   SaO2 97.4 %\n+006:00  VITAL HR 95\n+006:00  VITAL SpO2 100\n+006:00  VITAL SBP 105\n+006:00  VITAL MAP 70\n+006:00  VITAL DBP 59\n+008:00  VITAL HR 90\n+008:00  VITAL SpO2 100\n+008:00  VITAL SBP 114\n+008:00  VITAL MAP 74\n+008:00  VITAL DBP 60\n+008:00  LAB   AST 158 U/L (abnormal)\n+008:00  LAB   Urea nitrogen 13 mg/dL\n+008:00  LAB   Alkaline phosphatase 46 U/L\n+008:00  LAB   Calcium 7.4 mg/dL (abnormal)\n+008:00  LAB   Creatinine 1.63 mg/dL (abnormal)\n+008:00  LAB   Glucose 241 mg/dL (abnormal)\n+008:00  LAB   Magnesium 1.7 mg/dL\n+008:00  LAB   Potassium 3.8 mmol/L\n+008:00  LAB   Bilirubin, total 0.8 mg/dL\n+008:00  LAB   Troponin I 0.27 ng/mL (abnormal)\n+008:00  LAB   Hematocrit 25.9 % (abnormal)\n+008:00  LAB   Hemoglobin 8.1 g/dL (abnormal)\n+008:00  LAB   White blood cells 16.9 K/uL (abnormal)\n+008:00  LAB   Platelet count 202 K/uL\n+010:00  VITAL HR 93\n+010:00  VITAL SpO2 100\n+010:00  VITAL SBP 123\n+010:00  VITAL MAP 78\n+010:00  VITAL DBP 63\n+010:00  VITAL FiO2 1\n+010:00  LAB   pH 7.41\n+010:00  LAB   pCO2 42 mmHg\n+010:00  LAB   SaO2 99.4 %\n+010:00  LAB   Calcium 1.08 mg/dL (abnormal)\n+010:00  LAB   Chloride 103 mmol/L\n+010:00  LAB   Glucose 244 mg/dL (abnormal)\n+010:00  LAB   Lactate 1.91 mmol/L\n+010:00  LAB   Potassium 3.9 mmol/L\n+012:00  VITAL HR 76\n+012:00  VITAL SpO2 100\n+012:00  VITAL Temp C 37.1\n+012:00  VITAL SBP 130.5\n+012:00  VITAL MAP 79\n+012:00  VITAL DBP 61.5",
+      "stratum": "hold",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient shows persistent tachycardia, hypotension, hypoxia at 2h, rising lactate (1.91 mmol/L), leukocytosis (16.9 K/uL), anemia, thrombocytopenia, and multiple abnormal labs (creatinine, glucose, troponin). These findings strongly suggest sepsis is present or imminent.\"}",
+        "trained": "{\"decision\": \"hold\", \"reason\": \"Latest HR 76, temp 37.1, MAP 79, SBP 130.5 show abnormalities without an acute sepsis picture requiring an alarm now; veto the alarm and keep monitoring.\"}"
+      },
+      "order": {
+        "A": "trained",
+        "B": "base"
+      }
+    },
+    {
+      "id": "p109754@h47",
+      "chart": "+024:00  LAB   Glucose 126 mg/dL\n+025:00  VITAL HR 126\n+025:00  VITAL SpO2 97\n+025:00  VITAL SBP 172\n+025:00  VITAL MAP 129\n+025:00  VITAL DBP 99\n+025:00  VITAL RR 20\n+027:00  VITAL HR 119\n+027:00  VITAL SpO2 100\n+027:00  VITAL SBP 180\n+027:00  VITAL MAP 135\n+027:00  VITAL DBP 104\n+027:00  VITAL RR 21\n+028:00  LAB   Glucose 129 mg/dL\n+029:00  VITAL HR 120\n+029:00  VITAL SpO2 98\n+029:00  VITAL SBP 172\n+029:00  VITAL MAP 128\n+029:00  VITAL DBP 103\n+029:00  VITAL RR 15\n+030:00  LAB   Urea nitrogen 50 mg/dL (abnormal)\n+030:00  LAB   Calcium 8.9 mg/dL\n+030:00  LAB   Creatinine 4.23 mg/dL (abnormal)\n+030:00  LAB   Glucose 136 mg/dL\n+030:00  LAB   Magnesium 2.3 mg/dL\n+030:00  LAB   Phosphate 4.5 mg/dL\n+030:00  LAB   Potassium 5.6 mmol/L (abnormal)\n+030:00  LAB   Hematocrit 23.4 % (abnormal)\n+030:00  LAB   Hemoglobin 8 g/dL (abnormal)\n+030:00  LAB   White blood cells 5.9 K/uL\n+030:00  LAB   Platelet count 235 K/uL\n+031:00  VITAL HR 112\n+031:00  VITAL SpO2 94\n+031:00  VITAL Temp C 37.3\n+031:00  VITAL SBP 173\n+031:00  VITAL MAP 132\n+031:00  VITAL DBP 105\n+031:00  VITAL RR 17\n+031:00  LAB   Glucose 142 mg/dL (abnormal)\n+033:00  VITAL HR 119\n+033:00  VITAL SpO2 97\n+033:00  VITAL SBP 161\n+033:00  VITAL MAP 124\n+033:00  VITAL DBP 102\n+033:00  VITAL RR 16\n+035:00  VITAL HR 114\n+035:00  VITAL SpO2 97\n+035:00  VITAL SBP 165\n+035:00  VITAL MAP 129\n+035:00  VITAL DBP 105\n+035:00  VITAL RR 20\n+036:00  LAB   Glucose 104 mg/dL\n+037:00  VITAL HR 120.5\n+037:00  VITAL SpO2 96.5\n+037:00  VITAL SBP 181\n+037:00  VITAL MAP 135\n+037:00  VITAL DBP 106.5\n+037:00  VITAL RR 20\n+037:00  LAB   Potassium 5.1 mmol/L\n+039:00  VITAL HR 108\n+039:00  VITAL SpO2 98\n+039:00  VITAL SBP 159\n+039:00  VITAL MAP 124\n+039:00  VITAL DBP 100\n+039:00  VITAL RR 16\n+040:00  LAB   Urea nitrogen 50 mg/dL (abnormal)\n+040:00  LAB   Calcium 9.2 mg/dL\n+040:00  LAB   Creatinine 4.31 mg/dL (abnormal)\n+040:00  LAB   Glucose 68.75 mg/dL (abnormal)\n+040:00  LAB   Potassium 4.9 mmol/L\n+041:00  VITAL HR 122\n+041:00  VITAL SpO2 95\n+041:00  VITAL SBP 149\n+041:00  VITAL MAP 119\n+041:00  VITAL DBP 96\n+041:00  VITAL RR 15\n+043:00  VITAL HR 128\n+043:00  VITAL SpO2 89\n+043:00  VITAL SBP 163\n+043:00  VITAL MAP 129\n+043:00  VITAL DBP 107\n+043:00  VITAL RR 15\n+044:00  LAB   Glucose 126 mg/dL\n+044:00  LAB   Potassium 5.1 mmol/L\n+045:00  VITAL HR 131\n+045:00  VITAL SpO2 90\n+045:00  VITAL SBP 159\n+045:00  VITAL MAP 123\n+045:00  VITAL DBP 99\n+045:00  VITAL RR 19\n+047:00  VITAL HR 132\n+047:00  VITAL SpO2 95\n+047:00  VITAL SBP 111\n+047:00  VITAL MAP 91.5\n+047:00  VITAL DBP 80\n+047:00  VITAL RR 16.5",
+      "stratum": "keep",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient shows persistent tachycardia, hypertension, and hypoxia (SpO2 89–95%) with rising creatinine, urea, and potassium, indicating organ dysfunction and a high sepsis risk.\"}",
+        "trained": "{\"decision\": \"alarm\", \"reason\": \"Latest HR 132, creatinine 4.31, BUN 50 with screener score 0.70: these findings fit evolving sepsis within the alert window, so keep the alarm.\"}"
+      },
+      "order": {
+        "A": "trained",
+        "B": "base"
+      }
+    },
+    {
+      "id": "p112155@h47",
+      "chart": "+025:00  VITAL HR 82\n+025:00  VITAL SpO2 100\n+025:00  VITAL SBP 158\n+025:00  VITAL MAP 90\n+025:00  VITAL DBP 66\n+027:00  VITAL HR 73\n+027:00  VITAL SpO2 100\n+027:00  VITAL SBP 127\n+027:00  VITAL MAP 76\n+027:00  VITAL DBP 58\n+027:00  VITAL RR 12\n+029:00  VITAL HR 69.5\n+029:00  VITAL SpO2 100\n+029:00  VITAL SBP 142\n+029:00  VITAL MAP 80\n+029:00  VITAL DBP 58\n+029:00  VITAL RR 19\n+029:00  LAB   Glucose 110 mg/dL\n+031:00  VITAL HR 64\n+031:00  VITAL SpO2 100\n+031:00  VITAL SBP 168\n+031:00  VITAL MAP 92\n+031:00  VITAL DBP 68\n+031:00  VITAL RR 14\n+032:00  LAB   Glucose 79 mg/dL\n+032:00  LAB   Magnesium 3.4 mg/dL (abnormal)\n+033:00  VITAL HR 68\n+033:00  VITAL SpO2 100\n+033:00  VITAL SBP 162\n+033:00  VITAL MAP 88\n+033:00  VITAL DBP 66\n+035:00  VITAL HR 66\n+035:00  VITAL SpO2 100\n+035:00  VITAL SBP 156\n+035:00  VITAL MAP 86\n+035:00  VITAL DBP 64\n+037:00  VITAL HR 74\n+037:00  VITAL SpO2 100\n+037:00  VITAL SBP 148\n+037:00  VITAL MAP 86\n+037:00  VITAL DBP 62\n+037:00  VITAL RR 20\n+037:00  LAB   Glucose 100 mg/dL\n+039:00  VITAL HR 74\n+039:00  VITAL SpO2 100\n+039:00  VITAL SBP 130\n+039:00  VITAL MAP 84\n+039:00  VITAL DBP 62\n+039:00  VITAL RR 19\n+040:00  LAB   Glucose 88 mg/dL\n+041:00  VITAL HR 74\n+041:00  VITAL SpO2 100\n+041:00  VITAL SBP 150\n+041:00  VITAL MAP 88\n+041:00  VITAL DBP 64\n+041:00  VITAL RR 6.5\n+041:00  LAB   Magnesium 3.5 mg/dL (abnormal)\n+043:00  VITAL HR 74\n+043:00  VITAL SpO2 100\n+043:00  VITAL SBP 134\n+043:00  VITAL MAP 82\n+043:00  VITAL DBP 60\n+044:00  LAB   Glucose 90 mg/dL\n+045:00  VITAL HR 82\n+045:00  VITAL SpO2 100\n+045:00  VITAL SBP 132\n+045:00  VITAL MAP 78\n+045:00  VITAL DBP 54\n+045:00  LAB   AST 221 U/L (abnormal)\n+045:00  LAB   Urea nitrogen 14 mg/dL\n+045:00  LAB   Alkaline phosphatase 35 U/L (abnormal)\n+045:00  LAB   Calcium 7.5 mg/dL (abnormal)\n+045:00  LAB   Creatinine 1.19 mg/dL\n+045:00  LAB   Glucose 94 mg/dL\n+045:00  LAB   Magnesium 3.1 mg/dL (abnormal)\n+045:00  LAB   Phosphate 2.5 mg/dL\n+045:00  LAB   Potassium 3.7 mmol/L\n+045:00  LAB   Bilirubin, total 1 mg/dL\n+045:00  LAB   Hematocrit 30.4 % (abnormal)\n+045:00  LAB   Hemoglobin 10.3 g/dL (abnormal)\n+045:00  LAB   White blood cells 11.7 K/uL\n+045:00  LAB   Platelet count 175 K/uL\n+047:00  VITAL HR 74\n+047:00  VITAL SpO2 100\n+047:00  VITAL SBP 148\n+047:00  VITAL MAP 88\n+047:00  VITAL DBP 64",
+      "stratum": "hold",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient shows persistent tachycardia, elevated blood pressure, and abnormal labs (AST, bilirubin, hemoglobin, hematocrit, and electrolytes) over the past 24 hours, indicating a likely systemic inflammatory response that could progress to sepsis.\"}",
+        "trained": "{\"decision\": \"hold\", \"reason\": \"Latest HR 74, temp 36.78, RR 20, MAP 88 show abnormalities without an acute sepsis picture requiring an alarm now; veto the alarm and keep monitoring.\"}"
+      },
+      "order": {
+        "A": "base",
+        "B": "trained"
+      }
+    },
+    {
+      "id": "p112608@h58",
+      "chart": "+036:00  LAB   Glucose 198 mg/dL (abnormal)\n+038:00  VITAL HR 88\n+038:00  VITAL SpO2 100\n+038:00  VITAL SBP 142\n+038:00  VITAL MAP 92\n+038:00  VITAL DBP 64\n+038:00  VITAL RR 30\n+040:00  VITAL HR 70\n+040:00  VITAL SpO2 100\n+040:00  VITAL SBP 144\n+040:00  VITAL MAP 92\n+040:00  VITAL DBP 64\n+040:00  VITAL RR 30\n+040:00  LAB   AST 13 U/L\n+040:00  LAB   Urea nitrogen 17 mg/dL\n+040:00  LAB   Alkaline phosphatase 54 U/L\n+040:00  LAB   Calcium 8 mg/dL (abnormal)\n+040:00  LAB   Creatinine 0.9 mg/dL\n+040:00  LAB   Glucose 199 mg/dL (abnormal)\n+040:00  LAB   Magnesium 2.2 mg/dL\n+040:00  LAB   Phosphate 1.6 mg/dL (abnormal)\n+040:00  LAB   Potassium 3.9 mmol/L\n+040:00  LAB   Bilirubin, total 0.6 mg/dL\n+040:00  LAB   Hematocrit 29.1 % (abnormal)\n+040:00  LAB   Hemoglobin 9.1 g/dL (abnormal)\n+040:00  LAB   White blood cells 9.2 K/uL\n+040:00  LAB   Platelet count 220 K/uL\n+042:00  VITAL HR 66\n+042:00  VITAL SpO2 100\n+042:00  VITAL SBP 136\n+042:00  VITAL MAP 87\n+042:00  VITAL DBP 59\n+042:00  VITAL RR 30\n+044:00  VITAL HR 94\n+044:00  VITAL SpO2 81\n+044:00  VITAL Temp C 37.2\n+044:00  VITAL SBP 150\n+044:00  VITAL MAP 106\n+044:00  VITAL DBP 74\n+044:00  VITAL RR 30\n+044:00  LAB   Glucose 208 mg/dL (abnormal)\n+045:00  LAB   pH 7.46 (abnormal)\n+045:00  LAB   pCO2 29 mmHg (abnormal)\n+045:00  LAB   SaO2 99.5 %\n+045:00  LAB   Calcium 1.16 mg/dL (abnormal)\n+045:00  LAB   Glucose 207 mg/dL (abnormal)\n+045:00  LAB   Lactate 1.39 mmol/L\n+045:00  LAB   Potassium 4 mmol/L\n+046:00  VITAL HR 71\n+046:00  VITAL SpO2 100\n+046:00  VITAL Temp C 37.6\n+046:00  VITAL SBP 156\n+046:00  VITAL MAP 104\n+046:00  VITAL DBP 74\n+046:00  VITAL RR 28\n+048:00  VITAL HR 81\n+048:00  VITAL SpO2 100\n+048:00  VITAL SBP 131\n+048:00  VITAL MAP 98\n+048:00  VITAL DBP 75\n+048:00  VITAL RR 26\n+050:00  VITAL HR 82\n+050:00  VITAL SpO2 100\n+050:00  VITAL Temp C 37.6\n+050:00  VITAL SBP 140\n+050:00  VITAL MAP 90\n+050:00  VITAL DBP 62\n+050:00  VITAL RR 27\n+050:00  LAB   Glucose 182 mg/dL (abnormal)\n+052:00  VITAL HR 69\n+052:00  VITAL SpO2 100\n+052:00  VITAL SBP 155\n+052:00  VITAL MAP 99\n+052:00  VITAL DBP 68\n+052:00  VITAL RR 27\n+054:00  VITAL HR 74\n+054:00  VITAL SpO2 100\n+054:00  VITAL Temp C 37.2\n+054:00  VITAL SBP 153\n+054:00  VITAL MAP 100\n+054:00  VITAL DBP 68\n+054:00  VITAL RR 23.5\n+055:00  LAB   Glucose 170 mg/dL (abnormal)\n+056:00  VITAL HR 71\n+056:00  VITAL SpO2 100\n+056:00  VITAL SBP 168\n+056:00  VITAL MAP 106\n+056:00  VITAL DBP 72\n+056:00  VITAL RR 25\n+058:00  VITAL HR 84\n+058:00  VITAL SpO2 100\n+058:00  VITAL Temp C 37.3\n+058:00  VITAL SBP 138\n+058:00  VITAL MAP 88\n+058:00  VITAL DBP 60\n+058:00  VITAL RR 24\n+058:00  LAB   Glucose 209 mg/dL (abnormal)",
+      "stratum": "keep",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient shows persistent tachypnea (RR 30–30.5) and a drop in SpO2 to 81% at 44h, along with rising lactate (1.39 mmol/L) and abnormal pH/pCO2, indicating early organ dysfunction consistent with sepsis.\"}",
+        "trained": "{\"decision\": \"alarm\", \"reason\": \"Latest RR 24, BUN 17 with screener score 0.92: these findings fit evolving sepsis within the alert window, so keep the alarm.\"}"
+      },
+      "order": {
+        "A": "base",
+        "B": "trained"
+      }
+    },
+    {
+      "id": "p114452@h24",
+      "chart": "+002:00  VITAL HR 85\n+002:00  VITAL SpO2 98\n+002:00  VITAL SBP 150\n+002:00  VITAL MAP 95\n+002:00  VITAL DBP 66\n+002:00  VITAL RR 19\n+002:00  LAB   Glucose 96 mg/dL\n+003:00  LAB   AST 67 U/L (abnormal)\n+003:00  LAB   Urea nitrogen 53 mg/dL (abnormal)\n+003:00  LAB   Alkaline phosphatase 121 U/L\n+003:00  LAB   Calcium 7.8 mg/dL (abnormal)\n+003:00  LAB   Creatinine 10.45 mg/dL (abnormal)\n+003:00  LAB   Glucose 94 mg/dL\n+003:00  LAB   Magnesium 1.9 mg/dL\n+003:00  LAB   Potassium 4.2 mmol/L\n+003:00  LAB   Bilirubin, total 0.4 mg/dL\n+003:00  LAB   Troponin I 0.26 ng/mL (abnormal)\n+003:00  LAB   Hematocrit 28.9 % (abnormal)\n+003:00  LAB   Hemoglobin 8.5 g/dL (abnormal)\n+003:00  LAB   White blood cells 4.3 K/uL\n+003:00  LAB   Platelet count 115 K/uL (abnormal)\n+004:00  VITAL HR 35\n+004:00  VITAL SpO2 98\n+004:00  VITAL SBP 106\n+004:00  VITAL MAP 76\n+004:00  VITAL DBP 53\n+004:00  VITAL RR 22\n+006:00  VITAL HR 44\n+006:00  VITAL SpO2 93\n+006:00  VITAL SBP 130\n+006:00  VITAL MAP 89\n+006:00  VITAL DBP 62\n+006:00  VITAL RR 14\n+008:00  VITAL HR 45\n+008:00  VITAL SpO2 96\n+008:00  VITAL SBP 163\n+008:00  VITAL MAP 101\n+008:00  VITAL DBP 70\n+008:00  VITAL RR 22\n+010:00  VITAL HR 45.5\n+010:00  VITAL SpO2 96\n+010:00  VITAL SBP 167.5\n+010:00  VITAL MAP 104\n+010:00  VITAL DBP 72.5\n+010:00  VITAL RR 17\n+012:00  VITAL HR 47\n+012:00  VITAL SpO2 92\n+012:00  VITAL SBP 173\n+012:00  VITAL MAP 108\n+012:00  VITAL DBP 75\n+012:00  VITAL RR 12\n+014:00  VITAL HR 47\n+014:00  VITAL SpO2 95\n+014:00  VITAL Temp C 36.7\n+014:00  VITAL SBP 181\n+014:00  VITAL MAP 108\n+014:00  VITAL DBP 75\n+014:00  VITAL RR 15\n+016:00  VITAL HR 51\n+016:00  VITAL SpO2 92\n+016:00  VITAL SBP 168\n+016:00  VITAL MAP 105\n+016:00  VITAL DBP 73\n+016:00  VITAL RR 16\n+016:00  LAB   Glucose 81 mg/dL\n+018:00  VITAL HR 69\n+018:00  VITAL SpO2 98\n+018:00  VITAL Temp C 36.3\n+018:00  VITAL SBP 99.5\n+018:00  VITAL MAP 73.5\n+018:00  VITAL DBP 58\n+018:00  VITAL RR 18\n+019:00  LAB   Glucose 95 mg/dL\n+020:00  VITAL HR 69\n+020:00  VITAL SpO2 99\n+020:00  VITAL SBP 105.5\n+020:00  VITAL MAP 76.5\n+020:00  VITAL DBP 59.5\n+020:00  VITAL RR 15\n+020:00  VITAL FiO2 0.24\n+020:00  LAB   Chloride 98 mmol/L\n+020:00  LAB   Glucose 98 mg/dL\n+020:00  LAB   Lactate 0.57 mmol/L\n+020:00  LAB   Potassium 3.4 mmol/L (abnormal)\n+022:00  VITAL HR 79.5\n+022:00  VITAL SpO2 100\n+022:00  VITAL Temp C 36.3\n+022:00  VITAL SBP 143.5\n+022:00  VITAL MAP 106\n+022:00  VITAL DBP 79.5\n+022:00  VITAL RR 18\n+024:00  VITAL HR 90\n+024:00  VITAL SpO2 100\n+024:00  VITAL SBP 204\n+024:00  VITAL MAP 132\n+024:00  VITAL DBP 92\n+024:00  VITAL RR 16",
+      "stratum": "hold",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient shows persistent tachycardia, hypotension, and a rising lactate trend (0.57 mmol/L at 20h) with abnormal labs (elevated creatinine, low hematocrit, low hemoglobin, thrombocytopenia) indicating a high likelihood of sepsis onset.\"}",
+        "trained": "{\"decision\": \"hold\", \"reason\": \"Latest HR 90, temp 36.3, RR 16, MAP 132 show abnormalities without an acute sepsis picture requiring an alarm now; veto the alarm and keep monitoring.\"}"
+      },
+      "order": {
+        "A": "base",
+        "B": "trained"
+      }
+    },
+    {
+      "id": "p114917@h15",
+      "chart": "+003:00  VITAL HR 77\n+003:00  VITAL SpO2 100\n+003:00  VITAL SBP 136\n+003:00  VITAL MAP 82\n+003:00  VITAL DBP 64\n+003:00  VITAL RR 14\n+003:00  LAB   Glucose 113 mg/dL\n+005:00  VITAL HR 70\n+005:00  VITAL SpO2 100\n+005:00  VITAL SBP 150\n+005:00  VITAL MAP 86\n+005:00  VITAL DBP 64\n+005:00  VITAL FiO2 0.7\n+005:00  LAB   pH 7.42\n+005:00  LAB   pCO2 46 mmHg (abnormal)\n+005:00  LAB   SaO2 99.6 %\n+005:00  LAB   Calcium 1.21 mg/dL (abnormal)\n+005:00  LAB   Glucose 101 mg/dL\n+005:00  LAB   Lactate 1.07 mmol/L\n+005:00  LAB   Potassium 3.6 mmol/L\n+006:00  LAB   Urea nitrogen 4 mg/dL (abnormal)\n+006:00  LAB   Calcium 8.5 mg/dL\n+006:00  LAB   Creatinine 0.58 mg/dL\n+006:00  LAB   Glucose 98 mg/dL\n+006:00  LAB   Magnesium 1.8 mg/dL\n+006:00  LAB   Phosphate 3.3 mg/dL\n+006:00  LAB   Potassium 3.5 mmol/L\n+006:00  LAB   Hematocrit 30.6 % (abnormal)\n+006:00  LAB   Hemoglobin 9.8 g/dL (abnormal)\n+006:00  LAB   White blood cells 11.4 K/uL\n+006:00  LAB   Platelet count 399 K/uL\n+007:00  VITAL HR 72\n+007:00  VITAL SpO2 99.5\n+007:00  VITAL Temp C 38.2\n+007:00  VITAL SBP 114\n+007:00  VITAL MAP 72\n+007:00  VITAL DBP 54\n+009:00  VITAL HR 82\n+009:00  VITAL SpO2 100\n+009:00  VITAL SBP 128\n+009:00  VITAL MAP 80\n+009:00  VITAL DBP 60\n+011:00  VITAL HR 82\n+011:00  VITAL SpO2 99\n+011:00  VITAL Temp C 38.1\n+011:00  VITAL SBP 140\n+011:00  VITAL MAP 86\n+011:00  VITAL DBP 64\n+013:00  VITAL HR 80\n+013:00  VITAL SpO2 98.5\n+013:00  VITAL SBP 128\n+013:00  VITAL MAP 70\n+013:00  VITAL DBP 52\n+015:00  VITAL HR 72\n+015:00  VITAL SpO2 98\n+015:00  VITAL Temp C 38.3\n+015:00  VITAL SBP 116\n+015:00  VITAL MAP 70\n+015:00  VITAL DBP 54",
+      "stratum": "hold",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient shows a sustained fever (38.1–38.3°C), leukocytosis (WBC 11.4 K/uL), anemia, and a drop in MAP to 70 mmHg, all within the last 6–8 hours, indicating a likely evolving sepsis process.\"}",
+        "trained": "{\"decision\": \"hold\", \"reason\": \"Latest HR 72, temp 38.3, RR 20, MAP 70 show abnormalities without an acute sepsis picture requiring an alarm now; veto the alarm and keep monitoring.\"}"
+      },
+      "order": {
+        "A": "base",
+        "B": "trained"
+      }
+    },
+    {
+      "id": "p115742@h33",
+      "chart": "+011:00  VITAL HR 93\n+011:00  VITAL SpO2 95\n+011:00  VITAL Temp C 38.6\n+011:00  VITAL SBP 110\n+011:00  VITAL MAP 80\n+011:00  VITAL DBP 56\n+013:00  VITAL HR 97\n+013:00  VITAL SpO2 89\n+013:00  VITAL Temp C 37.6\n+013:00  VITAL SBP 117\n+013:00  VITAL MAP 85\n+013:00  VITAL DBP 59\n+013:00  LAB   AST 34 U/L\n+013:00  LAB   Urea nitrogen 34 mg/dL (abnormal)\n+013:00  LAB   Alkaline phosphatase 115 U/L\n+013:00  LAB   Calcium 8.5 mg/dL\n+013:00  LAB   Creatinine 1.37 mg/dL (abnormal)\n+013:00  LAB   Glucose 114 mg/dL\n+013:00  LAB   Magnesium 2 mg/dL\n+013:00  LAB   Potassium 4.2 mmol/L\n+013:00  LAB   Bilirubin, total 1 mg/dL\n+013:00  LAB   Troponin I 0.12 ng/mL (abnormal)\n+013:00  LAB   Hematocrit 42.2 %\n+013:00  LAB   Hemoglobin 12.9 g/dL\n+013:00  LAB   White blood cells 9.4 K/uL\n+013:00  LAB   Platelet count 151 K/uL\n+015:00  VITAL HR 103\n+015:00  VITAL SpO2 88\n+015:00  VITAL SBP 127\n+015:00  VITAL MAP 87\n+015:00  VITAL DBP 60\n+015:00  VITAL RR 32\n+017:00  VITAL HR 101\n+017:00  VITAL SpO2 88\n+017:00  VITAL SBP 124\n+017:00  VITAL MAP 85\n+017:00  VITAL DBP 59\n+019:00  VITAL HR 100\n+019:00  VITAL SpO2 88\n+019:00  VITAL SBP 119\n+019:00  VITAL MAP 82\n+019:00  VITAL DBP 57\n+019:00  VITAL RR 29\n+021:00  VITAL HR 104\n+021:00  VITAL SpO2 87.5\n+021:00  VITAL SBP 120\n+021:00  VITAL MAP 82\n+021:00  VITAL DBP 57\n+021:00  VITAL RR 27.5\n+023:00  VITAL HR 109\n+023:00  VITAL SpO2 87\n+023:00  VITAL SBP 134\n+023:00  VITAL MAP 90\n+023:00  VITAL DBP 63\n+023:00  VITAL RR 29\n+025:00  VITAL HR 104\n+025:00  VITAL SpO2 88\n+025:00  VITAL SBP 117\n+025:00  VITAL MAP 82\n+025:00  VITAL DBP 57\n+025:00  VITAL RR 28\n+027:00  VITAL HR 88\n+027:00  VITAL SpO2 87\n+027:00  VITAL SBP 88\n+027:00  VITAL MAP 62.5\n+027:00  VITAL DBP 44.5\n+027:00  VITAL RR 28.5\n+028:00  LAB   pH 7.09 (abnormal)\n+028:00  LAB   SaO2 88 % (abnormal)\n+028:00  LAB   AST 42 U/L (abnormal)\n+028:00  LAB   Urea nitrogen 47 mg/dL (abnormal)\n+028:00  LAB   Alkaline phosphatase 94 U/L\n+028:00  LAB   Calcium 4.76 mg/dL (abnormal)\n+028:00  LAB   Creatinine 2.09 mg/dL (abnormal)\n+028:00  LAB   Glucose 79.5 mg/dL\n+028:00  LAB   Lactate 1.61 mmol/L\n+028:00  LAB   Magnesium 2.2 mg/dL\n+028:00  LAB   Potassium 4.65 mmol/L\n+028:00  LAB   Bilirubin, total 1.4 mg/dL (abnormal)\n+028:00  LAB   Troponin I 0.07 ng/mL (abnormal)\n+028:00  LAB   Hematocrit 44.6 %\n+028:00  LAB   Hemoglobin 13.3 g/dL\n+028:00  LAB   White blood cells 7.8 K/uL\n+028:00  LAB   Platelet count 181 K/uL\n+029:00  VITAL HR 104\n+029:00  VITAL SpO2 89\n+029:00  VITAL SBP 138\n+029:00  VITAL MAP 71\n+029:00  VITAL DBP 41\n+029:00  VITAL RR 20\n+029:00  VITAL FiO2 1\n+029:00  LAB   pH 7.24 (abnormal)\n+029:00  LAB   pCO2 87 mmHg (abnormal)\n+029:00  LAB   Calcium 1.1 mg/dL (abnormal)\n+029:00  LAB   Glucose 77 mg/dL\n+029:00  LAB   Lactate 2.1 mmol/L (abnormal)\n+029:00  LAB   Potassium 4.5 mmol/L\n+031:00  VITAL HR 100\n+031:00  VITAL SpO2 93\n+031:00  VITAL Temp C 35.9\n+031:00  VITAL SBP 119.5\n+031:00  VITAL MAP 60.5\n+031:00  VITAL DBP 37.5\n+031:00  VITAL RR 20\n+031:00  VITAL FiO2 0.8\n+031:00  LAB   pH 7.31 (abnormal)\n+031:00  LAB   pCO2 67 mmHg (abnormal)\n+031:00  LAB   SaO2 82.9 % (abnormal)\n+033:00  VITAL HR 102\n+033:00  VITAL SpO2 90\n+033:00  VITAL SBP 128\n+033:00  VITAL MAP 65\n+033:00  VITAL DBP 24\n+033:00  VITAL FiO2 0.8\n+033:00  LAB   pH 7.28 (abnormal)\n+033:00  LAB   pCO2 77 mmHg (abnormal)\n+033:00  LAB   SaO2 79.4 % (abnormal)\n+033:00  LAB   Calcium 1.11 mg/dL (abnormal)\n+033:00  LAB   Glucose 79 mg/dL\n+033:00  LAB   Lactate 3.02 mmol/L (abnormal)\n+033:00  LAB   Potassium 4.2 mmol/L",
+      "stratum": "keep",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient shows persistent tachycardia, hypoxia (SpO2 <90% with FiO2 0.8), hypotension, rising lactate (3.02 mmol/L), severe metabolic acidosis (pH 7.28, pCO2 77 mmHg), and multiple abnormal labs (elevated creatinine, low calcium, high troponin). These findings strongly suggest sepsis is ongoing and likely to",
+        "trained": "{\"decision\": \"alarm\", \"reason\": \"Latest HR 102, RR 20, MAP 65, lactate 3.02 with screener score 0.99: these findings fit evolving sepsis within the alert window, so keep the alarm.\"}"
+      },
+      "order": {
+        "A": "trained",
+        "B": "base"
+      }
+    },
+    {
+      "id": "p116834@h15",
+      "chart": "+002:00  LAB   Glucose 145.5 mg/dL (abnormal)\n+003:00  VITAL HR 73\n+003:00  VITAL SpO2 100\n+003:00  VITAL Temp C 36\n+003:00  VITAL SBP 135.5\n+003:00  VITAL MAP 81.5\n+003:00  VITAL DBP 58\n+003:00  VITAL RR 9\n+003:00  VITAL FiO2 0.5\n+003:00  LAB   pH 7.4\n+003:00  LAB   pCO2 32 mmHg (abnormal)\n+003:00  LAB   SaO2 98.6 %\n+003:00  LAB   Calcium 1.29 mg/dL (abnormal)\n+003:00  LAB   Glucose 118 mg/dL\n+003:00  LAB   Lactate 1.21 mmol/L\n+003:00  LAB   Potassium 4.53 mmol/L\n+004:00  LAB   pH 7.39\n+004:00  LAB   pCO2 36.2 mmHg\n+004:00  LAB   SaO2 95.6 %\n+004:00  LAB   Calcium 1.27 mg/dL (abnormal)\n+004:00  LAB   Glucose 86 mg/dL\n+004:00  LAB   Lactate 1.61 mmol/L\n+004:00  LAB   Potassium 4.65 mmol/L\n+005:00  VITAL HR 60\n+005:00  VITAL SpO2 100\n+005:00  VITAL Temp C 37.4\n+005:00  VITAL SBP 160\n+005:00  VITAL MAP 84\n+005:00  VITAL DBP 57\n+005:00  VITAL RR 14\n+005:00  LAB   Glucose 128 mg/dL\n+006:00  LAB   Glucose 152 mg/dL (abnormal)\n+007:00  VITAL HR 71\n+007:00  VITAL SpO2 100\n+007:00  VITAL Temp C 37.4\n+007:00  VITAL SBP 124\n+007:00  VITAL MAP 69\n+007:00  VITAL DBP 48\n+007:00  VITAL RR 16\n+007:00  LAB   Glucose 161 mg/dL (abnormal)\n+008:00  LAB   Glucose 166 mg/dL (abnormal)\n+009:00  VITAL HR 68\n+009:00  VITAL SpO2 100\n+009:00  VITAL Temp C 37.8\n+009:00  VITAL SBP 148\n+009:00  VITAL MAP 81\n+009:00  VITAL DBP 53\n+009:00  LAB   Glucose 138 mg/dL\n+010:00  LAB   Glucose 130 mg/dL\n+011:00  VITAL HR 71.5\n+011:00  VITAL SpO2 100\n+011:00  VITAL Temp C 38.05\n+011:00  VITAL SBP 163.5\n+011:00  VITAL MAP 82\n+011:00  VITAL DBP 52\n+011:00  VITAL RR 17\n+012:00  LAB   Glucose 93 mg/dL\n+013:00  VITAL HR 74\n+013:00  VITAL SpO2 100\n+013:00  VITAL Temp C 38.3\n+013:00  VITAL SBP 152\n+013:00  VITAL MAP 76\n+013:00  VITAL DBP 49\n+013:00  VITAL RR 14\n+013:00  LAB   Urea nitrogen 23 mg/dL (abnormal)\n+013:00  LAB   Calcium 9 mg/dL\n+013:00  LAB   Creatinine 1.39 mg/dL (abnormal)\n+013:00  LAB   Glucose 104.5 mg/dL\n+013:00  LAB   Magnesium 2.3 mg/dL\n+013:00  LAB   Potassium 4.4 mmol/L\n+013:00  LAB   Hematocrit 31.6 % (abnormal)\n+013:00  LAB   Hemoglobin 10.4 g/dL (abnormal)\n+013:00  LAB   White blood cells 5.3 K/uL\n+013:00  LAB   Platelet count 74 K/uL (abnormal)\n+014:00  LAB   pH 7.42\n+014:00  LAB   pCO2 29.4 mmHg (abnormal)\n+014:00  LAB   SaO2 97.9 %\n+014:00  LAB   Calcium 1.21 mg/dL (abnormal)\n+014:00  LAB   Glucose 105 mg/dL\n+014:00  LAB   Lactate 0.74 mmol/L\n+014:00  LAB   Potassium 4.26 mmol/L\n+015:00  VITAL HR 86\n+015:00  VITAL SpO2 100\n+015:00  VITAL Temp C 38.4\n+015:00  VITAL SBP 166\n+015:00  VITAL MAP 83\n+015:00  VITAL DBP 54\n+015:00  VITAL RR 13",
+      "stratum": "keep",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient shows persistent hyperglycemia, rising lactate (1.21→1.61 mmol/L), tachycardia, hypertension, and a fever >38°C, all classic early sepsis signs. The model’s high risk score (0.95) aligns with these objective findings, so the alarm should be kept.\"}",
+        "trained": "{\"decision\": \"alarm\", \"reason\": \"Latest temp 38.4, SBP 166, platelets 74, creatinine 1.39 with screener score 0.95: these findings fit evolving sepsis within the alert window, so keep the alarm.\"}"
+      },
+      "order": {
+        "A": "base",
+        "B": "trained"
+      }
+    },
+    {
+      "id": "p118388@h126",
+      "chart": "+104:00  VITAL HR 80\n+104:00  VITAL SpO2 100\n+104:00  VITAL Temp C 36.8\n+104:00  VITAL SBP 110\n+104:00  VITAL MAP 88\n+104:00  VITAL DBP 77\n+104:00  VITAL RR 16\n+105:00  LAB   Urea nitrogen 35 mg/dL (abnormal)\n+105:00  LAB   Calcium 9.5 mg/dL\n+105:00  LAB   Creatinine 3.37 mg/dL (abnormal)\n+105:00  LAB   Glucose 82 mg/dL\n+105:00  LAB   Magnesium 2.2 mg/dL\n+105:00  LAB   Potassium 3.3 mmol/L (abnormal)\n+105:00  LAB   Hematocrit 31.7 % (abnormal)\n+105:00  LAB   Hemoglobin 9.8 g/dL (abnormal)\n+105:00  LAB   White blood cells 4.3 K/uL\n+105:00  LAB   Platelet count 163 K/uL\n+106:00  VITAL HR 74\n+106:00  VITAL SpO2 100\n+106:00  VITAL SBP 96\n+106:00  VITAL MAP 79\n+106:00  VITAL DBP 59\n+106:00  VITAL RR 18\n+106:00  VITAL FiO2 0.21\n+108:00  VITAL HR 80\n+108:00  VITAL SpO2 100\n+108:00  VITAL Temp C 37.3\n+108:00  VITAL SBP 110\n+108:00  VITAL MAP 80\n+108:00  VITAL DBP 67\n+108:00  VITAL RR 16\n+110:00  VITAL HR 84\n+110:00  VITAL SpO2 100\n+110:00  VITAL Temp C 37.3\n+110:00  VITAL SBP 113\n+110:00  VITAL MAP 84\n+110:00  VITAL DBP 66\n+110:00  VITAL RR 9\n+116:00  VITAL HR 84\n+116:00  VITAL Temp C 37.2\n+116:00  VITAL SBP 94\n+116:00  VITAL MAP 66\n+116:00  VITAL DBP 58\n+116:00  VITAL RR 34\n+116:00  LAB   Magnesium 2.2 mg/dL\n+116:00  LAB   Potassium 3.4 mmol/L (abnormal)\n+118:00  VITAL HR 82\n+118:00  VITAL SpO2 99\n+118:00  VITAL Temp C 37\n+118:00  VITAL SBP 86\n+118:00  VITAL MAP 72\n+118:00  VITAL DBP 65\n+118:00  VITAL RR 25\n+122:00  VITAL HR 84\n+122:00  VITAL SpO2 99\n+122:00  VITAL Temp C 37\n+122:00  VITAL SBP 87\n+122:00  VITAL MAP 70\n+122:00  VITAL DBP 64\n+122:00  VITAL RR 18\n+124:00  VITAL HR 80\n+124:00  VITAL SpO2 98\n+124:00  VITAL Temp C 37\n+124:00  VITAL SBP 82\n+124:00  VITAL MAP 67\n+124:00  VITAL DBP 60\n+124:00  VITAL RR 18\n+126:00  VITAL HR 84\n+126:00  VITAL SBP 97\n+126:00  VITAL MAP 67\n+126:00  VITAL DBP 60",
+      "stratum": "hold",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient has significant abnormal labs (elevated urea, creatinine, low hemoglobin, low hematocrit, low potassium) and a recent marked tachypnea (RR 34 at 116h) with hypotension (MAP 66), all consistent with early sepsis. The sepsis risk score is at the alarm threshold, and the chart shows no evidence that sepsis has resolved or is unlikely to develop.\"}",
+        "trained": "{\"decision\": \"hold\", \"reason\": \"Latest HR 84, temp 37, RR 18, MAP 67 show abnormalities without an acute sepsis picture requiring an alarm now; veto the alarm and keep monitoring.\"}"
+      },
+      "order": {
+        "A": "trained",
+        "B": "base"
+      }
+    },
+    {
+      "id": "p118976@h11",
+      "chart": "+003:00  VITAL HR 76\n+003:00  VITAL SpO2 95\n+003:00  VITAL SBP 186\n+003:00  VITAL MAP 129\n+003:00  VITAL DBP 90\n+003:00  VITAL RR 38\n+003:00  LAB   AST 493 U/L (abnormal)\n+003:00  LAB   Urea nitrogen 20 mg/dL\n+003:00  LAB   Alkaline phosphatase 67 U/L\n+003:00  LAB   Calcium 8.6 mg/dL\n+003:00  LAB   Creatinine 1.31 mg/dL (abnormal)\n+003:00  LAB   Glucose 127 mg/dL\n+003:00  LAB   Magnesium 1.9 mg/dL\n+003:00  LAB   Potassium 3.4 mmol/L (abnormal)\n+003:00  LAB   Bilirubin, total 0.6 mg/dL\n+003:00  LAB   Troponin I 200 ng/mL (abnormal)\n+003:00  LAB   Hematocrit 35.1 % (abnormal)\n+003:00  LAB   Hemoglobin 11.8 g/dL (abnormal)\n+003:00  LAB   White blood cells 17.6 K/uL (abnormal)\n+003:00  LAB   Platelet count 252 K/uL\n+005:00  VITAL HR 91\n+005:00  VITAL SpO2 95\n+005:00  VITAL SBP 157\n+005:00  VITAL MAP 110\n+005:00  VITAL DBP 82\n+005:00  VITAL RR 29\n+006:00  LAB   Glucose 111 mg/dL\n+007:00  VITAL HR 91\n+007:00  VITAL SpO2 100\n+007:00  VITAL SBP 154\n+007:00  VITAL MAP 106\n+007:00  VITAL DBP 74\n+007:00  VITAL RR 27\n+009:00  VITAL HR 80\n+009:00  VITAL SpO2 100\n+009:00  VITAL SBP 125\n+009:00  VITAL MAP 82\n+009:00  VITAL DBP 57\n+009:00  LAB   Troponin I 200 ng/mL (abnormal)\n+011:00  VITAL HR 96\n+011:00  VITAL SpO2 99\n+011:00  VITAL SBP 148\n+011:00  VITAL MAP 107\n+011:00  VITAL DBP 79\n+011:00  VITAL RR 26",
+      "stratum": "hold",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient shows persistent tachycardia, tachypnea, hypertension, leukocytosis, thrombocytopenia, and elevated troponin, all of which are consistent with a systemic inflammatory response and potential sepsis. The risk score of 0.60 exceeds the threshold, and the chart indicates ongoing physiological derangement that could progress to sepsis within the next 12 hours.\"}",
+        "trained": "{\"decision\": \"hold\", \"reason\": \"Latest HR 96, temp 37.78, RR 26, MAP 107 show abnormalities without an acute sepsis picture requiring an alarm now; veto the alarm and keep monitoring.\"}"
+      },
+      "order": {
+        "A": "trained",
+        "B": "base"
+      }
+    },
+    {
+      "id": "p119052@h51",
+      "chart": "+029:00  VITAL HR 126\n+029:00  VITAL SpO2 98\n+029:00  VITAL Temp C 36\n+029:00  VITAL SBP 83\n+029:00  VITAL MAP 75\n+029:00  VITAL DBP 60\n+029:00  VITAL RR 22\n+029:00  LAB   Glucose 220 mg/dL (abnormal)\n+030:00  LAB   Glucose 198 mg/dL (abnormal)\n+030:00  LAB   Potassium 3.3 mmol/L (abnormal)\n+031:00  VITAL HR 122\n+031:00  VITAL SpO2 97\n+031:00  VITAL Temp C 36\n+031:00  VITAL SBP 109\n+031:00  VITAL MAP 85\n+031:00  VITAL DBP 72\n+031:00  VITAL RR 21\n+033:00  VITAL HR 120\n+033:00  VITAL SpO2 95\n+033:00  VITAL Temp C 35.9\n+033:00  VITAL RR 22\n+034:00  LAB   Urea nitrogen 20 mg/dL\n+034:00  LAB   Calcium 8.3 mg/dL (abnormal)\n+034:00  LAB   Creatinine 1.18 mg/dL\n+034:00  LAB   Glucose 198 mg/dL (abnormal)\n+034:00  LAB   Potassium 4.8 mmol/L\n+035:00  VITAL HR 118\n+035:00  VITAL SpO2 94\n+035:00  VITAL Temp C 35.8\n+035:00  VITAL RR 18\n+036:00  LAB   Glucose 204 mg/dL (abnormal)\n+036:00  LAB   Potassium 4.8 mmol/L\n+036:00  LAB   Hematocrit 28.9 % (abnormal)\n+036:00  LAB   Hemoglobin 9.6 g/dL (abnormal)\n+036:00  LAB   White blood cells 19 K/uL (abnormal)\n+036:00  LAB   Platelet count 272 K/uL\n+037:00  VITAL HR 120\n+037:00  VITAL SpO2 95\n+037:00  VITAL Temp C 35.9\n+037:00  VITAL SBP 87.5\n+037:00  VITAL MAP 73\n+037:00  VITAL DBP 65.5\n+037:00  VITAL RR 18.5\n+038:00  LAB   Glucose 205 mg/dL (abnormal)\n+039:00  VITAL HR 122\n+039:00  VITAL Temp C 36\n+039:00  VITAL RR 20\n+041:00  VITAL HR 124\n+041:00  VITAL Temp C 36.1\n+041:00  VITAL SBP 85\n+041:00  VITAL MAP 74\n+041:00  VITAL DBP 64\n+041:00  VITAL RR 18\n+043:00  VITAL HR 124\n+043:00  VITAL SpO2 96\n+043:00  VITAL Temp C 36.1\n+043:00  VITAL RR 20\n+043:00  LAB   Glucose 259 mg/dL (abnormal)\n+045:00  VITAL HR 116\n+045:00  VITAL Temp C 36.2\n+045:00  VITAL RR 24\n+047:00  VITAL HR 124\n+047:00  VITAL Temp C 36.3\n+047:00  VITAL SBP 111\n+047:00  VITAL MAP 76\n+047:00  VITAL DBP 63\n+047:00  VITAL RR 23\n+047:00  LAB   Urea nitrogen 24 mg/dL (abnormal)\n+047:00  LAB   Calcium 8.3 mg/dL (abnormal)\n+047:00  LAB   Creatinine 1.28 mg/dL (abnormal)\n+047:00  LAB   Glucose 171 mg/dL (abnormal)\n+047:00  LAB   Magnesium 2.1 mg/dL\n+047:00  LAB   Potassium 5.1 mmol/L\n+049:00  VITAL HR 124\n+049:00  VITAL Temp C 36.3\n+049:00  LAB   Glucose 187 mg/dL (abnormal)\n+050:00  LAB   Calcium 1.02 mg/dL (abnormal)\n+050:00  LAB   Glucose 154 mg/dL (abnormal)\n+050:00  LAB   Lactate 3.08 mmol/L (abnormal)\n+050:00  LAB   Potassium 4.7 mmol/L\n+051:00  VITAL HR 122\n+051:00  VITAL SBP 84\n+051:00  VITAL MAP 72\n+051:00  VITAL DBP 63",
+      "stratum": "keep",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient shows persistent tachycardia (HR >120), leukocytosis (WBC 19 K/uL), anemia (Hgb 9.6 g/dL), thrombocytopenia trend, and rising lactate (3.08 mmol/L) with hypotension (SBP 83-109 mmHg). These findings strongly suggest sepsis, warranting the alarm.\"}",
+        "trained": "{\"decision\": \"alarm\", \"reason\": \"Latest HR 122, RR 20, WBC 19, lactate 3.08 with screener score 0.90: these findings fit evolving sepsis within the alert window, so keep the alarm.\"}"
+      },
+      "order": {
+        "A": "trained",
+        "B": "base"
+      }
+    },
+    {
+      "id": "p119190@h2",
+      "chart": "+002:00  VITAL HR 116\n+002:00  VITAL SpO2 99.5\n+002:00  VITAL SBP 93\n+002:00  VITAL MAP 65.5\n+002:00  VITAL DBP 52\n+002:00  VITAL RR 20\n+002:00  VITAL FiO2 0.5\n+002:00  LAB   pH 7.24 (abnormal)\n+002:00  LAB   pCO2 48 mmHg (abnormal)\n+002:00  LAB   SaO2 98.6 %\n+002:00  LAB   Calcium 1.12 mg/dL (abnormal)\n+002:00  LAB   Chloride 106 mmol/L\n+002:00  LAB   Glucose 218 mg/dL (abnormal)\n+002:00  LAB   Lactate 6.15 mmol/L (abnormal)\n+002:00  LAB   Potassium 5.1 mmol/L",
+      "stratum": "keep",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient shows multiple abnormal values: tachycardia (HR 116), hypotension (SBP 93, MAP 65.5), metabolic acidosis (pH 7.24, pCO2 48), hyperglycemia (glucose 218), hyperkalemia (5.1), hypocalcemia (1.12), and a markedly elevated lactate (6.15 mmol/L), all of which are strong",
+        "trained": "{\"decision\": \"alarm\", \"reason\": \"Latest HR 116, RR 20, MAP 65.5, lactate 6.15 with screener score 0.86: these findings fit evolving sepsis within the alert window, so keep the alarm.\"}"
+      },
+      "order": {
+        "A": "base",
+        "B": "trained"
+      }
+    },
+    {
+      "id": "p119276@h25",
+      "chart": "+003:00  VITAL HR 69\n+003:00  VITAL SpO2 91.5\n+003:00  VITAL SBP 115\n+003:00  VITAL MAP 100\n+003:00  VITAL DBP 94\n+003:00  VITAL RR 20\n+003:00  LAB   Urea nitrogen 11 mg/dL\n+003:00  LAB   Calcium 8.5 mg/dL\n+003:00  LAB   Creatinine 1.12 mg/dL\n+003:00  LAB   Glucose 290 mg/dL (abnormal)\n+003:00  LAB   Potassium 3.4 mmol/L (abnormal)\n+003:00  LAB   Troponin I 0.01 ng/mL\n+005:00  VITAL HR 72\n+005:00  VITAL SpO2 78.5\n+005:00  VITAL SBP 92.5\n+005:00  VITAL MAP 58.5\n+005:00  VITAL DBP 47.5\n+006:00  LAB   Hematocrit 29.9 % (abnormal)\n+006:00  LAB   Hemoglobin 9.3 g/dL (abnormal)\n+007:00  VITAL HR 72\n+007:00  VITAL SpO2 100\n+007:00  VITAL SBP 86.5\n+007:00  VITAL MAP 59.5\n+007:00  VITAL DBP 51.5\n+007:00  VITAL RR 21\n+007:00  VITAL FiO2 0.4\n+007:00  LAB   pH 7.45\n+007:00  LAB   pCO2 25 mmHg (abnormal)\n+007:00  LAB   SaO2 97.6 %\n+009:00  VITAL HR 77\n+009:00  VITAL Temp C 37\n+009:00  VITAL SBP 138\n+009:00  VITAL MAP 101\n+009:00  VITAL DBP 89.5\n+009:00  VITAL RR 20\n+011:00  VITAL HR 75.5\n+011:00  VITAL SpO2 100\n+011:00  VITAL SBP 103.5\n+011:00  VITAL MAP 65.5\n+011:00  VITAL DBP 53.5\n+011:00  VITAL RR 20\n+013:00  VITAL HR 77\n+013:00  VITAL SpO2 90\n+013:00  VITAL SBP 105\n+013:00  VITAL MAP 62.5\n+013:00  VITAL DBP 48.5\n+013:00  VITAL RR 20\n+014:00  LAB   pH 7.62 (abnormal)\n+014:00  LAB   pCO2 18 mmHg (abnormal)\n+014:00  LAB   SaO2 98.9 %\n+015:00  VITAL HR 87.5\n+015:00  VITAL SpO2 72\n+015:00  VITAL SBP 118\n+015:00  VITAL MAP 80\n+015:00  VITAL DBP 67.5\n+015:00  VITAL RR 15\n+015:00  LAB   AST 15 U/L\n+015:00  LAB   Urea nitrogen 11 mg/dL\n+015:00  LAB   Alkaline phosphatase 99 U/L\n+015:00  LAB   Calcium 7.8 mg/dL (abnormal)\n+015:00  LAB   Creatinine 1.24 mg/dL (abnormal)\n+015:00  LAB   Glucose 88 mg/dL\n+015:00  LAB   Potassium 3.1 mmol/L (abnormal)\n+015:00  LAB   Bilirubin, total 0.5 mg/dL\n+015:00  LAB   Hematocrit 22.5 % (abnormal)\n+015:00  LAB   Hemoglobin 7.3 g/dL (abnormal)\n+015:00  LAB   White blood cells 5.3 K/uL\n+015:00  LAB   Platelet count 80 K/uL (abnormal)\n+016:00  LAB   pH 7.62 (abnormal)\n+016:00  LAB   pCO2 18 mmHg (abnormal)\n+016:00  LAB   SaO2 99 %\n+017:00  VITAL HR 83\n+017:00  VITAL SBP 86.5\n+017:00  VITAL MAP 51\n+017:00  VITAL DBP 40.5\n+017:00  VITAL FiO2 0.3\n+017:00  LAB   pH 7.39\n+017:00  LAB   pCO2 34 mmHg (abnormal)\n+017:00  LAB   SaO2 96.8 %\n+019:00  VITAL SBP 108\n+019:00  VITAL MAP 62\n+019:00  VITAL DBP 49\n+020:00  LAB   Hematocrit 21.3 % (abnormal)\n+020:00  LAB   Hemoglobin 6.9 g/dL (abnormal)\n+020:00  LAB   PTT 34.8 s\n+020:00  LAB   White blood cells 4.5 K/uL\n+020:00  LAB   Platelet count 58 K/uL (abnormal)\n+021:00  VITAL HR 78\n+021:00  VITAL SpO2 99.5\n+021:00  VITAL SBP 97\n+021:00  VITAL MAP 66\n+021:00  VITAL DBP 56\n+021:00  VITAL RR 12\n+023:00  VITAL HR 74\n+023:00  VITAL SpO2 98\n+023:00  VITAL Temp C 37\n+023:00  VITAL SBP 105\n+023:00  VITAL MAP 68.5\n+023:00  VITAL DBP 57.5\n+023:00  VITAL RR 12\n+023:00  VITAL FiO2 0.3\n+023:00  LAB   pH 7.44\n+023:00  LAB   pCO2 31 mmHg (abnormal)\n+023:00  LAB   SaO2 98.1 %\n+025:00  VITAL HR 72\n+025:00  VITAL SBP 86\n+025:00  VITAL MAP 57\n+025:00  VITAL DBP 48",
+      "stratum": "hold",
+      "replies": {
+        "base": "{\"decision\": \"alarm\", \"reason\": \"The patient shows persistent hypotension (MAP < 65 mmHg for >6 hours), tachycardia, hypoxia (SpO2 < 90% on 40% FiO2), and laboratory evidence of anemia, thrombocytopenia, and metabolic acidosis, all consistent with evolving sepsis.\"}",
+        "trained": "{\"decision\": \"hold\", \"reason\": \"Latest HR 72, temp 37, RR 12, MAP 57 show abnormalities without an acute sepsis picture requiring an alarm now; veto the alarm and keep monitoring.\"}"
+      },
+      "order": {
+        "A": "base",
+        "B": "trained"
+      }
+    }
+  ]
+}

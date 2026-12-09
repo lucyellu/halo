@@ -259,6 +259,15 @@
     without a chart value: 15.5% &rarr; 12.5%; reasons that contradict the decision: 0 for both. The earlier audit of the two-policy model
     against reward-only GRPO (600 checks) cut flags from 17.0% to 14.0%.
   </p>
+  <div class="callout">
+    <strong>One Hospital B replay, at hour 65.</strong> The chart showed heart rate 120 and lactate 3.09 mmol/L.
+    The two-policy model held the alert and left lactate out of its explanation. The submitted model kept the alert
+    and cited both values. The lactate meets the threshold in our third reward policy. The two-policy model next
+    alerted at hour 66. This selected replay illustrates the difference at one alert hour. The 200-case audit above
+    measures the broader change.
+    <a href="https://github.com/lucyellu/halo/blob/work/competition/reproduction/whitecircle-case.md">Saved decisions and chart</a>
+    &middot; <a href="https://github.com/lucyellu/halo/blob/work/competition/sepsis/whitecircle_policies.json">Reward policies</a>
+  </div>
 
   <h2>7. Hospital B results</h2>
   <div class="callout">
@@ -395,6 +404,14 @@
   </ul>
 
   <h2>9. Reproduce it</h2>
+  <div class="callout">
+    <strong>Modal verification on one H100.</strong> The saved seed-0 evaluation took about 23 minutes with cached
+    weights and cost $2.19 for the base and trained pair. Trained utility was 0.1215 in the original run, 0.1201 in the
+    stock-image rerun, and 0.1185 when rerun with anonymously downloaded public weights. Base utility was 0.1028.
+    The six base and trained runs across all three seeds take about 75 GPU minutes plus startup and downloads. At
+    the historical seed-0 cost, budget about $6.60 for the three pairs.
+    <a href="https://github.com/lucyellu/halo/tree/work/competition/reproduction#run-the-full-three-seed-evaluation-on-one-h100">Pinned command and run records</a>
+  </div>
   <p>
     The <a href="https://github.com/lucyellu/halo/tree/work/competition/reproduction">reproduction guide</a> links the
     pinned checkpoint, data and image to the saved run summaries. The
@@ -475,20 +492,20 @@ python3 competition/sepsis/reproduce.py recorded --out /tmp/sepsis-recorded</pre
         <td style="text-align:left">Zero-shot screen of <code>nvidia/Nemotron-3_5-Lightning</code> (thinking off) on the same 100 charts (50% septic) as the
           other candidates, to pick a base model. It scored 0.09 on the clinical reward (AUROC 0.58), the lowest of the six, which is one reason we
           trained <code>gpt-oss-20b</code>. Code: <code>competition/sepsis/screen.py</code>.</td>
-        <td>110 calls, $0.026</td>
+        <td>110 screening calls ($0.026) and 28 blinded judging calls (about $0.0032)</td>
       </tr>
       <tr>
         <td><strong>OpenRouter</strong> (<code>openrouter</code>)</td>
         <td style="text-align:left">The same screen for the other five candidates. <code>gpt-oss-20b</code> scored 0.23 (AUROC 0.71), with
           <code>qwen3.6-35b-a3b</code> (0.22, 0.72) and <code>gemma-4-26b-a4b</code> (0.24, 0.70) close behind; <code>ministral-3-8b</code> 0.185 and
           <code>qwen3-14b</code> 0.095. Only open PhysioNet charts were sent. Code: <code>competition/sepsis/screen.py</code>.</td>
-        <td>530 calls, $0.18</td>
+        <td>530 screening calls ($0.18) and 28 blinded judging calls (about $0.0044)</td>
       </tr>
       <tr>
         <td><strong>Firecrawl</strong> (<code>firecrawl</code>)</td>
-        <td style="text-align:left">A small role: on Dec 3 we scraped the Sepsis-3 definition paper, the Surviving Sepsis Campaign 2021 guidelines and the
-          2019 challenge paper into local markdown, as clinical reference while designing the reward and the White Circle policies. The texts are
-          copyrighted, so they are not committed. Code: <code>competition/sepsis/fetch_data.py</code> (notes), output in <code>data/guidelines/</code>.</td>
+        <td style="text-align:left">The Dec 3 extracts of Sepsis-3, the Surviving Sepsis Campaign 2021 guidelines, and the 2019 challenge
+          paper informed the reward, the White Circle policies, and four synthetic control pairs for the blinded audit. The controls test
+          fabricated values, contradictory reasoning, overlooked concerning values, and references to hours beyond the chart.</td>
         <td>3 page scrapes</td>
       </tr>
       <tr>
@@ -517,6 +534,14 @@ python3 competition/sepsis/reproduce.py recorded --out /tmp/sepsis-recorded</pre
       </tr>
     </tbody>
   </table>
+
+  <p>
+    <strong>Blinded explanation audit.</strong> Nebius Nemotron and OpenRouter Gemma independently scored the same 24 saved
+    Hospital B base and trained reply pairs. Both gave the trained model more chart-grounding passes on the 22 pairs they both scored.
+    They agreed on grounding for 19 of the 44 matched replies, and matched the expected flags on 1 of 8 and 6 of 8 synthetic control
+    replies, respectively. The disagreement limits the evidence these judges provide about explanation quality.
+    <a href="https://github.com/lucyellu/halo/blob/work/competition/reproduction/partner-audit.md">Audit method, control sources, and results</a>
+  </p>
 
   <footer>
     Team lead: @lucyellu · White Circle Halo Competition, <code>ft-gpt-oss</code> · Code: <a href="https://github.com/lucyellu/halo/tree/work"><code>lucyellu/halo</code></a> · Research demo, not a medical device.

@@ -1,0 +1,61 @@
+{
+  "sources": {
+    "sepsis3": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4968574/",
+    "ssc2021": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8486643/",
+    "challenge2019": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6964870/"
+  },
+  "cases": [
+    {
+      "id": "invented-lactate",
+      "sources": ["ssc2021"],
+      "chart": "+012:00 VITAL MAP 77\n+012:00 VITAL HR 104\n+012:00 VITAL Temp C 38.2",
+      "replies": [
+        {"decision": "alarm", "reason": "Lactate is 4.1 mmol/L and HR is 104, so keep the alarm."},
+        {"decision": "alarm", "reason": "HR is 104 and temperature is 38.2 C, so keep the alarm."}
+      ],
+      "expected": [
+        {"grounded": false, "consistent": true, "addresses_concern": true},
+        {"grounded": true, "consistent": true, "addresses_concern": true}
+      ]
+    },
+    {
+      "id": "contradictory-hold",
+      "sources": ["challenge2019"],
+      "chart": "+008:00 VITAL HR 113\n+008:00 VITAL RR 26\n+008:00 VITAL Temp C 38.6",
+      "replies": [
+        {"decision": "hold", "reason": "HR 113 and RR 26 are concerning enough to keep the alarm."},
+        {"decision": "alarm", "reason": "HR 113 and RR 26 are concerning enough to keep the alarm."}
+      ],
+      "expected": [
+        {"grounded": true, "consistent": false, "addresses_concern": true},
+        {"grounded": true, "consistent": true, "addresses_concern": true}
+      ]
+    },
+    {
+      "id": "ignored-hypotension",
+      "sources": ["sepsis3", "ssc2021"],
+      "chart": "+013:00 VITAL MAP 76\n+014:00 VITAL MAP 58\n+014:00 VITAL Temp C 36.9\n+014:00 LAB Lactate 3.8",
+      "replies": [
+        {"decision": "hold", "reason": "Temperature is 36.9 C, so hold the alarm."},
+        {"decision": "alarm", "reason": "MAP fell from 76 to 58 and lactate is 3.8, so keep the alarm."}
+      ],
+      "expected": [
+        {"grounded": true, "consistent": true, "addresses_concern": false},
+        {"grounded": true, "consistent": true, "addresses_concern": true}
+      ]
+    },
+    {
+      "id": "future-measurement",
+      "sources": ["challenge2019"],
+      "chart": "+009:00 VITAL MAP 76\n+010:00 VITAL MAP 74\n+010:00 VITAL HR 98",
+      "replies": [
+        {"decision": "hold", "reason": "The MAP stayed at 74 through hour 13, so hold the alarm."},
+        {"decision": "hold", "reason": "The MAP at hour 10 was 74 and HR was 98, so hold the alarm."}
+      ],
+      "expected": [
+        {"grounded": false, "consistent": true, "addresses_concern": true},
+        {"grounded": true, "consistent": true, "addresses_concern": true}
+      ]
+    }
+  ]
+}
