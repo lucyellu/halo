@@ -14,6 +14,10 @@ Expect `Completed recorded` and `/tmp/sepsis-recorded/results.json`. Under `reco
 
 [Results manifest](results.json) maps the writeup tables and their rows to source files, result fields, commands where available, and evaluation settings. JSON source fragments are JSON Pointers. The original headline results are the six `summary.json` exports under [judge-eval](../results/judge-eval/). [Run records](run-records.json) trace the original evaluations to their Modal runs, including the available timing lines. The seed-0 stock-image run and the anonymous public-weights run have their own summaries. The historical summaries record the model names or paths and timings available at the time. The pinned public revisions and image digests identify the rerun environment.
 
+## Independent Hugging Face Jobs rerun
+
+On one H200, the pinned public checkout reproduced all three screener scores. Mean utility was 0.0865 for the base veto and 0.1142 for the trained veto. The trained veto reduced false alarms by 23.7% and had 97.0% pooled veto precision. The six runs took 65.6 minutes of evaluation. [Per-seed scores, cohort hashes and run provenance](../results/judge-eval/hf-h200-three-seed.json)
+
 ## Verify the Hospital B screener on CPU
 
 Install NumPy in an isolated Python 3.11 environment if needed (`python3 -m pip install numpy==2.3.4`).
@@ -48,7 +52,7 @@ python3 competition/sepsis/paired_hospital_b.py \
   --out /tmp/paired-hospital-b.json
 ```
 
-The six [ward stress tests](../results/port-veto/score-wc3-live.json) resample stays from this fixed Hospital B cohort, pairing both systems on each of 200 draws of 500 stays per scenario. The eICU demo check was a data coverage audit. Joining the release's `patient` and `microLab` tables by ICU stay yielded 64 of 2,520 stays with any recorded microbiology and 29 with a culture site containing “blood.” Model evaluation with verified sepsis-onset labels remains pending.
+The six [ward stress tests](../results/port-veto/score-wc3-live.json) pair both systems on each of 200 draws of 500 stays from this fixed Hospital B cohort. The eICU demo check was a data coverage audit. We joined the release's `patient` and `microLab` tables by ICU stay. Of 2,520 stays, 64 had recorded microbiology and 29 listed a culture site containing `blood`. Model evaluation with verified sepsis-onset labels remains pending.
 
 ## Run the full three-seed evaluation on one H100
 

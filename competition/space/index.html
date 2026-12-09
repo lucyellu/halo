@@ -295,6 +295,13 @@
     13.0 for the base. Seed 0 was rerun twice: on the stock Halo image (0.1201) and from the public Hugging Face weights
     downloaded anonymously (0.1185, FA 3.60, precision 96.6%). The base scored 0.1028 both times.
   </p>
+  <p>
+    An independent Hugging Face Jobs run evaluated the public checkout and both pinned public models on one H200.
+    The screener matched on all three seeds. Mean utility rose from <strong>0.0865 to 0.1142</strong>, false alarms fell
+    <strong>23.7%</strong>, and pooled veto precision was <strong>97.0%</strong>. The share of septic patients alerted by
+    onset + 3 h was 79.2% for the trained veto and 80.4% for the screener.
+    <a href="https://github.com/lucyellu/halo/blob/work/competition/results/judge-eval/hf-h200-three-seed.json">H200 per-seed results and provenance</a>
+  </p>
 
   <h3 id="paired-hospital-b">Paired replay on 3,142 Hospital B stays</h3>
   <p>
@@ -519,8 +526,9 @@ python3 competition/sepsis/reproduce.py recorded --out /tmp/sepsis-recorded</pre
       </tr>
       <tr>
         <td>Hugging Face</td>
-        <td style="text-align:left">Model, training data and trajectories, and this Space.</td>
-        <td>free tier</td>
+        <td style="text-align:left">Hosted the model, training data, trajectories, and this Space. Hugging Face Jobs ran
+          the public-checkout evaluation using the pinned image and public weights on all three seeds.</td>
+        <td>One H200, about 66 min of evaluation</td>
       </tr>
       <tr>
         <td>Kaggle</td>

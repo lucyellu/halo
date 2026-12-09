@@ -1,0 +1,436 @@
+{
+  "hardware": "1x NVIDIA H200",
+  "platform": "Hugging Face Jobs",
+  "date": "2026-12-09",
+  "code_commit": "d0674b49c123ce99c84dd75f0f509f47157f58f9",
+  "image": "public.ecr.aws/whitecircle/halo@sha256:d52223b873a9e58f281591b1fb1f149d8fd5a75da2ed44ddb6cf18c729f930db",
+  "gpu_driver": "595.112.13",
+  "models": {
+    "base": {
+      "repo_id": "unsloth/gpt-oss-20b-BF16",
+      "revision": "5a6fe4c0c1a86147cb9dc1bb99486e61d12a3c9e"
+    },
+    "trained": {
+      "repo_id": "lucy143/gpt-oss-20b-sepsis-veto",
+      "revision": "a9475ee497d1cb0a4986aa921c6ac0e7dc1dc38e",
+      "checkpoint": "grpo-wc3-live-r1"
+    }
+  },
+  "config": {
+    "unit": "typical_B",
+    "patients": 3000,
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "temperature": 0,
+    "max_tokens": 96,
+    "veto_threshold": 0.5,
+    "backend": "vllm",
+    "cohort_sha256": {
+      "0": "052a610e998fff6cb1865c387ca38cad2e1ef111d2acea70138558e4c8c700ad",
+      "1": "a8c433cb2cc8b51c14557a9b9b964a8c2e3741765dab277b8f590d2cdc78832e",
+      "2": "e8645d726ddffaceb3f3659efd753dac3a2306a3b67a0172d64b5906543e1d01"
+    }
+  },
+  "command_inside_container": "python3 competition/sepsis/reproduce.py gpu --out /tmp/sepsis-three-seed",
+  "evaluation_seconds": 3936.7,
+  "python": "3.12.3",
+  "packages": {
+    "huggingface_hub": "2.2.0",
+    "numpy": "2.2.6",
+    "torch": "2.13.0+cu130",
+    "transformers": "5.19.0",
+    "vllm": "0.32.0"
+  },
+  "screener_metrics_matched_h100": true,
+  "recorded_h100_headline": {
+    "utility_mean": {
+      "screener": 0.0867,
+      "base": 0.0866,
+      "trained": 0.1129
+    },
+    "utility_gain_pct": 30.3,
+    "false_alarms_per_patient_day": {
+      "screener": 4.71,
+      "base": 4.7,
+      "trained": 3.6
+    },
+    "false_alarm_reduction_pct": 23.6,
+    "trained_veto_precision_pct": 97.0,
+    "alerted_by_onset_plus_3h_pct": {
+      "screener": 80.4,
+      "base": 80.0,
+      "trained": 79.4
+    }
+  },
+  "rerun_h200": {
+    "seeds": {
+      "0": {
+        "alarm_hours": 24361,
+        "total_seconds": {
+          "base": 711.2,
+          "trained": 667.6
+        },
+        "screener": {
+          "official_utility": 0.1033,
+          "auroc": 0.7211,
+          "auprc": 0.0337,
+          "accuracy": 0.7831,
+          "f_measure": 0.0651,
+          "patients": 3000,
+          "septic_patients": 170,
+          "septic_rate": 0.0567,
+          "sensitivity": 0.3353,
+          "early_alarm_share": 0.4647,
+          "any_alarm_by_onset+3": 0.8,
+          "median_lead_h": 3.0,
+          "false_alarms_per_patient_day": 4.683,
+          "alerts_per_nurse_per_shift": 5.228,
+          "non_septic_ever_alarmed": 0.4848,
+          "kept_alarm_hours": 24361,
+          "sirs_lookalike_patients": 1881,
+          "sirs_lookalike_fa_per_patient_day": 5.758,
+          "sirs_lookalike_alarm_hours": 17683
+        },
+        "base": {
+          "official_utility": 0.1022,
+          "auroc": 0.7211,
+          "auprc": 0.0337,
+          "accuracy": 0.7833,
+          "f_measure": 0.0649,
+          "patients": 3000,
+          "septic_patients": 170,
+          "septic_rate": 0.0567,
+          "sensitivity": 0.3294,
+          "early_alarm_share": 0.4647,
+          "any_alarm_by_onset+3": 0.7941,
+          "median_lead_h": 3.0,
+          "false_alarms_per_patient_day": 4.676,
+          "alerts_per_nurse_per_shift": 5.22,
+          "non_septic_ever_alarmed": 0.4848,
+          "kept_alarm_hours": 24323,
+          "sirs_lookalike_patients": 1881,
+          "sirs_lookalike_fa_per_patient_day": 5.752,
+          "sirs_lookalike_alarm_hours": 17664,
+          "vetoes": 38,
+          "vetoes_right": 35,
+          "vetoes_wrong": 3,
+          "veto_precision": 0.9211,
+          "parse_rate": 0.8503,
+          "reason_has_number_rate": 0.9579,
+          "utility_minus_screener": -0.0011,
+          "false_alarm_reduction_pct": 0.15,
+          "alerts_nurse_shift_reduction_pct": 0.15
+        },
+        "trained": {
+          "official_utility": 0.121,
+          "auroc": 0.7239,
+          "auprc": 0.0346,
+          "accuracy": 0.8288,
+          "f_measure": 0.0698,
+          "patients": 3000,
+          "septic_patients": 170,
+          "septic_rate": 0.0567,
+          "sensitivity": 0.3353,
+          "early_alarm_share": 0.4471,
+          "any_alarm_by_onset+3": 0.7824,
+          "median_lead_h": 2.0,
+          "false_alarms_per_patient_day": 3.6,
+          "alerts_per_nurse_per_shift": 4.077,
+          "non_septic_ever_alarmed": 0.4587,
+          "kept_alarm_hours": 18998,
+          "sirs_lookalike_patients": 1881,
+          "sirs_lookalike_fa_per_patient_day": 4.561,
+          "sirs_lookalike_alarm_hours": 14006,
+          "vetoes": 5363,
+          "vetoes_right": 5184,
+          "vetoes_wrong": 179,
+          "veto_precision": 0.9666,
+          "parse_rate": 1.0,
+          "reason_has_number_rate": 1.0,
+          "utility_minus_screener": 0.0177,
+          "false_alarm_reduction_pct": 23.13,
+          "alerts_nurse_shift_reduction_pct": 22.02
+        }
+      },
+      "1": {
+        "alarm_hours": 24758,
+        "total_seconds": {
+          "base": 661.9,
+          "trained": 595.6
+        },
+        "screener": {
+          "official_utility": 0.1006,
+          "auroc": 0.7155,
+          "auprc": 0.0388,
+          "accuracy": 0.7817,
+          "f_measure": 0.0646,
+          "patients": 3000,
+          "septic_patients": 167,
+          "septic_rate": 0.0557,
+          "sensitivity": 0.3293,
+          "early_alarm_share": 0.497,
+          "any_alarm_by_onset+3": 0.8263,
+          "median_lead_h": 4.0,
+          "false_alarms_per_patient_day": 4.686,
+          "alerts_per_nurse_per_shift": 5.267,
+          "non_septic_ever_alarmed": 0.4804,
+          "kept_alarm_hours": 24758,
+          "sirs_lookalike_patients": 1837,
+          "sirs_lookalike_fa_per_patient_day": 5.811,
+          "sirs_lookalike_alarm_hours": 17642
+        },
+        "base": {
+          "official_utility": 0.1007,
+          "auroc": 0.7155,
+          "auprc": 0.0387,
+          "accuracy": 0.782,
+          "f_measure": 0.0646,
+          "patients": 3000,
+          "septic_patients": 167,
+          "septic_rate": 0.0557,
+          "sensitivity": 0.3234,
+          "early_alarm_share": 0.497,
+          "any_alarm_by_onset+3": 0.8204,
+          "median_lead_h": 4.0,
+          "false_alarms_per_patient_day": 4.678,
+          "alerts_per_nurse_per_shift": 5.259,
+          "non_septic_ever_alarmed": 0.4794,
+          "kept_alarm_hours": 24720,
+          "sirs_lookalike_patients": 1837,
+          "sirs_lookalike_fa_per_patient_day": 5.804,
+          "sirs_lookalike_alarm_hours": 17621,
+          "vetoes": 38,
+          "vetoes_right": 37,
+          "vetoes_wrong": 1,
+          "veto_precision": 0.9737,
+          "parse_rate": 0.8613,
+          "reason_has_number_rate": 0.9569,
+          "utility_minus_screener": 0.0001,
+          "false_alarm_reduction_pct": 0.17,
+          "alerts_nurse_shift_reduction_pct": 0.15
+        },
+        "trained": {
+          "official_utility": 0.1343,
+          "auroc": 0.7191,
+          "auprc": 0.0398,
+          "accuracy": 0.8297,
+          "f_measure": 0.0719,
+          "patients": 3000,
+          "septic_patients": 167,
+          "septic_rate": 0.0557,
+          "sensitivity": 0.3413,
+          "early_alarm_share": 0.479,
+          "any_alarm_by_onset+3": 0.8204,
+          "median_lead_h": 3.0,
+          "false_alarms_per_patient_day": 3.54,
+          "alerts_per_nurse_per_shift": 4.069,
+          "non_septic_ever_alarmed": 0.4469,
+          "kept_alarm_hours": 19126,
+          "sirs_lookalike_patients": 1837,
+          "sirs_lookalike_fa_per_patient_day": 4.549,
+          "sirs_lookalike_alarm_hours": 13812,
+          "vetoes": 5632,
+          "vetoes_right": 5476,
+          "vetoes_wrong": 156,
+          "veto_precision": 0.9723,
+          "parse_rate": 1.0,
+          "reason_has_number_rate": 1.0,
+          "utility_minus_screener": 0.0337,
+          "false_alarm_reduction_pct": 24.46,
+          "alerts_nurse_shift_reduction_pct": 22.75
+        }
+      },
+      "2": {
+        "alarm_hours": 25656,
+        "total_seconds": {
+          "base": 678.4,
+          "trained": 622.0
+        },
+        "screener": {
+          "official_utility": 0.0561,
+          "auroc": 0.6714,
+          "auprc": 0.0449,
+          "accuracy": 0.7755,
+          "f_measure": 0.0593,
+          "patients": 3000,
+          "septic_patients": 173,
+          "septic_rate": 0.0577,
+          "sensitivity": 0.2659,
+          "early_alarm_share": 0.5202,
+          "any_alarm_by_onset+3": 0.7861,
+          "median_lead_h": 3.0,
+          "false_alarms_per_patient_day": 4.768,
+          "alerts_per_nurse_per_shift": 5.388,
+          "non_septic_ever_alarmed": 0.491,
+          "kept_alarm_hours": 25656,
+          "sirs_lookalike_patients": 1877,
+          "sirs_lookalike_fa_per_patient_day": 5.899,
+          "sirs_lookalike_alarm_hours": 18306
+        },
+        "base": {
+          "official_utility": 0.0565,
+          "auroc": 0.6715,
+          "auprc": 0.0449,
+          "accuracy": 0.7759,
+          "f_measure": 0.0594,
+          "patients": 3000,
+          "septic_patients": 173,
+          "septic_rate": 0.0577,
+          "sensitivity": 0.2659,
+          "early_alarm_share": 0.5202,
+          "any_alarm_by_onset+3": 0.7861,
+          "median_lead_h": 3.0,
+          "false_alarms_per_patient_day": 4.757,
+          "alerts_per_nurse_per_shift": 5.378,
+          "non_septic_ever_alarmed": 0.4899,
+          "kept_alarm_hours": 25607,
+          "sirs_lookalike_patients": 1877,
+          "sirs_lookalike_fa_per_patient_day": 5.891,
+          "sirs_lookalike_alarm_hours": 18281,
+          "vetoes": 49,
+          "vetoes_right": 48,
+          "vetoes_wrong": 1,
+          "veto_precision": 0.9796,
+          "parse_rate": 0.857,
+          "reason_has_number_rate": 0.9594,
+          "utility_minus_screener": 0.0004,
+          "false_alarm_reduction_pct": 0.23,
+          "alerts_nurse_shift_reduction_pct": 0.19
+        },
+        "trained": {
+          "official_utility": 0.0873,
+          "auroc": 0.6739,
+          "auprc": 0.0463,
+          "accuracy": 0.8237,
+          "f_measure": 0.0648,
+          "patients": 3000,
+          "septic_patients": 173,
+          "septic_rate": 0.0577,
+          "sensitivity": 0.2775,
+          "early_alarm_share": 0.4971,
+          "any_alarm_by_onset+3": 0.7746,
+          "median_lead_h": 3.0,
+          "false_alarms_per_patient_day": 3.622,
+          "alerts_per_nurse_per_shift": 4.186,
+          "non_septic_ever_alarmed": 0.457,
+          "kept_alarm_hours": 19932,
+          "sirs_lookalike_patients": 1877,
+          "sirs_lookalike_fa_per_patient_day": 4.611,
+          "sirs_lookalike_alarm_hours": 14307,
+          "vetoes": 5724,
+          "vetoes_right": 5557,
+          "vetoes_wrong": 167,
+          "veto_precision": 0.9708,
+          "parse_rate": 1.0,
+          "reason_has_number_rate": 1.0,
+          "utility_minus_screener": 0.0312,
+          "false_alarm_reduction_pct": 24.04,
+          "alerts_nurse_shift_reduction_pct": 22.31
+        }
+      }
+    },
+    "mean": {
+      "screener": {
+        "official_utility": 0.08666666666666667,
+        "false_alarms_per_patient_day": 4.7123333333333335,
+        "alerts_per_nurse_per_shift": 5.294333333333333,
+        "sirs_lookalike_fa_per_patient_day": 5.822666666666667,
+        "sensitivity": 0.31016666666666665,
+        "any_alarm_by_onset+3": 0.8041333333333334,
+        "utility_sample_sd": 0.026505911290376973
+      },
+      "base": {
+        "official_utility": 0.08646666666666666,
+        "false_alarms_per_patient_day": 4.703666666666667,
+        "alerts_per_nurse_per_shift": 5.285666666666667,
+        "sirs_lookalike_fa_per_patient_day": 5.815666666666667,
+        "sensitivity": 0.30623333333333336,
+        "any_alarm_by_onset+3": 0.8002,
+        "utility_sample_sd": 0.025962729697266682,
+        "vetoes": 125,
+        "vetoes_right": 120,
+        "vetoes_wrong": 5,
+        "pooled_veto_precision": 0.96
+      },
+      "trained": {
+        "official_utility": 0.1142,
+        "false_alarms_per_patient_day": 3.5873333333333335,
+        "alerts_per_nurse_per_shift": 4.110666666666667,
+        "sirs_lookalike_fa_per_patient_day": 4.573666666666667,
+        "sensitivity": 0.31803333333333333,
+        "any_alarm_by_onset+3": 0.7924666666666667,
+        "utility_sample_sd": 0.024226638231500466,
+        "vetoes": 16719,
+        "vetoes_right": 16217,
+        "vetoes_wrong": 502,
+        "pooled_veto_precision": 0.9699742807584185
+      }
+    },
+    "trained_vs_base": {
+      "utility_gain": 0.027733333333333332,
+      "utility_gain_pct": 32.07401696222051,
+      "false_alarm_reduction_pct": 23.733257742186943
+    },
+    "headline": {
+      "utility_mean": {
+        "screener": 0.0867,
+        "base": 0.0865,
+        "trained": 0.1142
+      },
+      "utility_gain_pct": 32.1,
+      "false_alarms_per_patient_day": {
+        "screener": 4.71,
+        "base": 4.7,
+        "trained": 3.59
+      },
+      "false_alarm_reduction_pct": 23.7,
+      "trained_veto_precision_pct": 97.0,
+      "alerted_by_onset_plus_3h_pct": {
+        "screener": 80.4,
+        "base": 80.0,
+        "trained": 79.2
+      }
+    }
+  },
+  "per_run_files": {
+    "base-s0": {
+      "reply_count": 24361,
+      "summary.json_sha256": "74fb70428d18034ea9d2a45b970d807bfb756f60e76fc81bddf60933871f70e4",
+      "replies.jsonl_sha256": "924da1a78a688bac8678f01616cd429f02e707062866204172b9c94d8c85e235",
+      "run.log_sha256": "b6caa84a07c607800a492132b67d24d50c2a234fa43a77c01c235befd4f60ea0"
+    },
+    "trained-s0": {
+      "reply_count": 24361,
+      "summary.json_sha256": "b225a023bf77620a49e222161326955c5e057436183f0f2ccc4b554158d6fc0d",
+      "replies.jsonl_sha256": "2235e168299f7c646e453b9e6bfef84a4703959c8c6496c3a90b8f65482e578c",
+      "run.log_sha256": "7b8eaa81fdbdc5a85c54ad3b49a0eaeba4e5e838ab8e2640dbd56953130ccae2"
+    },
+    "base-s1": {
+      "reply_count": 24758,
+      "summary.json_sha256": "7c5f0f7f37165116dd596884c8ede062bededf21a6a78da91b2da3b654878a67",
+      "replies.jsonl_sha256": "0b2095740efab989cb23ecddf81511836abc31e55145047730718aceef330650",
+      "run.log_sha256": "cf147f9248c2f5cda0c0ca731f3e251dc930ff748b7e11424fdcd742e4874dc3"
+    },
+    "trained-s1": {
+      "reply_count": 24758,
+      "summary.json_sha256": "6be6128d22d235bc884a207f4070c11e0858581c553d3c9ae848924bffb72807",
+      "replies.jsonl_sha256": "1f2cc520be59544fb6ec1d176c576b1600ee5f17d524cea035643eb89fd3b2b6",
+      "run.log_sha256": "1469c665ebb3828bbb689e3a5328e52535d2ef38e86cd9b4acc783c468630f04"
+    },
+    "base-s2": {
+      "reply_count": 25656,
+      "summary.json_sha256": "3e016655555247ecdf81f79e21427e3f79955742264c50567cbe48fac6aaac6b",
+      "replies.jsonl_sha256": "962bc5cb93e81c65bd185b0aa69318277044d2744724c687b5c894ebbbd7adf8",
+      "run.log_sha256": "b461f03dd669f4754f81bff346b2927b3059786325c346e0d0f8210dd46e518e"
+    },
+    "trained-s2": {
+      "reply_count": 25656,
+      "summary.json_sha256": "e46b04cb7f6b34d267c36e89c4680b107126a9f2625879e44b29407339eecde3",
+      "replies.jsonl_sha256": "ddb571de4bc3c4be3838c6672630b155eec2809bee61b03047104b3fb9008641",
+      "run.log_sha256": "448bd1c347c3e0c3650ab3e1e9583efe19c6ad358888848004a3a6bdb475193a"
+    }
+  }
+}

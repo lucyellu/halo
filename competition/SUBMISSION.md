@@ -23,6 +23,8 @@ We post-trained `unsloth/gpt-oss-20b-BF16` with Halo 1.3.0 LoRA SFT and offline 
 
 Use the [reproduction bundle](reproduction/README.md) to audit the saved results on CPU or run all three seeds with the pinned public weights on one H100. The manifest's seed-0 pair is the shorter competition run. Replay GRPO from the original SFT adapter and scored groups in the pinned Halo Blackwell image.
 
+The [Hugging Face Jobs rerun](results/judge-eval/hf-h200-three-seed.json) matched the screener on all three seeds and improved mean utility from 0.0865 to 0.1142 on one H200.
+
 See the [White Circle alert replay](reproduction/whitecircle-case.md) and the [blinded explanation audit](reproduction/partner-audit.md) for the case-level partner evidence.
 
 ## What it builds on

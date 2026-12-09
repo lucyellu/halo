@@ -20,7 +20,8 @@
     "recorded_command": "python3 competition/sepsis/reproduce.py recorded --out /tmp/sepsis-recorded",
     "rerun_evidence": [
       "competition/results/judge-eval/stock-seed0.json",
-      "competition/results/judge-eval/public-seed0.json"
+      "competition/results/judge-eval/public-seed0.json",
+      "competition/results/judge-eval/hf-h200-three-seed.json"
     ]
   },
   "training_and_audits": {

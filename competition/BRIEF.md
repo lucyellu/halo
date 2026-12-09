@@ -91,6 +91,8 @@ Secondary coverage (Luma, AGI Hunt, Kongchang) is outdated — ignore its number
 
 **Wording rule (user, Dec 9).** Don't lean on "nurse habits", the nurse narrative, or "quiet"/"safe" as descriptions. Say what was measured: recording frequency, alerts per two beds. Call wc-r1 "the earlier two-policy model that vetoed too many alarms", never "top-scoring", and say why false alarms cost something.
 
+**Dec 9 Hugging Face rerun.** The public-checkout three-seed run on one H200 matched every saved screener metric and scored 0.0865 to 0.1142 for the base and trained veto. The writeup links the per-seed results.
+
 **Next (pick up Dec 9).**
 1. Gemini: build the 4-tab app from `demo-kit/HANDOFF.md` in `lucyellu/halo-lovable-showcase`, with data from that repo's `public/data/`. Deploy `edge-veto-proxy.ts` and set the secrets `HALO_LIVE_URL` and `HALO_LIVE_API_KEY` by hand; the key file is in `assets/keys/`. The app should call `wake` on page load: a cold start takes about 3 minutes, and warm calls under 1 second.
 2. Check the app shows the wc3 headline numbers from HANDOFF.md (FA/pt-day 4.70 to 3.60, utility 0.0866 to 0.1129, sensitivity 0.306 to 0.318), with the saved decision as the reference and live answers labeled "re-run live".
