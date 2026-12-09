@@ -120,17 +120,17 @@
     </div>
   </div>
 
-  <h2>1. One nurse, two beds, five alarms</h2>
+  <h2>1. Five sepsis alerts a shift, most of them false</h2>
   <p>
-    An ICU nurse looking after two patients hears about <strong>5.3 sepsis alerts in a 12-hour shift</strong> from a good
-    tabular screener on our held-out hospital. Most are false: patients with a fever, a fast heart rate or fast breathing
-    who are not septic. After enough of those, alarms get ignored, including the true ones.
+    On our held-out hospital, a good tabular screener raises about <strong>5.3 sepsis alerts per 12-hour shift for every two
+    ICU beds</strong>, a typical ICU nursing load. Most are false: patients with a fever, a fast heart rate or fast breathing
+    who are not septic. After enough of those, the care team learns to discount them, including the true ones.
   </p>
   <p>
     Our model sits behind the screener. Each time the screener fires, <code>gpt-oss-20b</code> reads the last 24 hours of the
     chart and either <strong>keeps</strong> the alarm or <strong>holds</strong> it, with a one- or two-sentence reason that cites a
     chart value. It can only remove alarms, never add them. On 3,000 patients per seed from a hospital it never trained on,
-    it brings that nurse from 5.29 to <strong>4.12 alerts per shift</strong> (&minus;22.1%, 1.17 fewer). When it silences an alarm,
+    it brings that from 5.29 to <strong>4.12 alerts per two beds per shift</strong> (&minus;22.1%, 1.17 fewer). When it silences an alarm,
     that alarm was false 97% of the time.
   </p>
   <div class="callout warn">
@@ -144,8 +144,10 @@
   <h3>Shortcuts in the data</h3>
   <p>
     The PhysioNet/CinC 2019 data has two hospitals. Within hospital A, a model can score well from how long a patient has been
-    in the ICU (<code>ICULOS</code>, <code>HospAdmTime</code>) and from how often labs were ordered. An XGBoost model given
-    measurement counts alone reaches AUROC 0.77 inside hospital A and 0.64 on hospital B. We train only on hospital A and
+    in the ICU (<code>ICULOS</code>, <code>HospAdmTime</code>) and from how often things were recorded. An XGBoost model given
+    only how many times each vital and lab was recorded, with no values, reaches AUROC 0.77 inside hospital A and 0.64 on
+    hospital B. Recording frequency mixes monitoring routines, the tests clinicians chose to order and how worried the team
+    was; we can't tell which of these the model used, only that it didn't carry over to another hospital. We train only on hospital A and
     report only on hospital B (5.7% septic, no shared patients).
   </p>
   <p>
@@ -223,10 +225,10 @@
     retraining needs no White Circle key.
   </p>
 
-  <h2>6. Our quietest model was not our safest</h2>
+  <h2>6. Our top-scoring model is not the one we shipped</h2>
   <p>
     The two-policy model (<code>grpo-wc-live-r1</code>) had the best numbers on paper: the highest utility and half the false alarms.
-    It also missed more septic patients and drew more policy flags. On the same 200 hospital B audit cases, the three-policy
+    It also alerted fewer septic patients in time (75.6% by onset + 3 h, against 82.2%) and drew more policy flags. On the same 200 hospital B audit cases, the three-policy
     model cut White Circle flags from 32% to 22%. We shipped the three-policy model.
   </p>
   <table>
@@ -249,7 +251,7 @@
   <div class="callout">
     <strong>Reading the numbers.</strong> <em>Utility</em> is the official PhysioNet 2019 score at hospital B's real 5.7% septic rate
     (0 = never alarm, 1 = perfect). <em>FA / pt-day</em> is false alarms per non-septic patient per day. <em>Alerts / nurse / shift</em>
-    counts every alarm for one nurse with two beds over 12 hours. <em>Veto precision</em> is the share of silenced alarms that were false.
+    counts every alarm across two beds over 12 hours, a typical ICU nurse's load. <em>Veto precision</em> is the share of silenced alarms that were false.
   </div>
 
   <h3>The judges' evaluation, three seeds (<code>judge_eval.py</code>, 3,000 new hospital B patients per seed, 1&times; H100)</h3>

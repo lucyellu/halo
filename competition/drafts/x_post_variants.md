@@ -17,10 +17,10 @@ We trained gpt-oss-20b with Halo + 3 White Circle policies to veto ICU sepsis al
 https://huggingface.co/spaces/lucy143/halo-sepsis-veto @whitecircle_ai #HaloCompetition
 <!-- /post -->
 
-## B. Single post: the nurse first, cost stated
+## B. Single post: the alarm burden first, cost stated
 
 <!-- post -->
-ICU nurses hear ~5 sepsis alerts a shift. Most are false.
+ICU sepsis screens fire ~5 alerts a shift. Most false.
 
 We trained gpt-oss-20b with Halo to veto false ones, citing the chart. At an unseen hospital: false alarms -24%, 97% of vetoes right. Cost: ~1 in 100 septic patients alerted late.
 
@@ -30,7 +30,7 @@ https://huggingface.co/spaces/lucy143/halo-sepsis-veto #HaloCompetition
 ## C. Three-post thread
 
 <!-- post -->
-1/ Sepsis alarms in the ICU are mostly false, so nurses learn to tune them out.
+1/ Sepsis alarms in the ICU are mostly false, so care teams learn to tune them out.
 
 We post-trained gpt-oss-20b with Halo to veto the false ones and name the chart value behind each call. On a hospital it never saw, false alarms fell 24%.
 
@@ -53,7 +53,7 @@ https://huggingface.co/spaces/lucy143/halo-sepsis-veto
 ## D. Six-post thread
 
 <!-- post -->
-1/ An ICU nurse with two patients hears ~5 sepsis alerts a shift. Most are false, so alarms get ignored.
+1/ A good ICU sepsis screener fires ~5 alerts per 2 beds a shift. Most are false, so alarms get ignored.
 
 We taught gpt-oss-20b to veto the ones it can explain away, and to say which chart value it used. Here's what worked and what nearly didn't.
 
@@ -78,11 +78,11 @@ And gpt-oss alone as the alarm scored below zero at the new hospital. So the LLM
 <!-- post -->
 4/ We put @whitecircle_ai policy checks inside the GRPO reward.
 
-Our quietest model wasn't our safest: White Circle flagged 32% of its reasons. Adding a third policy, on shock safety, cut that to 22% and kept more septic patients alerted on time (82% vs 76%).
+Our top-scoring run alerted fewer septic patients on time, and White Circle flagged 32% of its reasons. A third policy, on shock, cut flags to 22% and alerted 82% on time vs 76%. We shipped that one.
 <!-- /post -->
 
 <!-- post -->
-5/ The bug that nearly sank it: Halo's default reset of attention sinks quietly broke gpt-oss. General skills fell from 0.895 to under 0.1.
+5/ The bug that nearly sank it: Halo's default reset of attention sinks silently broke gpt-oss. General skills fell from 0.895 to under 0.1.
 
 Keeping the sinks and using FlashAttention 4 on a B200 fixed it. All training and evals ran on @modal_labs.
 <!-- /post -->
