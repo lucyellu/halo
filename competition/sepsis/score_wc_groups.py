@@ -17,6 +17,7 @@ import uuid
 from pathlib import Path
 
 import whitecircle
+from reward import combine_whitecircle_reward
 from whitecircle import AsyncWhiteCircle, Event, InlinePolicy, Rule
 
 USD_PER_CHECK = 0.0025
@@ -147,11 +148,9 @@ async def score_all(args):
                     check_one(client, limiter, sem, g["prompt"], comp[0]["content"], policy_ids, inline)
                 )))
         verdicts = {(0, 0): probe}
-        done = 1
         total = sum(len(g["completions"]) for g in groups)
-        for gi, ci, task in tasks:
+        for done, (gi, ci, task) in enumerate(tasks, start=2):
             verdicts[(gi, ci)] = await task
-            done += 1
             if done % 200 == 0 or done == total:
                 dt = time.time() - t0
                 print(f"WC scored {done}/{total} in {dt:.1f}s ({done / max(dt, 1e-6):.2f} req/s)", flush=True)
@@ -184,12 +183,9 @@ async def score_all(args):
                 else:
                     keep_scored += 1
                     keep_flagged += int(v["flagged"])
-                r_total = float(r_v6) + args.wc_weight * (float(v["score"]) - 1.0)
             else:
                 errored_n += 1
-                # Neutral fallback on transient WC error so a single API hiccup doesn't distort v6
-                r_total = float(r_v6)
-            combined_rewards.append(round(r_total, 6))
+            combined_rewards.append(combine_whitecircle_reward(r_v6, v, args.wc_weight))
             comp_out.append(comp)
 
         details.append({"case_id": g["case_id"], "true_alarm": g["true_alarm"], "mixed_v6": g["mixed_v6"],

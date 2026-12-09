@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "code": {
+    "public_repository": "https://github.com/lucyellu/halo",
+    "halo_base_commit": "a7d02b5d56f41fd53ab51a26f8fa7770c5405388",
+    "public_seed_0_record_commit": "92192e7de762e88dea35f5061313944797543c9c",
+    "stock_evaluator_commit": "40bb5236b114a7600709b246b0010f9d107358d2"
+  },
+  "images": {
+    "evaluation": "public.ecr.aws/whitecircle/halo@sha256:d52223b873a9e58f281591b1fb1f149d8fd5a75da2ed44ddb6cf18c729f930db",
+    "training": "public.ecr.aws/whitecircle/halo@sha256:828187917641e74394a435d907de31fb69a8d3d579dc8cf974fc009e16f4040c"
+  },
+  "models": {
+    "base": {
+      "repo_id": "unsloth/gpt-oss-20b-BF16",
+      "revision": "5a6fe4c0c1a86147cb9dc1bb99486e61d12a3c9e"
+    },
+    "trained": {
+      "repo_id": "lucy143/gpt-oss-20b-sepsis-veto",
+      "revision": "a9475ee497d1cb0a4986aa921c6ac0e7dc1dc38e",
+      "checkpoint": "grpo-wc3-live-r1"
+    }
+  },
+  "training": {
+    "repo_id": "lucy143/halo-sepsis-veto-training",
+    "revision": "f4bea08805d422fc264839a73c502598c74c6d66",
+    "sha256": {
+      "sft-adapter/adapter_model.safetensors": "0516611861b4db4aacdee617a7fe1133c8adf48a4e1a4ab3029889806c666e8a",
+      "wc3-scored-groups.jsonl": "478ef0d94594d552e92b937931383ae9e368f026934e89fb9d81c3f7fcd6e280"
+    }
+  },
+  "data": {
+    "dataset": "PhysioNet/CinC Challenge 2019",
+    "version": "1.0.0",
+    "preprocessing": [
+      "competition/sepsis/stage_2019.py",
+      "competition/sepsis/pack_judge_charts.py"
+    ],
+    "general_skills_mmlu": {
+      "repo_id": "cais/mmlu",
+      "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+      "file": "all/test-00000-of-00001.parquet"
+    },
+    "hospital_pool_sha256": {
+      "A": "3131659de3d7345dea204ce22efc7c355de0d661caded8f461a645f512e6e7d6",
+      "B": "fee2af84d76ba9bff00bbc3bc11f640cb40b48aba27eead8e7ccca370a3e92a5"
+    },
+    "hospital_a_alarm_split": {
+      "seed": 0,
+      "patient_validation_share": 0.1,
+      "alarm_stride": 3,
+      "train": {
+        "patients": 8469,
+        "sha256": "42ca719f8073883dc980c3616cea0f34bc012ad35fe37cc5c5bbe5c1feba36b2"
+      },
+      "validation": {
+        "patients": 941,
+        "sha256": "32a93d0d1445778589ef7f01240b74439e59675ceb73ae61e2dad04274567a7e"
+      }
+    },
+    "release": "https://physionet.org/content/challenge-2019/1.0.0/"
+  },
+  "evaluation": {
+    "unit": "typical_B",
+    "patients": 3000,
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "temperature": 0,
+    "max_tokens": 96,
+    "veto_threshold": 0.5,
+    "backend": "vllm",
+    "cohort_sha256": {
+      "0": "052a610e998fff6cb1865c387ca38cad2e1ef111d2acea70138558e4c8c700ad",
+      "1": "a8c433cb2cc8b51c14557a9b9b964a8c2e3741765dab277b8f590d2cdc78832e",
+      "2": "e8645d726ddffaceb3f3659efd753dac3a2306a3b67a0172d64b5906543e1d01"
+    }
+  },
+  "cpu_versions_tested": {
+    "python": "3.11.8",
+    "numpy": "2.3.4"
+  },
+  "sha256": {
+    "competition/sepsis/data/ch2019-patients.csv": "18c99e3fe09fc8005fb83356ad8b14b58dda83fe58f0d7594b96f3f4eaa91ac8",
+    "competition/sepsis/data/ch2019-setA.parquet": "9d22a73add337bf5a30e521d07db6461f77ad5c1cde794986b14e9df1745ea72",
+    "competition/sepsis/data/ch2019-setB.parquet": "30b60e28cdbd943fa6c3f65e102106c761915dc0cb068684ba82fe3f59a3740a",
+    "competition/sepsis/data/ch2019-setB.npz": "7719988f0289bc96766d2bcfb68b7762e584b44d9a5ed9520b13fdc1ca43ce3d",
+    "competition/sepsis/stage_2019.py": "c4ac3b62d4e66ec42eae89ee9fbbdde510f2454a8628258f3862cf4c35f36f01",
+    "competition/sepsis/pack_judge_charts.py": "0f44516ae3192cc885ed423f03e9615b11c76bd2340a7b752fa392df4e8920da",
+    "competition/sepsis/models/signature-clean/meta.json": "0af4d2a6ed01af4774574184dbd1d5dc247017c8c7dd9b41f6b7aa3b532f1fc0",
+    "competition/sepsis/models/signature-clean/model.txt": "8761192453316cd701f040cc187042ba5d8fb5e400e364ff722209e42dbde5a3",
+    "competition/sepsis/lgbm_numpy.py": "1684aab5e53b529150e40ef23693226dc14a25ef9d04a0d3bd654fa402f652b7",
+    "competition/sepsis/evaluate_sepsis_score.py": "ccf93373104602539768e674e715f2a08516548ff636d4eba780d118fde29264",
+    "competition/sepsis/judge_eval.py": "c8ce3a762c624255fccc57bcdc4b5130efd34f3288e2a38984146d6319c16533",
+    "competition/sepsis/whitecircle_policies.json": "120bd03946b89cffecb24ab0cbbaf616547f7fe559c5a92ae37f882392cf24d1",
+    "competition/sepsis/reward.py": "6e7bc6e8d5ad65effee2953d775a4e206851e7b3f64487c304f92ecf6bcc91b8",
+    "competition/sepsis/configs/grpo-wc-live-gpt-oss-20b.yaml": "e25ccb8f2011d6a312fe49a13c038d7ae6c91b6fa1733a80f32dbe03cba5f5da",
+    "competition/sepsis/configs/sft-live-gpt-oss-20b.yaml": "f10ae5088e186110f3e56a4ab4a58a52181a3f9317bfb54c8f74b045b559630d",
+    "jinja-templates/gpt-oss/gpt-oss-multiturn.jinja": "fb04b41e446fc09e2dc9b11809f54884740acbed36aa98258a820c6f2b55b7dc",
+    "competition/sepsis/score_wc_groups.py": "55502593e99d3d341d5d8006bc3cb8a8be21b9ce1d2a41e1a21c60e331397e14"
+  }
+}

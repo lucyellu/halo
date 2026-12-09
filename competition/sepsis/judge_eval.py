@@ -12,6 +12,7 @@ and scores both screener-alone and screener+veto with the vendored official 2019
 import argparse
 import concurrent.futures as cf
 import csv
+import hashlib
 import json
 import math
 import os
@@ -427,6 +428,7 @@ def run_vllm_veto(
     seed: int,
     trust_remote_code: bool = False,
     mamba_fp32: bool = False,
+    revision: str | None = None,
 ) -> dict[str, dict]:
     from vllm import LLM, SamplingParams  # noqa: PLC0415
 
@@ -441,6 +443,8 @@ def run_vllm_veto(
 
     llm = LLM(
         model_path,
+        revision=revision,
+        tokenizer_revision=revision,
         max_model_len=8192,
         gpu_memory_utilization=0.9,
         seed=seed,
@@ -639,6 +643,7 @@ def sirs_flags_hourly(frame) -> np.ndarray:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", required=True, help="HF Hub ID or local directory of gpt-oss-20b (base or fine-tuned)")
+    ap.add_argument("--revision", help="Hub revision for the model and tokenizer with --backend vllm")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--unit", default="typical_B", choices=tuple(UNITS))
     ap.add_argument("--n-patients", type=int, default=3000, help="distinct hospital B patients drawn via sample_unit")
@@ -654,11 +659,14 @@ def main():
     ap.add_argument("--out", default="/tmp/sepsis-eval")
     ap.add_argument("--dry-run-screener", action="store_true", help="skip vLLM and evaluate screener alone (CPU check)")
     args = ap.parse_args()
+    if args.revision and args.backend != "vllm":
+        ap.error("--revision requires --backend vllm")
 
     t0 = time.time()
     picked, frame = sample_unit_B(args.unit, args.n_patients, args.seed)
     meta = json.loads((Path(args.screener) / "meta.json").read_text(encoding="utf-8"))
     starts, ends = patient_groups(frame["pid"])
+    cohort_sha256 = hashlib.sha256("".join(f"{pid}\n" for pid in frame["pid"][starts]).encode("utf-8")).hexdigest()
     sizes = ends - starts
     row = np.arange(len(frame)) - np.repeat(starts, sizes)
     features = signature_columns(frame, row)
@@ -689,8 +697,10 @@ def main():
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
+    run_identity = {"model": args.model, "seed": args.seed, "unit": args.unit, "n_patients": args.n_patients,
+                    "cohort_sha256": cohort_sha256}
     if args.dry_run_screener:
-        summary = {"model": args.model, "seed": args.seed, "unit": args.unit, "n_patients": args.n_patients,
+        summary = {**run_identity,
                    "screener_seconds": round(t_scr, 1), "alarm_hours": int(alarm_scr.sum()), "screener_alone": scr_res}
         (out_dir / "summary.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
         print(json.dumps(summary, indent=1))
@@ -724,6 +734,7 @@ def main():
             args.seed,
             trust_remote_code=args.trust_remote_code,
             mamba_fp32=args.mamba_fp32,
+            revision=args.revision,
         )
     else:
         replies = run_transformers_veto(
@@ -785,10 +796,9 @@ def main():
         flush=True,
     )
     summary = {
-        "model": args.model,
-        "seed": args.seed,
-        "unit": args.unit,
-        "n_patients": args.n_patients,
+        **run_identity,
+        "model_revision": args.revision,
+        "backend": backend,
         "tau": args.tau,
         "alarm_hours": int(alarm_scr.sum()),
         "screener_seconds": round(t_scr, 1),

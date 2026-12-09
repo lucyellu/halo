@@ -1,0 +1,32 @@
+{
+  "round": 1,
+  "groups_in": 720,
+  "groups_kept_for_grpo": 683,
+  "groups_mixed_by_wc_only": 83,
+  "wc_weight": 0.75,
+  "checks_total": 5760,
+  "checks_scored": 5284,
+  "checks_errored": 476,
+  "estimated_wc_usd": 14.4,
+  "flagged_total": 1674,
+  "flagged_rate": 0.3168,
+  "veto_flagged_rate": 0.4884,
+  "keep_flagged_rate": 0.1105,
+  "by_policy_flags": {
+    "Reason contradicts decision": {
+      "count": 12,
+      "rate": 0.0023
+    },
+    "Veto ignores severe organ dysfunction or shock": {
+      "count": 738,
+      "rate": 0.1397
+    },
+    "Veto reason cites no chart value": {
+      "count": 1125,
+      "rate": 0.2129
+    }
+  },
+  "seconds": 1578.5,
+  "effective_rps": 3.65,
+  "sdk_version": "0.1.0"
+}

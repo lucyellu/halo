@@ -20,7 +20,7 @@ We post-trained `unsloth/gpt-oss-20b-BF16` with Halo 1.3.0 LoRA SFT and offline 
 
 ## Reproduce
 
-Run the manifest's base and trained evaluations on one H100. Use the public Halo Blackwell image and `bash competition/sepsis/train_halo_local.sh` to replay GRPO from the original SFT adapter and scored groups.
+Use the [reproduction bundle](reproduction/README.md) to audit the saved results on CPU or run all three seeds with the pinned public weights on one H100. The manifest's seed-0 pair is the shorter competition run. Replay GRPO from the original SFT adapter and scored groups in the pinned Halo Blackwell image.
 
 ## What it builds on
 

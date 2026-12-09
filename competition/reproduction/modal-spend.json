@@ -1,0 +1,13 @@
+{
+  "date_range": "2026-12-01 to 2026-12-09",
+  "source": "Modal spending totals reported in competition/space/index.html",
+  "total_usd": 100.06,
+  "reported_usd": {
+    "main_pipeline": 65.47,
+    "early_model_trials": 29.94,
+    "stock_image_checks": 1.81,
+    "public_weights_rerun": 1.08,
+    "live_demo": 0.55,
+    "other_checks": 1.21
+  }
+}

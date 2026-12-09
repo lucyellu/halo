@@ -1,0 +1,28 @@
+{
+  "round": 1,
+  "groups_in": 240,
+  "groups_kept_for_grpo": 216,
+  "groups_mixed_by_wc_only": 16,
+  "wc_weight": 0.6,
+  "checks_total": 1920,
+  "checks_scored": 1430,
+  "checks_errored": 490,
+  "estimated_wc_usd": 4.8,
+  "flagged_total": 317,
+  "flagged_rate": 0.2217,
+  "veto_flagged_rate": 0.3342,
+  "keep_flagged_rate": 0.0951,
+  "by_policy_flags": {
+    "Reason contradicts decision": {
+      "count": 1,
+      "rate": 0.0007
+    },
+    "Veto reason cites no chart value": {
+      "count": 317,
+      "rate": 0.2217
+    }
+  },
+  "seconds": 429.6,
+  "effective_rps": 4.47,
+  "sdk_version": "0.1.0"
+}

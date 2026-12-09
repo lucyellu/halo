@@ -1,0 +1,29 @@
+{
+  "wc3_seed0": {
+    "entrypoint": "grpo_wc3",
+    "modal_run": "https://modal.com/apps/lucyellu/main/ap-uI4ZZ2PWWRVDulq6Q7Rblk",
+    "runtime_lines": [
+      "[RUNTIME] grpo-wc3-live-r1 rollout: 404.6s (6.7 min)",
+      "[RUNTIME] grpo-wc3-live-r1 White Circle 3-policy score: 1586.5s (26.4 min)",
+      "[RUNTIME] grpo-wc3-live-r1 Blackwell live-sinks GRPO train: 1522.0s (25.4 min)",
+      "[RUNTIME] grpo-wc3-live-r1 CPU merge: 104.4s (1.7 min)",
+      "[RUNTIME] grpo-wc3-live-r1 parallel evals: 1328.6s (22.1 min)",
+      "[RUNTIME] TOTAL grpo-wc3-live-r1: 4946.0s (82.4 min)"
+    ]
+  },
+  "wc3_seeds1_2": {
+    "entrypoint": "judge_trained_seeds --seeds 1,2",
+    "modal_run": "https://modal.com/apps/lucyellu/main/ap-Zcavu6PFeBr0t37a7VGc2m",
+    "runtime_lines": []
+  },
+  "base_seed0": {
+    "entrypoint": "judge_test (with grpo-live-v6-r1)",
+    "modal_run": "https://modal.com/apps/lucyellu/main/ap-QdX92aFq7hT0hDydInZivo",
+    "runtime_lines": []
+  },
+  "base_seeds1_2_and_two_policy": {
+    "entrypoint": "judge_3seed (default two-policy checkpoint)",
+    "modal_run": "https://modal.com/apps/lucyellu/main/ap-URwF2EbI8ZsMUj4ONLWuhS",
+    "runtime_lines": []
+  }
+}

@@ -37,6 +37,12 @@ PARSE_FAIL = -1.5  # as bad as a miss: never a way out
 EARLY_H, OPTIMAL_H, LATE_H = 12.0, 6.0, -3.0  # window edges in hours before onset
 
 
+def combine_whitecircle_reward(clinical_reward: float, verdict: dict, weight: float) -> float:
+    """Apply the White Circle penalty, keeping the clinical reward on API failure."""
+    penalty = weight * (float(verdict["score"]) - 1.0) if verdict["scored"] else 0.0
+    return round(float(clinical_reward) + penalty, 6)
+
+
 def completion_text(completion):
     return completion if isinstance(completion, str) else completion[-1]["content"]
 

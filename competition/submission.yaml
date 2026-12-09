@@ -177,6 +177,12 @@ builds_on:
   - "cais/mmlu (MIT) for the knowledge slice of eval/general_check.py"
 writeup: "https://huggingface.co/spaces/lucy143/halo-sepsis-veto"
 artifacts:
+  - "competition/reproduction/inputs.json"
+  - "competition/reproduction/results.json"
+  - "competition/reproduction/run-records.json"
+  - "competition/reproduction/wc-r1-stats.json"
+  - "competition/reproduction/wc-r2-stats.json"
+  - "competition/reproduction/wc3-r1-stats.json"
   - "competition/results/judge-eval/stock-seed0.json"
   - "competition/results/judge-eval/public-seed0.json"
   - "competition/results/SUMMARY.md"

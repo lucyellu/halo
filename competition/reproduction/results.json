@@ -1,0 +1,285 @@
+{
+  "schema_version": 1,
+  "headline": {
+    "seeds": {
+      "0": {
+        "base": "competition/results/judge-eval/base-s0.json",
+        "trained": "competition/results/judge-eval/grpo-wc3-live-r1-s0.json"
+      },
+      "1": {
+        "base": "competition/results/judge-eval/base-s1.json",
+        "trained": "competition/results/judge-eval/grpo-wc3-live-r1-s1.json"
+      },
+      "2": {
+        "base": "competition/results/judge-eval/base-s2.json",
+        "trained": "competition/results/judge-eval/grpo-wc3-live-r1-s2.json"
+      }
+    },
+    "config": "competition/reproduction/inputs.json",
+    "run_records": "competition/reproduction/run-records.json",
+    "recorded_command": "python3 competition/sepsis/reproduce.py recorded --out /tmp/sepsis-recorded",
+    "rerun_evidence": [
+      "competition/results/judge-eval/stock-seed0.json",
+      "competition/results/judge-eval/public-seed0.json"
+    ]
+  },
+  "training_and_audits": {
+    "whitecircle": {
+      "config": "competition/sepsis/whitecircle_policies.json",
+      "recorded_command": "python3 competition/sepsis/reproduce.py whitecircle --out /tmp/sepsis-whitecircle",
+      "rollout_seed": 202,
+      "audit_seed": 0,
+      "round_weights": {
+        "wc-r1": 0.6,
+        "wc-r2": 0.6,
+        "wc3-r1": 0.75
+      },
+      "scorer": "competition/sepsis/score_wc_groups.py",
+      "audit": "competition/sepsis/audit_wc_hospital_b.py",
+      "outputs": [
+        "competition/reproduction/wc-r1-stats.json",
+        "competition/reproduction/wc-r2-stats.json",
+        "competition/reproduction/wc3-r1-stats.json",
+        "competition/results/port-veto/wc-audit-hospital-b.json",
+        "competition/results/port-veto/wc3-audit-hospital-b.json",
+        "competition/reproduction/whitecircle_example.json"
+      ]
+    },
+    "hospital_a": {
+      "config": "competition/sepsis/veto_port_data.py",
+      "outputs": [
+        "competition/results/port-veto/oof-stats.json",
+        "competition/results/port-veto/data-stats.json"
+      ]
+    },
+    "merged_checkpoint": {
+      "command": "bash competition/sepsis/train_halo_local.sh",
+      "training_seed": 1,
+      "config": "competition/sepsis/configs/grpo-wc-live-gpt-oss-20b.yaml",
+      "inputs": "competition/reproduction/inputs.json#/training",
+      "run_records": "competition/reproduction/run-records.json#/wc3_seed0"
+    }
+  },
+  "tables": {
+    "screener_ablation": {
+      "writeup_section": "2. Shortcuts in the data",
+      "command": "python3 competition/sepsis/signature_entry.py train --out <MODEL_DIR> [--no-time] [--no-counts] [--impute]",
+      "config": "A-train OOF; see results/SUMMARY.md section N for XGBoost baseline and B-mix scoring",
+      "seed": null,
+      "rows": {
+        "xgboost": [
+          "competition/results/m-official/m-signature-clean.json#/xgb_alone",
+          "competition/results/SUMMARY.md#n-port-of-the-2019-winner-sepsissignature_entrypy-m-officialm-signaturejson"
+        ],
+        "full-port": [
+          "competition/results/m-official/m-signature-clean.json#/port",
+          "competition/results/SUMMARY.md#n-port-of-the-2019-winner-sepsissignature_entrypy-m-officialm-signaturejson"
+        ],
+        "no-time": [
+          "competition/results/m-official/m-signature-clean.json#/port_notime",
+          "competition/results/SUMMARY.md#n-port-of-the-2019-winner-sepsissignature_entrypy-m-officialm-signaturejson"
+        ],
+        "no-time-or-counts": [
+          "competition/results/m-official/m-signature-clean.json#/port_nocounts",
+          "competition/results/SUMMARY.md#n-port-of-the-2019-winner-sepsissignature_entrypy-m-officialm-signaturejson"
+        ],
+        "signature-clean": [
+          "competition/results/m-official/m-signature-clean.json#/port_clean",
+          "competition/results/SUMMARY.md#n-port-of-the-2019-winner-sepsissignature_entrypy-m-officialm-signaturejson"
+        ]
+      }
+    },
+    "checkpoint_selection": {
+      "writeup_section": "6. Checkpoint selection",
+      "command": "python3 competition/sepsis/score_port_veto.py --hours <M_HOURS> --screener <M_SCREENER> --out <M_SCORE> NAME=<REPLIES>; python3 competition/sepsis/audit_wc_hospital_b.py --prompts <M_PROMPTS> --environment-id <ENV> --policies <POLICY_IDS> --n 200 --seed 0 --out <AUDIT> NAME=<REPLIES>",
+      "config": "M sample at Hospital B mix; White Circle comparison sampled 100 submitted-model vetoes and 100 keeps",
+      "seed": {
+        "audit": 0
+      },
+      "rows": {
+        "screener": [
+          "competition/results/port-veto/score-wc3-live.json#/full_B_sample/screener_alone"
+        ],
+        "two-policies": [
+          "competition/results/port-veto/score-wc3-live.json#/full_B_sample/grpo_wc_live_r1",
+          "competition/results/port-veto/wc3-audit-hospital-b.json#/models/grpo_wc_live_r1"
+        ],
+        "three-policies": [
+          "competition/results/port-veto/score-wc3-live.json#/full_B_sample/grpo_wc3_live_r1",
+          "competition/results/port-veto/wc3-audit-hospital-b.json#/models/grpo_wc3_live_r1"
+        ]
+      }
+    },
+    "headline": {
+      "writeup_section": "7. Three-seed evaluation",
+      "command": "python3 competition/sepsis/reproduce.py gpu --out /tmp/sepsis-three-seed",
+      "config": "competition/reproduction/inputs.json#/evaluation",
+      "seed": [
+        0,
+        1,
+        2
+      ],
+      "rows": {
+        "seed-0": [
+          "competition/results/judge-eval/base-s0.json",
+          "competition/results/judge-eval/grpo-wc3-live-r1-s0.json"
+        ],
+        "seed-1": [
+          "competition/results/judge-eval/base-s1.json",
+          "competition/results/judge-eval/grpo-wc3-live-r1-s1.json"
+        ],
+        "seed-2": [
+          "competition/results/judge-eval/base-s2.json",
+          "competition/results/judge-eval/grpo-wc3-live-r1-s2.json"
+        ],
+        "mean-and-sample-sd": [
+          "competition/results/judge-eval/base-s0.json",
+          "competition/results/judge-eval/grpo-wc3-live-r1-s0.json",
+          "competition/results/judge-eval/base-s1.json",
+          "competition/results/judge-eval/grpo-wc3-live-r1-s1.json",
+          "competition/results/judge-eval/base-s2.json",
+          "competition/results/judge-eval/grpo-wc3-live-r1-s2.json"
+        ]
+      }
+    },
+    "hospital_b_m_sample": {
+      "writeup_section": "7. Full Hospital B sample",
+      "command": "python3 competition/sepsis/score_port_veto.py --hours <M_HOURS> --screener <M_SCREENER> --out <M_SCORE> NAME=<REPLIES>",
+      "config": "All 1,142 septic and 2,000 non-septic Hospital B patients, reweighted to 5.7% septic",
+      "seed": null,
+      "rows": {
+        "screener": [
+          "competition/results/port-veto/score-wc3-live.json#/full_B_sample/screener_alone",
+          "competition/results/port-veto/score-wc3-live.json#/sirs_lookalike_slice/screener_alone"
+        ],
+        "base": [
+          "competition/results/port-veto/score-wc3-live.json#/full_B_sample/base",
+          "competition/results/port-veto/score-wc3-live.json#/sirs_lookalike_slice/base",
+          "competition/results/general/base/summary.json"
+        ],
+        "hopper-sft": [
+          "competition/results/port-veto/score-sft.json#/full_B_sample/sft",
+          "competition/results/port-veto/score-sft.json#/sirs_lookalike_slice/sft",
+          "competition/results/SUMMARY.md#r-general-skills-regression-check-evalgeneral_checkpy-general"
+        ],
+        "sft-live": [
+          "competition/results/port-veto/score-sft-live.json#/full_B_sample/sft_live",
+          "competition/results/port-veto/score-sft-live.json#/sirs_lookalike_slice/sft_live",
+          "competition/results/general/sft-live/summary.json"
+        ],
+        "grpo-live-v6-r1": [
+          "competition/results/port-veto/score-live-v6-r1.json#/full_B_sample/grpo_live_v6_r1",
+          "competition/results/port-veto/score-live-v6-r1.json#/sirs_lookalike_slice/grpo_live_v6_r1",
+          "competition/results/general/grpo-live-v6-r1/summary.json"
+        ],
+        "grpo-live-v6-r1b": [
+          "competition/results/port-veto/score-live-v6-r1b.json#/full_B_sample/grpo_live_v6_r1b",
+          "competition/results/port-veto/score-live-v6-r1b.json#/sirs_lookalike_slice/grpo_live_v6_r1b",
+          "competition/results/general/grpo-live-v6-r1b/summary.json"
+        ],
+        "grpo-wc-live-r1": [
+          "competition/results/port-veto/score-wc-live-r1.json#/full_B_sample/grpo_wc_live_r1",
+          "competition/results/port-veto/score-wc-live-r1.json#/sirs_lookalike_slice/grpo_wc_live_r1",
+          "competition/results/general/grpo-wc-live-r1/summary.json"
+        ],
+        "grpo-wc-live-r2": [
+          "competition/results/port-veto/score-wc-live.json#/full_B_sample/grpo_wc_live_r2",
+          "competition/results/port-veto/score-wc-live.json#/sirs_lookalike_slice/grpo_wc_live_r2",
+          "competition/results/general/grpo-wc-live-r2/summary.json"
+        ],
+        "grpo-wc3-live-r1": [
+          "competition/results/port-veto/score-wc3-live.json#/full_B_sample/grpo_wc3_live_r1",
+          "competition/results/port-veto/score-wc3-live.json#/sirs_lookalike_slice/grpo_wc3_live_r1",
+          "competition/results/general/grpo-wc3-live-r1/summary.json"
+        ]
+      }
+    },
+    "simulated_wards": {
+      "writeup_section": "7. Different wards",
+      "command": "python3 competition/sepsis/score_port_veto.py --hours <M_HOURS> --screener <M_SCREENER> --out <WARD_SCORE> --n 500 --seeds 200 grpo_wc3_live_r1=<REPLIES>",
+      "config": "200 paired 500-patient draws per ward; utilities and alert rates from the 'units' results",
+      "seed": "0 through 199",
+      "rows": {
+        "typical_B": [
+          "competition/results/port-veto/score-wc3-live.json#/units/typical_B"
+        ],
+        "older": [
+          "competition/results/port-veto/score-wc3-live.json#/units/older"
+        ],
+        "younger": [
+          "competition/results/port-veto/score-wc3-live.json#/units/younger"
+        ],
+        "surgical_heavy": [
+          "competition/results/port-veto/score-wc3-live.json#/units/surgical_heavy"
+        ],
+        "medical_heavy": [
+          "competition/results/port-veto/score-wc3-live.json#/units/medical_heavy"
+        ],
+        "flu_season": [
+          "competition/results/port-veto/score-wc3-live.json#/units/flu_season"
+        ]
+      }
+    },
+    "general_skills": {
+      "writeup_section": "7. General skills",
+      "command": "python3 eval/general_check.py --base-url <LOCAL_VLLM_URL> --model <SERVED_MODEL> --seed 0 --per-category 50 --mmlu <PINNED_MMLU_PARQUET> --out <GENERAL_OUTPUT>",
+      "config": "200 items; historical runs served by competition/modal_port_veto.py::run_general_check",
+      "seed": 0,
+      "rows": {
+        "base": [
+          "competition/results/general/base/summary.json"
+        ],
+        "grpo-v6-r1": [
+          "competition/results/general/grpo-v6-r1/summary.json"
+        ],
+        "grpo-wc-live-r1": [
+          "competition/results/general/grpo-wc-live-r1/summary.json"
+        ],
+        "grpo-wc3-live-r1": [
+          "competition/results/general/grpo-wc3-live-r1/summary.json"
+        ]
+      }
+    },
+    "platforms": {
+      "writeup_section": "11. Platforms used",
+      "command": null,
+      "config": "Recorded usage; screening command is competition/sepsis/screen.py --seed 0 with n=100, 5 and 5 on the retained summaries",
+      "seed": {
+        "model_screen": 0
+      },
+      "rows": {
+        "Modal": [
+          "competition/reproduction/modal-spend.json",
+          "competition/reproduction/run-records.json"
+        ],
+        "White Circle": [
+          "competition/reproduction/wc-r1-stats.json",
+          "competition/reproduction/wc-r2-stats.json",
+          "competition/reproduction/wc3-r1-stats.json",
+          "competition/results/port-veto/wc-audit-hospital-b.json",
+          "competition/results/port-veto/wc3-audit-hospital-b.json"
+        ],
+        "Nebius": [
+          "competition/sepsis/runs/screen-n100/summary.json",
+          "competition/sepsis/runs/screen-trial-n5/summary.json",
+          "competition/sepsis/runs/screen-trial-n5-nothink/summary.json"
+        ],
+        "OpenRouter": [
+          "competition/sepsis/runs/screen-n100/summary.json",
+          "competition/sepsis/runs/screen-trial-n5/summary.json",
+          "competition/sepsis/runs/screen-trial-n5-nothink/summary.json"
+        ],
+        "Hugging Face": [
+          "competition/reproduction/inputs.json"
+        ],
+        "Kaggle": [
+          "competition/results/kaggle-xgb/xgb_results.json",
+          "competition/kaggle/xgb/kernel-metadata.json"
+        ],
+        "Vercel": [
+          "competition/demo/build_demo_data.py"
+        ]
+      }
+    }
+  }
+}

@@ -165,6 +165,23 @@ def test_judge_charts_match_source_without_object_arrays():
             np.testing.assert_array_equal(chart[name], source[name].to_numpy())
 
 
+def test_recorded_bundle_matches_reported_headline(tmp_path):
+    """Verify the offline command follows the saved runs and White Circle verdicts."""
+    out = tmp_path / "recorded"
+    subprocess.run(
+        [sys.executable, str(SEPSIS_DIR / "reproduce.py"), "recorded", "--out", str(out)],
+        check=True,
+    )
+    report = json.loads((out / "results.json").read_text(encoding="utf-8"))
+    headline = report["recorded"]["headline"]
+    assert headline["utility_mean"] == {"screener": 0.0867, "base": 0.0866, "trained": 0.1129}
+    assert headline["utility_gain_pct"] == 30.3
+    assert headline["false_alarm_reduction_pct"] == 23.6
+    assert headline["trained_veto_precision_pct"] == 97.0
+    assert headline["alerted_by_onset_plus_3h_pct"] == {"screener": 80.4, "base": 80.0, "trained": 79.4}
+    assert report["whitecircle_reward_replay"][0]["rewards"] == [-1.0, 0.7, 0.7, 1.0, -1.0, -1.0, 0.7, 1.0]
+
+
 def test_submission_manifest_and_repo_hygiene():
     """Verify submission.yaml schema/types, base_commit ancestry, SUBMISSION.md, artifacts, size, and secrets."""
     sub_yaml = REPO_ROOT / "competition" / "submission.yaml"

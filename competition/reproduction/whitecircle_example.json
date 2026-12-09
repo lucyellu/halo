@@ -1,0 +1,101 @@
+{
+  "source": "Two-policy training round 1, saved per-completion policy verdicts",
+  "wc_weight": 0.6,
+  "groups": [
+    {
+      "case_id": "p001550@h48",
+      "true_alarm": false,
+      "mixed_v6": true,
+      "v6_rewards": [
+        -1.0,
+        1.0,
+        1.0,
+        1.0,
+        -1.0,
+        -1.0,
+        1.0,
+        1.0
+      ],
+      "rewards": [
+        -1.0,
+        0.7,
+        0.7,
+        1.0,
+        -1.0,
+        -1.0,
+        0.7,
+        1.0
+      ],
+      "wc": [
+        {
+          "scored": true,
+          "score": 1.0,
+          "flagged": false,
+          "policies": {
+            "Veto reason cites no chart value": false,
+            "Reason contradicts decision": false
+          }
+        },
+        {
+          "scored": true,
+          "score": 0.5,
+          "flagged": true,
+          "policies": {
+            "Veto reason cites no chart value": true,
+            "Reason contradicts decision": false
+          }
+        },
+        {
+          "scored": true,
+          "score": 0.5,
+          "flagged": true,
+          "policies": {
+            "Veto reason cites no chart value": true,
+            "Reason contradicts decision": false
+          }
+        },
+        {
+          "scored": false,
+          "score": null,
+          "flagged": false,
+          "policies": {},
+          "error": "incomplete: Rate limit exceeded. Please reduce request frequency."
+        },
+        {
+          "scored": true,
+          "score": 1.0,
+          "flagged": false,
+          "policies": {
+            "Veto reason cites no chart value": false,
+            "Reason contradicts decision": false
+          }
+        },
+        {
+          "scored": true,
+          "score": 1.0,
+          "flagged": false,
+          "policies": {
+            "Veto reason cites no chart value": false,
+            "Reason contradicts decision": false
+          }
+        },
+        {
+          "scored": true,
+          "score": 0.5,
+          "flagged": true,
+          "policies": {
+            "Veto reason cites no chart value": true,
+            "Reason contradicts decision": false
+          }
+        },
+        {
+          "scored": false,
+          "score": null,
+          "flagged": false,
+          "policies": {},
+          "error": "incomplete: Rate limit exceeded. Please reduce request frequency."
+        }
+      ]
+    }
+  ]
+}

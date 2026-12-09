@@ -341,48 +341,38 @@
 
   <h2>9. Reproduce it</h2>
   <p>
-    From the public fork, branch <code>work</code>. The GPU evaluation runs in <code>halo:vllm-0.32.0-1.3.0</code> with no extra
-    packages: it reads the hospital B NumPy archive, runs the screener in NumPy and calls the official PhysioNet scorer. On the stock
-    image with cached weights, the seed-0 base-and-trained pair took 22.6 minutes on one H100.
+    The <a href="https://github.com/lucyellu/halo/tree/work/competition/reproduction">reproduction guide</a> links the
+    pinned checkpoint, data and image to the saved run summaries. The
+    <a href="https://github.com/lucyellu/halo/blob/work/competition/reproduction/results.json">results manifest</a>
+    traces each table row to its source.
   </p>
 
   <div class="cmd-box">
     <div class="cmd-head">
-      <span><strong>1. CPU checks (~15 s, no GPU)</strong> &mdash; no hospital A/B overlap, screener parity, manifest</span>
+      <span><strong>1. Audit the saved scores on CPU</strong> &mdash; aggregate all three seeds and replay a policy-scored group</span>
       <button type="button" class="copy-btn" data-copy-target="cmd-verify">Copy</button>
     </div>
     <pre id="cmd-verify">git clone -b work https://github.com/lucyellu/halo.git &amp;&amp; cd halo
-git fetch https://github.com/whitecircle/halo.git competition:refs/remotes/halo/competition
-python3 -m pytest -v competition/sepsis/test_submission.py</pre>
+python3 competition/sepsis/reproduce.py recorded --out /tmp/sepsis-recorded</pre>
   </div>
 
   <div class="cmd-box">
     <div class="cmd-head">
-      <span><strong>2. Hospital B evaluation (~12 min per seed, 1&times; H100)</strong> &mdash; base vs trained</span>
+      <span><strong>2. Recompute the Hospital B screener on CPU</strong> &mdash; compare all three cohorts and scores</span>
       <button type="button" class="copy-btn" data-copy-target="cmd-eval">Copy</button>
     </div>
-    <pre id="cmd-eval">python3 competition/sepsis/judge_eval.py \
-  --model unsloth/gpt-oss-20b-BF16 \
-  --seed 0 \
-  --out /tmp/sepsis-eval-base-s0
-
-python3 competition/sepsis/judge_eval.py \
-  --model lucy143/gpt-oss-20b-sepsis-veto \
-  --seed 0 \
-  --out /tmp/sepsis-eval-trained-s0</pre>
+    <pre id="cmd-eval">python3 competition/sepsis/reproduce.py screener --out /tmp/sepsis-screener</pre>
   </div>
 
   <div class="cmd-box">
     <div class="cmd-head">
-      <span><strong>3. Optional: against a running vLLM server</strong></span>
-      <button type="button" class="copy-btn" data-copy-target="cmd-eval-url">Copy</button>
+      <span><strong>3. Rerun the base model, trained model and screener on all three seeds</strong></span>
+      <button type="button" class="copy-btn" data-copy-target="cmd-eval-gpu">Copy</button>
     </div>
-    <pre id="cmd-eval-url">python3 competition/sepsis/judge_eval.py \
-  --base-url "$VLLM_SERVER_URL" \
-  --model lucy143/gpt-oss-20b-sepsis-veto \
-  --seed 0 \
-  --out /tmp/sepsis-eval-trained-s0</pre>
+    <pre id="cmd-eval-gpu">bash competition/reproduction/run_gpu.sh /scratch/sepsis-three-seed</pre>
   </div>
+  <p>Allow about 75 minutes on one H100 with cached weights. The run writes <code>results.json</code>, per-seed summaries and model replies.
+    The competition seed-0 stock-image pair took 22.6 minutes with cached weights.</p>
 
   <div class="cmd-box">
     <div class="cmd-head">

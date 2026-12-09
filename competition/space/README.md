@@ -12,3 +12,5 @@ Static writeup for the White Circle Halo Competition (`ft-gpt-oss`, best-use tra
 Team lead: @lucyellu
 
 Selected checkpoint: `grpo-wc3-live-r1`.
+
+[Reproduction guide, pinned inputs and results manifest](https://github.com/lucyellu/halo/tree/work/competition/reproduction)
