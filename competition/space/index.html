@@ -91,7 +91,7 @@
   <div class="meta">
     <span><strong>Team lead:</strong> @lucyellu</span>
     <span><strong>Track:</strong> <code>ft-gpt-oss</code></span>
-    <span><strong>Best-use tracks:</strong> <code>modal</code>, <code>white-circle</code>, <code>nebius</code>, <code>openrouter</code></span>
+    <span><strong>Best-use tracks:</strong> <code>modal</code>, <code>white-circle</code>, <code>nebius</code>, <code>openrouter</code>, <code>firecrawl</code></span>
     <span><strong>Base model:</strong> <code>unsloth/gpt-oss-20b-BF16</code></span>
   </div>
   <div class="meta">
@@ -434,6 +434,13 @@ python3 competition/sepsis/reproduce.py recorded --out /tmp/sepsis-recorded</pre
           <code>qwen3.6-35b-a3b</code> (0.22, 0.72) and <code>gemma-4-26b-a4b</code> (0.24, 0.70) close behind; <code>ministral-3-8b</code> 0.185 and
           <code>qwen3-14b</code> 0.095. Only open PhysioNet charts were sent. Code: <code>competition/sepsis/screen.py</code>.</td>
         <td>530 calls, $0.18</td>
+      </tr>
+      <tr>
+        <td><strong>Firecrawl</strong> (<code>firecrawl</code>)</td>
+        <td style="text-align:left">A small role: on Dec 3 we scraped the Sepsis-3 definition paper, the Surviving Sepsis Campaign 2021 guidelines and the
+          2019 challenge paper into local markdown, as clinical reference while designing the reward and the White Circle policies. The texts are
+          copyrighted, so they are not committed. Code: <code>competition/sepsis/fetch_data.py</code> (notes), output in <code>data/guidelines/</code>.</td>
+        <td>3 page scrapes</td>
       </tr>
       <tr>
         <td>Hugging Face</td>
