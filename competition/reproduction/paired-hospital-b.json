@@ -1,0 +1,178 @@
+{
+  "cohort": {
+    "dataset": "PhysioNet 2019 Hospital B archived replay sample",
+    "unique_patients": 3142,
+    "septic_patients": 1142,
+    "non_septic_patients": 2000,
+    "hospital_B_sepsis_prevalence": 0.0571
+  },
+  "input_sha256": {
+    "hours": "09a70187f9654bc832990c374285981fb59e9ae69ec4d50c6e2b7fd3fffc2c1e",
+    "screener": "59e8e3086b3cae683850042002607b59dce802d162a21d156bb887dcd1613e53",
+    "base": "4ad1b55e20fcd974c61f2fe0522d572f9e5a04dfe79a62923123f8358010cbca",
+    "trained": "52f94e3fd5f9c1fe9dcc8260ac7f53ada5525d5ee04de5f903ef860622b0785a",
+    "patients": "2dade6d112675f8e9deec7a5d8946bcd6a660c83a4068109bf61cf02f5cb0d64"
+  },
+  "bootstrap": {
+    "draws": 10000,
+    "seed": 20261209,
+    "unit": "patient, stratified by sepsis status"
+  },
+  "higher_threshold": {
+    "method": "five-fold cross-fitted on Hospital B",
+    "folds": [
+      {
+        "threshold": 0.5128466155927058,
+        "calibration_septic": 913,
+        "calibration_trained_timely": 751,
+        "calibration_threshold_timely": 751,
+        "burden_threshold": 0.5719162334275436,
+        "calibration_trained_false_alarms": 8387,
+        "calibration_threshold_false_alarms": 8387,
+        "evaluation_patients": 629,
+        "evaluation_septic": 229
+      },
+      {
+        "threshold": 0.5131787829300982,
+        "calibration_septic": 913,
+        "calibration_trained_timely": 753,
+        "calibration_threshold_timely": 753,
+        "burden_threshold": 0.5730655445315707,
+        "calibration_trained_false_alarms": 9445,
+        "calibration_threshold_false_alarms": 9445,
+        "evaluation_patients": 629,
+        "evaluation_septic": 229
+      },
+      {
+        "threshold": 0.5105734418093362,
+        "calibration_septic": 914,
+        "calibration_trained_timely": 751,
+        "calibration_threshold_timely": 751,
+        "burden_threshold": 0.5760115403706833,
+        "calibration_trained_false_alarms": 9230,
+        "calibration_threshold_false_alarms": 9230,
+        "evaluation_patients": 628,
+        "evaluation_septic": 228
+      },
+      {
+        "threshold": 0.5117119173792858,
+        "calibration_septic": 914,
+        "calibration_trained_timely": 757,
+        "calibration_threshold_timely": 757,
+        "burden_threshold": 0.577480552439016,
+        "calibration_trained_false_alarms": 9215,
+        "calibration_threshold_false_alarms": 9215,
+        "evaluation_patients": 628,
+        "evaluation_septic": 228
+      },
+      {
+        "threshold": 0.5131787829300982,
+        "calibration_septic": 914,
+        "calibration_trained_timely": 744,
+        "calibration_threshold_timely": 744,
+        "burden_threshold": 0.5759763156248926,
+        "calibration_trained_false_alarms": 9391,
+        "calibration_threshold_false_alarms": 9391,
+        "evaluation_patients": 628,
+        "evaluation_septic": 228
+      }
+    ]
+  },
+  "systems": {
+    "screener": {
+      "official_utility_B_mix": 0.10529563019284413,
+      "false_alarms_per_non_septic_patient_day": 4.835957461039396,
+      "alerted_by_onset_plus_3h": 0.8380035026269702
+    },
+    "base_veto": {
+      "official_utility_B_mix": 0.10518024986969983,
+      "false_alarms_per_non_septic_patient_day": 4.828252290816668,
+      "alerted_by_onset_plus_3h": 0.8371278458844134
+    },
+    "trained_veto": {
+      "official_utility_B_mix": 0.13093906950363182,
+      "false_alarms_per_non_septic_patient_day": 3.6654136847033643,
+      "alerted_by_onset_plus_3h": 0.8222416812609457
+    },
+    "higher_threshold": {
+      "official_utility_B_mix": 0.10972039028727358,
+      "false_alarms_per_non_septic_patient_day": 4.56627650324393,
+      "alerted_by_onset_plus_3h": 0.8204903677758318
+    },
+    "burden_matched_threshold": {
+      "official_utility_B_mix": 0.11298172486740016,
+      "false_alarms_per_non_septic_patient_day": 3.6689452210554476,
+      "alerted_by_onset_plus_3h": 0.7723292469352014
+    }
+  },
+  "trained_veto_minus_comparator": {
+    "screener": {
+      "official_utility_B_mix": {
+        "change": 0.02564343931078769,
+        "ci95_low": 0.014465146940638877,
+        "ci95_high": 0.03687355380226259
+      },
+      "false_alarms_per_non_septic_patient_day": {
+        "change": -1.1705437763360313,
+        "ci95_low": -1.2677011323659622,
+        "ci95_high": -1.0752028447690165
+      },
+      "alerted_by_onset_plus_3h": {
+        "change": -0.015761821366024553,
+        "ci95_low": -0.023642732049036774,
+        "ci95_high": -0.008756567425569184
+      }
+    },
+    "base_veto": {
+      "official_utility_B_mix": {
+        "change": 0.025758819633931992,
+        "ci95_low": 0.014661082211068065,
+        "ci95_high": 0.036986606080254864
+      },
+      "false_alarms_per_non_septic_patient_day": {
+        "change": -1.1628386061133034,
+        "ci95_low": -1.260133046690699,
+        "ci95_high": -1.0680183732155426
+      },
+      "alerted_by_onset_plus_3h": {
+        "change": -0.014886164623467701,
+        "ci95_low": -0.02276707530647981,
+        "ci95_high": -0.007880910683012221
+      }
+    },
+    "higher_threshold": {
+      "official_utility_B_mix": {
+        "change": 0.02121867921635824,
+        "ci95_low": 0.010034313075810519,
+        "ci95_high": 0.032657475502839164
+      },
+      "false_alarms_per_non_septic_patient_day": {
+        "change": -0.900862818540566,
+        "ci95_low": -0.9980425734935496,
+        "ci95_high": -0.8053732061738081
+      },
+      "alerted_by_onset_plus_3h": {
+        "change": 0.0017513134851138146,
+        "ci95_low": -0.007005253940455369,
+        "ci95_high": 0.010507880910682998
+      }
+    },
+    "burden_matched_threshold": {
+      "official_utility_B_mix": {
+        "change": 0.017957344636231665,
+        "ci95_low": 0.005056083672696975,
+        "ci95_high": 0.031318421138201845
+      },
+      "false_alarms_per_non_septic_patient_day": {
+        "change": -0.0035315363520833642,
+        "ci95_low": -0.11484051316142749,
+        "ci95_high": 0.10938747988788822
+      },
+      "alerted_by_onset_plus_3h": {
+        "change": 0.049912434325744215,
+        "ci95_low": 0.035026269702276736,
+        "ci95_high": 0.06392294220665506
+      }
+    }
+  }
+}

@@ -194,8 +194,28 @@
         ]
       }
     },
+    "paired_hospital_b": {
+      "writeup_section": "7. Paired replay on 3,142 Hospital B stays",
+      "command": "python3 competition/sepsis/paired_hospital_b.py --out <PAIRED_OUTPUT>",
+      "config": "Fixed historical Hospital B replay, patient-stratified paired bootstrap, thresholds fit across five folds at matched timely alerts and matched false alarms",
+      "seed": 20261209,
+      "rows": {
+        "screener": [
+          "competition/reproduction/paired-hospital-b.json#/trained_veto_minus_comparator/screener"
+        ],
+        "base_veto": [
+          "competition/reproduction/paired-hospital-b.json#/trained_veto_minus_comparator/base_veto"
+        ],
+        "higher_threshold": [
+          "competition/reproduction/paired-hospital-b.json#/trained_veto_minus_comparator/higher_threshold"
+        ],
+        "burden_matched_threshold": [
+          "competition/reproduction/paired-hospital-b.json#/trained_veto_minus_comparator/burden_matched_threshold"
+        ]
+      }
+    },
     "simulated_wards": {
-      "writeup_section": "7. Different wards",
+      "writeup_section": "7. Stress tests across six simulated Hospital B wards",
       "command": "python3 competition/sepsis/score_port_veto.py --hours <M_HOURS> --screener <M_SCREENER> --out <WARD_SCORE> --n 500 --seeds 200 grpo_wc3_live_r1=<REPLIES>",
       "config": "200 paired 500-patient draws per ward; utilities and alert rates from the 'units' results",
       "seed": "0 through 199",

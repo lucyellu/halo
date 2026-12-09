@@ -14,9 +14,10 @@ We post-trained `unsloth/gpt-oss-20b-BF16` with Halo 1.3.0 LoRA SFT and offline 
 
 ## Results
 
-- **Official utility** rose from **0.0866 to 0.1129** across three 3,000-patient draws. Per seed, the base veto and trained veto scored **0.1028 → 0.1215**, **0.1007 → 0.1311**, and **0.0564 → 0.0860**.
+- **Official utility** rose from **0.0866 to 0.1129** across three 3,000-patient draws covering **7,750 unique Hospital B patients**. Per seed, the base veto and trained veto scored **0.1028 → 0.1215**, **0.1007 → 0.1311**, and **0.0564 → 0.0860**.
 - **Alert burden** fell from **4.70 to 3.60** false alarms per patient-day and from **5.29 to 4.12** estimated alerts per nurse per shift. Compared with the unvetoed screener, first alerts in the target window rose **31.0% → 31.8%** and any alert by onset plus three hours fell **80.4% → 79.4%**.
 - **White Circle policy audit** flagged **32% → 22%** of responses from the two-policy and three-policy models on the same 200 Hospital B cases. Shock-policy flags fell **18% → 11%**.
+- **Paired Hospital B replay.** On 3,142 stays, the veto reduced false alarms **4.566 → 3.665** per non-septic patient-day at similar timely-alert rates. At similar false-alarm rates, timely alerts rose **77.2% → 82.2%**. Both higher-threshold comparators were calibrated in five folds. [Paired estimates and intervals](reproduction/paired-hospital-b.json)
 
 ## Reproduce
 
@@ -28,7 +29,7 @@ PhysioNet/CinC Challenge 2019 and its official scorer, Morrill et al.'s sepsis f
 
 ## Limits
 
-Retrospective ICU records and estimated alert burden. In the simulated 10.8% sepsis ward, utility fell from **0.2932** for the unvetoed screener to **0.2747**. The 200-item general-skills score fell from **89.5% to 81.5%**, with a regression on arithmetic. The policy audit balanced cases by the three-policy model's decision.
+Retrospective evaluation and estimated alert burden. The six stress tests resample Hospital B stays. Utility fell from **0.2932** to **0.2747** in the simulated 10.8% sepsis surge. The eICU demo check measured data coverage only. General skills fell from **89.5% to 81.5%**, driven by arithmetic. The policy audit balanced cases by the three-policy model's decision.
 
 ## Acknowledgment
 

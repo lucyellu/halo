@@ -12,7 +12,7 @@ python3 competition/sepsis/reproduce.py recorded --out /tmp/sepsis-recorded
 
 Expect `Completed recorded` and `/tmp/sepsis-recorded/results.json`. Under `recorded.headline`, mean utility is **0.0867** for the screener, **0.0866** for the base veto, and **0.1129** for the trained veto. The same output gives **23.6%** fewer false alarms versus the base veto, **97.0%** pooled veto precision, and **80.4% to 79.4%** alerted by onset plus three hours versus the screener. Means use the three stored seed summaries, utility SD is the sample SD, and precision pools veto counts across seeds.
 
-[Results manifest](results.json) maps all seven writeup tables and their rows to source files, result fields, commands where available, and evaluation settings. JSON source fragments are JSON Pointers. The original headline results are the six `summary.json` exports under [judge-eval](../results/judge-eval/). [Run records](run-records.json) trace the original evaluations to their Modal runs, including the available timing lines. The seed-0 stock-image run and the anonymous public-weights run have their own summaries. The historical summaries record the model names or paths and timings available at the time. The pinned public revisions and image digests identify the rerun environment.
+[Results manifest](results.json) maps the writeup tables and their rows to source files, result fields, commands where available, and evaluation settings. JSON source fragments are JSON Pointers. The original headline results are the six `summary.json` exports under [judge-eval](../results/judge-eval/). [Run records](run-records.json) trace the original evaluations to their Modal runs, including the available timing lines. The seed-0 stock-image run and the anonymous public-weights run have their own summaries. The historical summaries record the model names or paths and timings available at the time. The pinned public revisions and image digests identify the rerun environment.
 
 ## Verify the Hospital B screener on CPU
 
@@ -22,7 +22,7 @@ Install NumPy in an isolated Python 3.11 environment if needed (`python3 -m pip 
 python3 competition/sepsis/reproduce.py screener --out /tmp/sepsis-screener
 ```
 
-Allow a few minutes for all three draws. Expect exact matches across the saved screener metrics, including utility **0.1033**, **0.1006**, **0.0561**, and alarm counts **24,361**, **24,758**, **25,656**. Each draw has 3,000 distinct Hospital B patients, with possible overlap across seeds. Cohort SHA-256 values use the sorted patient IDs, one UTF-8 ID per line with a final LF. The same format fingerprints the complete A and B pools. The three draw hashes were reconstructed from the pinned chart archive and sampler and checked against the saved screener results.
+Allow a few minutes for all three draws. Expect exact matches across the saved screener metrics, including utility **0.1033**, **0.1006**, **0.0561**, and alarm counts **24,361**, **24,758**, **25,656**. Each draw has 3,000 distinct Hospital B patients. Across draws, 9,000 evaluation slots represent 7,750 unique patients. Cohort SHA-256 values use the sorted patient IDs, one UTF-8 ID per line with a final LF. The same format fingerprints the complete A and B pools. The three draw hashes were reconstructed from the pinned chart archive and sampler and checked against the saved screener results.
 
 The [submission tests](../sepsis/test_submission.py) also cover A/B separation, NumPy/LightGBM parity, chart packing, reward parsing and manifest validity. They require NumPy, pandas, PyArrow, LightGBM, PyYAML, pytest and the upstream `halo/competition` Git ref. Versions used in the local verification were Python 3.11.8, NumPy 2.3.4, pandas 2.3.3, PyArrow 23.0.1, LightGBM 4.7.0, PyYAML 6.0.3, and pytest 9.0.2. On a fresh clone the test for local training JSONLs skips until those inputs are staged.
 
@@ -30,6 +30,25 @@ The [submission tests](../sepsis/test_submission.py) also cover A/B separation, 
 git fetch https://github.com/whitecircle/halo.git competition:refs/remotes/halo/competition
 python3 -m pytest -q competition/sepsis/test_submission.py competition/sepsis/test_reward.py
 ```
+
+## Paired Hospital B replay
+
+The [paired results](paired-hospital-b.json) cover the fixed historical replay cohort of all 1,142 septic stays and 2,000 sampled non-septic stays. Utility is reweighted to the full Hospital B prevalence of 5.71%. False alarms are counted per non-septic patient-day. The timely-alert metric counts septic stays with any alarm by onset plus three hours.
+
+Both higher-threshold controls are evaluated out of fold. In each of five patient folds, calibrate on the other four. The first comparator uses the highest cutoff that reaches the trained veto's timely-alert count. The second uses the lowest cutoff that stays within the trained veto's false-alarm budget among non-septic stays. Apply both cutoffs to the held-out patients. Paired percentile intervals use 10,000 stratified patient bootstrap draws, shared across systems, and hold the fitted cutoffs fixed. This is a retrospective within-hospital comparison. Hospital B also informed checkpoint selection.
+
+Regenerate the aggregate with the archived hourly screener scores and saved veto replies. Those historical inputs reside in the local replay archive. The generated JSON records their SHA-256 hashes, cutoff fits, point estimates, and paired intervals. This analysis uses CPU only.
+
+```bash
+python3 competition/sepsis/paired_hospital_b.py \
+  --hours data/m-official/hours.csv \
+  --screener data/m-official/signature-clean.csv \
+  --base data/port-veto/eval-base/b-veto.jsonl \
+  --trained data/port-veto/eval-grpo-wc3-live-r1/b-veto.jsonl \
+  --out /tmp/paired-hospital-b.json
+```
+
+The six [ward stress tests](../results/port-veto/score-wc3-live.json) resample stays from this fixed Hospital B cohort, pairing both systems on each of 200 draws of 500 stays per scenario. The eICU demo check was a data coverage audit. Joining the release's `patient` and `microLab` tables by ICU stay yielded 64 of 2,520 stays with any recorded microbiology and 29 with a culture site containing “blood.” Model evaluation with verified sepsis-onset labels remains pending.
 
 ## Run the full three-seed evaluation on one H100
 

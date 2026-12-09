@@ -182,6 +182,65 @@ def test_recorded_bundle_matches_reported_headline(tmp_path):
     assert report["whitecircle_reward_replay"][0]["rewards"] == [-1.0, 0.7, 0.7, 1.0, -1.0, -1.0, 0.7, 1.0]
 
 
+def test_threshold_matching_uses_only_the_calibration_patients():
+    from paired_hospital_b import crossfit_threshold
+    from sklearn.model_selection import StratifiedKFold
+
+    pool = pd.DataFrame({"septic": [1] * 10 + [0] * 10}, index=[f"p{i:02d}" for i in range(20)])
+    hours = pd.DataFrame({"pid": pool.index})
+    scores = np.tile(np.linspace(0.51, 0.99, 10), 2)
+    screener = np.ones(len(hours), dtype=bool)
+    trained = scores > 0.74
+    septic = pool.septic.to_numpy(bool)
+    seed = 42
+    _, evaluation = next(StratifiedKFold(5, shuffle=True, random_state=seed).split(pool, septic))
+
+    timely, burden, folds = crossfit_threshold(hours, scores, screener, trained, pool, septic, seed)
+    changed = trained.copy()
+    changed[evaluation] = ~changed[evaluation]
+    new_timely, new_burden, new_folds = crossfit_threshold(hours, scores, screener, changed, pool, septic, seed)
+
+    assert folds[0] == new_folds[0]
+    np.testing.assert_array_equal(timely[evaluation], new_timely[evaluation])
+    np.testing.assert_array_equal(burden[evaluation], new_burden[evaluation])
+    assert folds[1:] != new_folds[1:]
+    for fold in folds:
+        assert fold["calibration_threshold_timely"] == fold["calibration_trained_timely"]
+        assert fold["calibration_threshold_false_alarms"] == fold["calibration_trained_false_alarms"]
+
+
+def test_paired_replay_matches_the_historical_hospital_b_scores(tmp_path):
+    for rel in (
+        "data/m-official/hours.csv",
+        "data/m-official/signature-clean.csv",
+        "data/port-veto/eval-base/b-veto.jsonl",
+        "data/port-veto/eval-grpo-wc3-live-r1/b-veto.jsonl",
+    ):
+        if not (REPO_ROOT / rel).exists():
+            pytest.skip("The historical replay archive is needed for exact regeneration")
+
+    out = tmp_path / "paired.json"
+    subprocess.run(
+        [sys.executable, str(SEPSIS_DIR / "paired_hospital_b.py"), "--out", str(out)],
+        cwd=REPO_ROOT,
+        check=True,
+    )
+    report = json.loads(out.read_text(encoding="utf-8"))
+    archived = json.loads((REPO_ROOT / "competition/reproduction/paired-hospital-b.json").read_text(encoding="utf-8"))
+    assert report["input_sha256"] == archived["input_sha256"]
+    assert report["cohort"]["unique_patients"] == 3142
+    historical_json = REPO_ROOT / "competition/results/port-veto/score-wc3-live.json"
+    historical = json.loads(historical_json.read_text(encoding="utf-8"))["full_B_sample"]
+    for name, previous in (("screener", "screener_alone"), ("base_veto", "base"), ("trained_veto", "grpo_wc3_live_r1")):
+        metrics, expected = report["systems"][name], historical[previous]
+        assert round(metrics["official_utility_B_mix"], 4) == expected["utility_B_mix"]
+        assert round(metrics["false_alarms_per_non_septic_patient_day"], 3) == expected["false_alarms_per_patient_day"]
+        assert round(metrics["alerted_by_onset_plus_3h"], 4) == expected["any_alarm_by_onset+3"]
+    for name, deltas in report["trained_veto_minus_comparator"].items():
+        for metric, interval in deltas.items():
+            assert interval == pytest.approx(archived["trained_veto_minus_comparator"][name][metric], abs=1e-12)
+
+
 def test_submission_manifest_and_repo_hygiene():
     """Verify submission.yaml schema/types, base_commit ancestry, SUBMISSION.md, artifacts, size, and secrets."""
     sub_yaml = REPO_ROOT / "competition" / "submission.yaml"

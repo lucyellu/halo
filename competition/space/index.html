@@ -91,7 +91,7 @@
   <div class="meta">
     <span><strong>Team lead:</strong> @lucyellu</span>
     <span><strong>Track:</strong> <code>ft-gpt-oss</code></span>
-    <span><strong>Best-use tracks:</strong> <code>modal</code>, <code>white-circle</code>, <code>nebius</code>, <code>openrouter</code>, <code>firecrawl</code></span>
+    <span><strong>Best-use tracks:</strong> <code>modal</code>, <code>white-circle</code>, <code>nebius</code>, <code>openrouter</code>, <code>firecrawl</code>, <code>lovable</code></span>
     <span><strong>Base model:</strong> <code>unsloth/gpt-oss-20b-BF16</code></span>
   </div>
   <div class="meta">
@@ -118,6 +118,15 @@
       <div class="num" style="color:var(--warn)">80.4% &rarr; 79.4%</div>
       <div class="lbl">Septic patients alerted by onset + 3 h<br>(the price: about 1 in 100 loses that alert)</div>
     </div>
+  </div>
+
+  <div class="callout">
+    <strong>Evaluation at a glance.</strong> We trained on PhysioNet Hospital A and evaluated on Hospital B. The three
+    draws cover 7,750 unique Hospital B patients. In a <a href="#paired-hospital-b">paired replay against higher
+    screener thresholds</a>, the veto cut false alarms at similar timely-alert rates and preserved more timely alerts
+    at similar false-alarm rates. It improved
+    utility in <a href="#ward-stress-tests">five of six simulated ward mixes</a> and lost utility in the high-sepsis
+    surge. The <a href="#external-validation">eICU demo check</a> measured data coverage only.
   </div>
 
   <h2>1. Five sepsis alerts a shift, most of them false</h2>
@@ -251,14 +260,15 @@
     against reward-only GRPO (600 checks) cut flags from 17.0% to 14.0%.
   </p>
 
-  <h2>7. Results on the unseen hospital</h2>
+  <h2>7. Hospital B results</h2>
   <div class="callout">
     <strong>Reading the numbers.</strong> <em>Utility</em> is the official PhysioNet 2019 score at hospital B's real 5.7% septic rate
     (0 = never alarm, 1 = perfect). <em>FA / pt-day</em> is false alarms per non-septic patient per day. <em>Alerts / nurse / shift</em>
     counts every alarm across two beds over 12 hours, a typical ICU nurse's load. <em>Veto precision</em> is the share of silenced alarms that were false.
   </div>
 
-  <h3>The judges' evaluation, three seeds (<code>judge_eval.py</code>, 3,000 new hospital B patients per seed, 1&times; H100)</h3>
+  <h3>Three seeded Hospital B evaluations (<code>judge_eval.py</code>, 1&times; H100)</h3>
+  <p>Each draw contains 3,000 distinct patients. Across draws, 9,000 evaluation slots represent 7,750 unique patients.</p>
   <table>
     <thead>
       <tr><th>Seed</th><th>Screener alone</th><th>Base veto</th><th>Ours</th><th>Gain vs base</th><th>False alarms</th><th>Alerts / nurse / shift</th><th>Veto precision</th></tr>
@@ -277,7 +287,32 @@
     downloaded anonymously (0.1185, FA 3.60, precision 96.6%). The base scored 0.1028 both times.
   </p>
 
-  <h3>Every model we trained, scored on the full hospital B sample</h3>
+  <h3 id="paired-hospital-b">Paired replay on 3,142 Hospital B stays</h3>
+  <p>
+    We rescored the archived decisions on the same 1,142 septic stays and 2,000 sampled non-septic stays. Utility uses
+    the full Hospital B sepsis prevalence of 5.71%. The intervals below come from 10,000 paired bootstrap draws of
+    whole stays, stratified by sepsis status.
+  </p>
+  <table>
+    <thead>
+      <tr><th scope="col">Trained veto minus comparator</th><th scope="col">Utility change (95% CI)</th><th scope="col">False alarms per non-septic patient-day (95% CI)</th><th scope="col">Alerted by onset + 3 h (95% CI)</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">Screener alone</th><td>+0.0256 [+0.0145, +0.0369]</td><td>&minus;1.17 [&minus;1.27, &minus;1.08]</td><td>&minus;1.58 pp [&minus;2.36, &minus;0.88]</td></tr>
+      <tr><th scope="row">Base veto</th><td>+0.0258 [+0.0147, +0.0370]</td><td>&minus;1.16 [&minus;1.26, &minus;1.07]</td><td>&minus;1.49 pp [&minus;2.28, &minus;0.79]</td></tr>
+      <tr class="hl"><th scope="row">Higher threshold, matched on timely alerts</th><td>+0.0212 [+0.0100, +0.0327]</td><td>&minus;0.90 [&minus;1.00, &minus;0.81]</td><td>+0.18 pp [&minus;0.70, +1.05]</td></tr>
+      <tr class="hl"><th scope="row">Higher threshold, matched on false alarms</th><td>+0.0180 [+0.0051, +0.0313]</td><td>&minus;0.004 [&minus;0.115, +0.109]</td><td>+4.99 pp [+3.50, +6.39]</td></tr>
+    </tbody>
+  </table>
+  <p>
+    We fitted each cutoff on four folds and applied it to the fifth. One cutoff matched the trained veto's timely-alert
+    count. The other matched its false-alarm budget. On the held-out folds, the first cutoff alerted 82.0% by onset + 3 h
+    and the veto alerted 82.2%. At similar false-alarm rates (3.67 per patient-day for both), the threshold alerted 77.2%
+    and the veto alerted 82.2%. The intervals hold the fitted thresholds fixed. Hospital B also informed checkpoint selection.
+    <a href="https://github.com/lucyellu/halo/blob/work/competition/reproduction/paired-hospital-b.json">Paired results and fold records</a>
+  </p>
+
+  <h3>Every model we trained on the fixed Hospital B replay cohort</h3>
   <table>
     <thead>
       <tr><th>Veto model (behind <code>signature-clean</code>)</th><th>Utility</th><th>Alerted by onset + 3 h</th><th>FA / pt-day</th><th>Alerts / nurse / shift</th><th>SIRS look-alike FA cut</th><th>General skills</th></tr>
@@ -300,7 +335,12 @@
     arithmetic replay data (general skills 0.785) and WiSE-FT weight averaging at &alpha;=0.80 (seed 0: 0.1216, &minus;16.9% FA).
   </p>
 
-  <h3>Different wards (200 draws of 500 hospital B patients each)</h3>
+  <h3 id="ward-stress-tests">Stress tests across six simulated Hospital B wards</h3>
+  <p>
+    We resampled real stays from the fixed Hospital B cohort to change patient mix and sepsis prevalence. We scored
+    both systems on the same 200 draws of 500 stays in each scenario. The win rate is the fraction of those paired
+    draws where the trained veto had higher utility.
+  </p>
   <table>
     <thead>
       <tr><th>Simulated ward (septic rate)</th><th>Screener alone</th><th>Ours</th><th>Change</th><th>Draws where ours wins</th><th>Alerts / nurse / shift</th></tr>
@@ -311,12 +351,13 @@
       <tr><td>Younger patients, under 50</td><td>0.0813</td><td>0.0966</td><td>+0.0153</td><td>64.0%</td><td>5.82 &rarr; 4.56</td></tr>
       <tr><td>Surgical-heavy</td><td>0.0353</td><td>0.0879</td><td>+0.0526</td><td>97.0%</td><td>6.52 &rarr; 5.11</td></tr>
       <tr><td>Medical-heavy</td><td>0.1135</td><td>0.1298</td><td>+0.0163</td><td>69.5%</td><td>5.19 &rarr; 4.03</td></tr>
-      <tr><td>Flu-season surge (10.8%)</td><td>0.2932</td><td>0.2747</td><td style="color:var(--bad)">&minus;0.0184</td><td>15.0%</td><td>5.88 &rarr; 4.59</td></tr>
+      <tr><td>Flu-season surge (10.8% target)</td><td>0.2932</td><td>0.2747</td><td style="color:var(--bad)">&minus;0.0184</td><td>15.0%</td><td>5.88 &rarr; 4.59</td></tr>
     </tbody>
   </table>
   <p>
-    When septic patients are twice as common, silencing alarms costs more than it saves and the screener alone does better. The
-    two-policy model lost more there (0.2266, winning 4% of draws).
+    The trained veto improved mean utility in five of six ward mixes. In the surge, the screener scored
+    <strong>0.2932</strong> and the trained veto scored <strong>0.2747</strong>, winning only 15% of paired draws.
+    The two-policy model scored 0.2266 and won 4% of surge draws.
   </p>
 
   <h3>General skills (<code>eval/general_check.py</code>, 200 items)</h3>
@@ -336,9 +377,17 @@
     Instruction following and tool calls held, and MMLU went up.
   </p>
 
-  <h2>8. Limitations</h2>
+  <h2 id="external-validation">8. External validation and limitations</h2>
+  <p>
+    Evaluation of the submitted checkpoint covers Hospital B. We downloaded the eICU demo and checked data coverage.
+    Of 2,520 ICU stays, 64 have a recorded microbiology row and 29 have a culture site mentioning blood. A model
+    evaluation on eICU with verified sepsis-onset labels remains pending. The deck's Hospital C figure comes from the original
+    PhysioNet challenge's hidden test cohort.
+    <a href="https://physionet.org/content/eicu-crd-demo/2.0.1/">eICU demo</a> &middot;
+    <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6964870/#S6">PhysioNet challenge paper</a>
+  </p>
   <ul>
-    <li>Retrospective data from two hospitals (PhysioNet 2019). Nothing here has been tested at a bedside.</li>
+    <li>All reported model-performance estimates are retrospective. A prospective bedside evaluation remains open.</li>
     <li>About 1 in 100 septic patients loses their alert by three hours after onset, and 3% of vetoes silence a true alarm.</li>
     <li>In a ward with twice the usual sepsis rate, the screener alone scores higher than with our veto.</li>
     <li>Arithmetic accuracy fell from 1.00 to 0.62 on the general check.</li>
@@ -441,6 +490,15 @@ python3 competition/sepsis/reproduce.py recorded --out /tmp/sepsis-recorded</pre
           2019 challenge paper into local markdown, as clinical reference while designing the reward and the White Circle policies. The texts are
           copyrighted, so they are not committed. Code: <code>competition/sepsis/fetch_data.py</code> (notes), output in <code>data/guidelines/</code>.</td>
         <td>3 page scrapes</td>
+      </tr>
+      <tr>
+        <td><strong>Lovable</strong> (<code>lovable</code>)</td>
+        <td style="text-align:left">The interactive demo, <a href="https://catching-sepsis-sooner.lovable.app">catching-sepsis-sooner.lovable.app</a>, built in
+          Lovable from prompts on Dec 9: patient replays comparing the screener, the base model and ours at every alarm (with a false alarm
+          correctly held and a true alarm wrongly held as featured cases), the results, every Hospital B patient, and the data and training.
+          A Lovable Cloud server route relays the "Ask the live model" button to the Modal endpoint, so the key stays server-side.
+          All numbers are read from the same saved evaluation files as this writeup.</td>
+        <td>One project, Lovable Cloud server route</td>
       </tr>
       <tr>
         <td>Hugging Face</td>
