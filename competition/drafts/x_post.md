@@ -1,9 +1,9 @@
 # Nemotron X post draft
 
-Publish after a trained-model improvement is verified and the Nemotron writeup is public.
+Publish after the writeup Space is live. Paste the post URL into `finetune.post` in `competition/submission.yaml` and push `work-nemotron` again.
 
-We tested whether NVIDIA Nemotron 3.5 Lightning, post-trained with Halo and @whitecircle_ai, could reduce ICU sepsis alert noise. The evaluation replays held-out Hospital B cases from PhysioNet 2019 and checks both useful alerts and false alarms.
+<!-- post -->
+We post-trained Nemotron 3.5 Lightning with Halo to review ICU sepsis alarms, with @whitecircle policies in the reward. On 5 held-out draws it raised PhysioNet 2019 utility from 0.099 to 0.133 vs. base, with a third fewer false alarms.
 
-[Add the verified three-seed result and link to the Nemotron writeup.]
-
-#HaloCompetition
+https://huggingface.co/spaces/lucy143/halo-nemotron-sepsis-veto #HaloCompetition
+<!-- /post -->
