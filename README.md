@@ -1,239 +1,88 @@
-<p align="center">
-    <img src="/logo.png" height="100" alt="Halo logo: a white ring on black">
-    <h3 align="center">Halo Competition</h3>
-</p>
+# Sepsis alarm veto for gpt-oss-20b
 
-<p align="center">
-  Dec 1–10 · $400k in prizes ($250k in cash) · $5M in compute and API credits
-</p>
+We post-train an LLM, gpt-oss-20b, to predict sepsis onset from hourly ICU time series: a screening model raises alarms, and the LLM reads the patient's chart and keeps or vetoes each alarm, scored with the official PhysioNet/CinC 2019 utility.
 
-<p align="center">
-  <a href="https://whitecircle.com/halo/competition/terms.md"><strong>Terms</strong></a> ·
-  <a href="https://whitecircle.com/halo/docs"><strong>Halo docs</strong></a> ·
-  <a href="https://pypi.org/project/whitehalo/"><strong>PyPI (<code>whitehalo</code>)</strong></a> ·
-  <a href="examples/"><strong>Examples</strong></a>
-</p>
+Entry to White Circle's [Halo post-training competition](https://github.com/whitecircle/halo/tree/competition), track `ft-gpt-oss`. This is a research demo and makes no clinical claim.
 
-<br/>
+**[Writeup on Hugging Face](https://huggingface.co/spaces/lucy143/halo-sepsis-veto)** · [Model](https://huggingface.co/lucy143/gpt-oss-20b-sepsis-veto) · [Training data](https://huggingface.co/datasets/lucy143/halo-sepsis-veto-training) · [Interactive demo](https://catching-sepsis-sooner.lovable.app) · [Submission manifest](competition/submission.yaml)
 
-The `competition` branch of [Halo](https://github.com/whitecircle/halo) is where every Halo Competition participant starts. It is Halo 1.3.0 plus the `competition/` folder: the setup script, the submission manifest and a one-page description of your submission.
+## Results
 
-The [Competition Terms](https://whitecircle.com/halo/competition/terms.md) are the rules that bind.
+Official PhysioNet/CinC 2019 normalized utility from the Challenge's `evaluate_sepsis_score.py`, vendored unchanged. Higher is better. Held-out Hospital B, three seeds × 3,000 patients each, 1× H100, greedy decoding. Mean ± sample SD.
 
-## Dates
+| System | Utility, 3-seed mean | Seeds 0 / 1 / 2 | False alarms per patient-day | Septic patients alerted by onset + 3 h |
+|---|:-:|:-:|:-:|:-:|
+| LightGBM screener alone (no LLM) | 0.0867 ± 0.0265 | 0.1033 / 0.1006 / 0.0561 | 4.71 | 80.4% |
+| Base gpt-oss-20b as veto (not trained) | 0.0866 ± 0.0262 | 0.1028 / 0.1007 / 0.0564 | 4.70 | 80.0% |
+| Earlier two-policy model `wc-r1` (not submitted) | 0.1160 ± 0.0015 | 0.1177 / 0.1156 / 0.1148 | 2.21 | 74.0% |
+| **Submitted model `grpo-wc3-live-r1`** | **0.1129 ± 0.0238** | **0.1215 / 0.1311 / 0.0860** | **3.60** | **79.4%** |
 
-| When | What |
-|---|---|
-| Dec 1 | The competition opens |
-| Dec 10, 11:59 PM CET (10:59 PM UTC) | Cutoff. Your final code must be in your public fork before this time |
-| Dec 11–17 | We rerun and judge every submission |
-| Dec 18 | Winners are announced |
+- Each false alarm costs a bedside recheck, and repeated false alarms cost trust in the alarm. Against the base veto, the submitted model raises mean utility by 30.3% and cuts false alarms by 23.6%. 97.0% of the alarms it vetoed were false alarms, pooled over seeds.
+- The cost: 79.4% of septic patients were alerted by onset + 3 h, against 80.4% for the screener alone, about 1 in 100.
+- `wc-r1` scored higher utility but vetoed too many alarms, so only 74.0% of septic patients were alerted by onset + 3 h. A third White Circle policy, against vetoes that ignore shock or severe organ dysfunction, fixed that, and we submitted that model instead.
+- An independent rerun from the public weights on Hugging Face Jobs (1× H200) matched the screener on all three seeds and scored **0.0865** for the base veto and **0.1142** for the trained one, with 23.7% fewer false alarms ([record](competition/results/judge-eval/hf-h200-three-seed.json)).
+- These scores come from draws of the public Challenge training set B. The 2019 leaderboard used hidden test sets, so the two can't be compared.
 
-You do not have to be around for all ten days. What counts is that your final code is in your public fork, and runs, before the cutoff.
+Sources: [`competition/results/judge-eval/`](competition/results/judge-eval/) holds one `summary.json` per model and seed. The paired replay, ward stress tests, policy audits and general-skills check are in [`competition/submission.yaml`](competition/submission.yaml) and [`competition/results/SUMMARY.md`](competition/results/SUMMARY.md).
 
-## Changes since Dec 1
+## Method
 
-The branch can gain commits while the competition runs. Each line names a change to what you do, with the time of its commit in UTC:
+- **Base model:** `unsloth/gpt-oss-20b-BF16`, the BF16 release of `openai/gpt-oss-20b`, with LoRA rank 32 on the attention projections.
+- **Data:** the PhysioNet/CinC 2019 Challenge ICU data: 40,336 stays, CC BY 4.0. Training uses Hospital A only. Hospital B is held out for evaluation, and the tests check that no patient crosses over. SFT data: 53,091 hourly alarm rows from 8,469 Hospital A patients.
+- **Design:** two stages. A LightGBM screener built on the 2019 winner's signature features raises hourly alarms. We removed ICU-stay time, measurement counts and missingness splits from it so it can't lean on stay length or on how often values were recorded. The LLM reads the chart at each alarm and returns keep or veto with a one-line reason that cites a chart value. It can remove alarms but never add one.
+- **Training:** Halo 1.3.0 LoRA SFT for 350 steps, then offline DAPO GRPO on 683 scored groups, on 1× B200. We kept gpt-oss's attention sinks live (`reset_sinks: false`, FlashAttention 4): Halo's default reset collapsed the model's general skills in vLLM.
+- **Reward:** a clinical timing reward ([`reward.py`](competition/sepsis/reward.py)) combined with White Circle Policy API scores on three [policies](competition/sepsis/whitecircle_policies.json): the reason cites a real chart value, the reason agrees with the decision, and a veto doesn't ignore shock or severe organ dysfunction.
+- **Halo tracks entered:** post-training `ft-gpt-oss`, plus the best-use tracks for Modal, White Circle, Nebius Token Factory, OpenRouter, Firecrawl and Lovable. What ran where and what it cost is in the writeup's "Platforms used" section.
 
-- Dec 1, 10:02: the reference benchmarks landed, with [Measuring an optimization](#measuring-an-optimization).
-- Dec 1, 12:29: the reference benchmarks are optional. The judges use them, and a change no row shows is measured with a benchmark of your own, described in sections 2 and 3 of the manifest.
-- Dec 1, 14:06: the App copies up to 50 branches of a repository, not 20, and the public fork no longer has a Dec 8 date. It has to exist, with the App on it, before the cutoff.
-- Dec 1, 14:27: four fixes to the reference benchmarks landed. To measure with them, merge the branch's tip and move `base_commit` to it, as [Measuring an optimization](#measuring-an-optimization) says.
-- Dec 1, 14:38: the writeup goes on your HuggingFace Space or on Lovable.
-- Dec 1, 18:35: the setup script checks the GitHub CLI's sign-in for the `workflow` scope and asks to add it before it creates anything, since GitHub refuses to push Halo's workflow files without it. If your setup stopped at step 3 with a push refused for that scope, download the script again and run it in the same folder with the same options, and it reuses what the first run made.
-- Dec 2, 06:27: Halo trains Meta's models. Muse Glimmer 30B trains under FSDP2, TP2, CP2 and PP, with recipes for SFT, DPO, KTO, SMPO, reward, classification and GRPO, and takes image rows. Muse Spark Open trains LoRA on its text attention at EP8 on one 8× B300 node, for SFT and offline GRPO. Their pages: [Muse Glimmer](agent-docs/models/muse-glimmer.md), [Muse Spark](agent-docs/models/muse-spark.md). On Inkling and Inkling 2, a model message's thinking and tool calls now train with its answer ([Collators](agent-docs/data/collators.md#eos-pad-and-the-response-template)). To build on these, merge the branch's tip and move `base_commit` to it.
+## Reproduce
 
-## Set up
+From the repository root. Full guide with pinned images, revisions and hashes: [`competition/reproduction/README.md`](competition/reproduction/README.md).
 
-You need `git`. The script installs the GitHub CLI if it is missing, signs you in, and asks before it creates anything:
+Audit the recorded results. CPU and the Python 3.11 standard library, a few seconds:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/whitecircle/halo/competition/competition/setup.sh -o setup.sh
-bash setup.sh
+python3 competition/sepsis/reproduce.py recorded --out /tmp/sepsis-recorded
 ```
 
-It gives you:
-
-- a **private copy**, `<you>/halo-private`, where you work. Only you, your teammates and the competition's GitHub App can see it;
-- a local clone of it on a branch `work` that starts from `competition`. The script writes `base_commit` into `competition/submission.yaml` and does not commit it: commit it with your first change;
-- a **public fork**, `<you>/halo`, which is how you hand in your final code. You can skip it at first and run the script again later. You need it, with the GitHub App on it, for the final submission.
-
-Then the script opens the install page of the `halo-competition` GitHub App. Keep "Only select repositories" and tick only your private copy and, if you created it, your public fork. The App is how your work is recorded, so leave it installed until the results are out.
-
-The script is safe to run again. On a team, only the team lead runs it. The lead commits the filled `base_commit`, pushes `work` and adds the teammates as collaborators on the private copy. Once `work` is pushed, each teammate clones that branch with `git clone -b work https://github.com/<lead>/halo-private` and adds Halo as a remote with `git remote add halo https://github.com/whitecircle/halo.git`, without running the script. A plain clone lands on `main`, which has no `competition/` folder. Everyone who commits to the private copy after `base_commit` counts as a member of the team.
-
-## Run Halo
-
-Halo needs NVIDIA Hopper (H100, H200) or Blackwell (B200, B300, RTX PRO 6000) GPUs on an x86_64 Linux machine, so it does not run on a laptop. On an RTX PRO 6000 (`RTX 6000 PRO` in the manifest), add `--attn_implementation=sdpa` after the `--` of a launch: the auto-selected FlashAttention-4 does not run on it. Expert parallelism does not run there either, because DeepEP needs NVLink between the GPUs. Only layouts without it, such as one GPU or plain FSDP2, can run on the card, and none has been validated there ([Supported matrix](human-docs/supported-matrix.md)).
-
-You write code and configs in your private copy and launch on a GPU machine: your own, or one from [Modal](human-docs/modal.md) or [HuggingFace Jobs](human-docs/huggingface-jobs.md). The jobs on those two pages run Halo 1.3.0 from the image, not your checkout, so changes you make to Halo's code do not reach them.
-
-Install `whitehalo`, not `halo`: `pip install halo` is an unrelated package. `whitehalo` pulls the Halo image for your GPUs and runs Halo inside it, so nothing is compiled on your machine.
+Recompute the screener's scores on all three draws. CPU and NumPy, a few minutes, and the scores must match exactly:
 
 ```bash
-pip install whitehalo==1.3.0 # Python 3.12 or newer
-whitehalo doctor             # checks Docker, the NVIDIA driver (R580 or newer), the GPU type and disk
-whitehalo setup              # pulls the image for your GPUs; add --with-vllm for online or environmental GRPO (--with-vllm-inkling2 for Inkling 2)
-cp .env.example .env         # in your private copy: add HF_TOKEN, WHITECIRCLE_API_KEY and your other keys
-whitehalo launch sft examples/sft/qwen3/qwen3-4b-ultrachat-lora.yaml -n 1 -- --report_to=none
+python3 competition/sepsis/reproduce.py screener --out /tmp/sepsis-screener
 ```
 
-`whitehalo setup` pulls the image of its own version and tags it for local use. Pin `whitehalo` to 1.3.0, the release this branch starts from, which pulls `public.ecr.aws/whitecircle/halo:blackwell-1.3.0` or `:hopper-1.3.0`; a later `whitehalo` would pull a later image. Run `whitehalo launch` from the root of your private copy: there it mounts your checkout at `/workspace`, and anywhere else it runs the image's own Halo without your changes. `whitehalo launch --help` lists the options, `--dry-run` prints the container command, and `whitehalo shell` opens a shell in the container. [whitehalo](human-docs/whitehalo.md) and [Installation](human-docs/installation.md) have the details, and [Quickstart](human-docs/quickstart.md) walks through a first run.
-
-## Tracks
-
-A project is one of two kinds, and its track ID names the kind and the model.
-
-| Track IDs | Partner | Model |
-|---|---|---|
-| `opt-gpt-oss`, `ft-gpt-oss` | OpenAI | gpt-oss |
-| `opt-gemma`, `ft-gemma` | Google DeepMind | Gemma |
-| `opt-mistral`, `ft-mistral` | Mistral | Mistral |
-| `opt-inkling`, `ft-inkling` | Thinking Machines | Inkling |
-| `opt-meta`, `ft-meta` | Meta | Muse Glimmer or Muse Spark; Spark trains LoRA at EP8 on one 8× B300 node, for SFT and offline GRPO ([Muse Glimmer](agent-docs/models/muse-glimmer.md), [Muse Spark](agent-docs/models/muse-spark.md)) |
-| `opt-nemotron`, `ft-nemotron` | NVIDIA | Nemotron |
-| `opt-hf`, `ft-hf` | HuggingFace | `opt-hf`: the parts of Halo built on Hugging Face libraries; `ft-hf`: any other model on the Hub |
-
-- **Optimization (`opt-*`):** make Halo train the track's model faster or with less memory, without changing what it trains. You measure your change against the Halo commit you started from (`base_commit` in the manifest), and we rerun your measurement from a clean checkout. The reference benchmarks in `scripts/benchmarks/reference/` are the tool the judges use for that ([Measuring an optimization](#measuring-an-optimization)); you can use them or bring a benchmark of your own. Submissions are ranked within one category and one GPU type, and the judges also score how small and modular the change is.
-- **Post-training (`ft-*`):** post-train a model with Halo so it gets measurably better at something useful. Your code, data and model have to be public by the final submission. Your training data must not overlap your eval: the judges check for duplicates and test on fresh items.
-
-A model that Halo supports and no partner track names still takes part, in the HuggingFace track. It is compared with other submissions on the same model and the same GPU type when there are other results on that model. Halo's [compatibility matrix](agent-docs/models/README.md#compatibility-matrix) lists the supported families.
-
-A project of either kind can also win a best-use prize from a partner. If your project uses Modal, Baseten, Nebius Token Factory, OpenRouter, Firecrawl, Lovable or White Circle, list them in `partner_tracks` in the manifest (`modal`, `baseten`, `nebius`, `openrouter`, `firecrawl`, `lovable`, `white-circle`) and in the "Platforms used" section of your writeup, with what ran there and how much. A submission that does not use Halo cannot win.
-
-## Measuring an optimization
-
-The reference benchmarks in `scripts/benchmarks/reference/` measure an optimization on fixed workloads called rows. `compare.py run` launches your `base_commit` and your checkout in turn on one node. It judges the speedup at each point against that point's noise and checks that both sides train the same rows to the same losses. [Reference benchmarks](agent-docs/optimization/reference-benchmarks.md) explains how a row is measured and judged, and what a run costs. The kit is optional. The judges use it to rerun and compare submissions, so a row of your track is the shortest way to a result they can check. A change the rows cannot show is measured with a benchmark of your own: commit its code and configs, and describe it in sections 2 and 3 of the manifest.
-
-Pick a row of your track. `compare.py list` prints every row, and each row ID starts with its model:
-
-| Track | Rows |
-|---|---|
-| `opt-gpt-oss` | `gpt-oss-20b-*` |
-| `opt-gemma` | `gemma4-26b-a4b-*` |
-| `opt-mistral` | `mistral-small-4-*` |
-| `opt-nemotron` | `nemotron-3.5-lightning-*` |
-| `opt-inkling` | `inkling2-*` |
-| `opt-hf` | `qwen3-*` and `qwen3.5-*` |
-
-A change on a model with no row, Meta's models among them, is measured with a command of your own, as sections 2 and 3 of the manifest describe. So is a change in one of these, which no row measures:
-
-- weight loading, on any model;
-- async RL or weight sync on Gemma 4, Inkling 2 or the HuggingFace track's models;
-- the `other` category on Mistral Small 4 or Inkling 2;
-- a full fine-tune of Inkling-2-Mini, whose only row is LoRA.
-
-The kit has no row for teacher distillation. A classification or reward row checks the data it trained and that its loss stays finite, so it cannot show that the update is unchanged. The samples-per-second rate of an `rl` row cannot show a small gain yet, while the seconds per sync of a `weight-sync` row compare fairly. The guide's [Limits](agent-docs/optimization/reference-benchmarks.md#limits) give the reasons.
-
-The row's category and method, both in `compare.py list`, set `optimization.category`:
-
-| Row | `optimization.category` |
-|---|---|
-| `step-time`, method `sft` | `sft-step-time` |
-| `step-time`, method `grpo-offline`, on Mistral Small 4 or Nemotron 3.5 Lightning | `async-rl` |
-| Any other `step-time` row | `other` |
-| `rl` | `async-rl` |
-| `data-processing`, `tokenization` or `weight-sync` | The same name |
-
-`compare.py run` refuses a base commit without the kit. If your `base_commit` predates the kit on this branch (`git cat-file -e <base_commit>:scripts/benchmarks/reference/compare.py` fails), merge the branch's tip into your work, write the tip into `base_commit` and commit:
+The judges' command for seed 0, base and trained. 1× H100 in the Halo vLLM image, about 23 minutes with cached weights:
 
 ```bash
-git fetch halo competition
-git merge FETCH_HEAD
-git rev-parse FETCH_HEAD   # the new base_commit
+python3 competition/sepsis/judge_eval.py --model unsloth/gpt-oss-20b-BF16 --seed 0 --out /tmp/sepsis-eval-base
+python3 competition/sepsis/judge_eval.py --model lucy143/gpt-oss-20b-sepsis-veto --seed 0 --out /tmp/sepsis-eval-trained
 ```
 
-If the merge stops on a conflict in `competition/submission.yaml` or `competition/SUBMISSION.md`, keep your filled-in values and the new comments.
-
-Every time you merge the branch's tip into your work, write that tip into `base_commit` too, and measure again. With the old `base_commit`, the branch's own commits count as your change, and `report` prints no result block while the kit differs from the base's copy.
-
-The two Mistral Small 4 training rows, `mistral-small-4-sft-ep8` and `mistral-small-4-offline-grpo-ep8`, train a bf16 copy of the FP8 release, which you convert once as the guide's [Setup](agent-docs/optimization/reference-benchmarks.md#setup) shows. On one run the download was 242 GB, and the conversion then wrote 222 GiB in 19 minutes on 32 CPU cores with no GPU, so it needs about 450 GiB of free disk. Leave `REF_MISTRAL4_BF16` out of `run.command`, since the directory exists only on your machine.
-
-Run the kit inside the Halo image from the root of your checkout, on an idle node, as the guide's [Setup](agent-docs/optimization/reference-benchmarks.md#setup) describes. Use `whitehalo shell --scratch <directory on a large disk> -- <command>`, or set `HALO_SCRATCH` to that directory. Otherwise `whitehalo` mounts scratch only from a local disk other than the one at `/` with more than 20 GB free. Without one, the kit writes inside the container, and its data, downloads and `result.json` are gone when the container exits. The full run of your row is your measurement:
+All three seeds in the pinned image. x86-64 Linux, Docker with the NVIDIA Container Toolkit and about 100 GB of free disk; about 75 minutes on 1× H100 plus downloads:
 
 ```bash
-python scripts/benchmarks/reference/compare.py run <row> --base <base_commit>
-python scripts/benchmarks/reference/compare.py report <root>/results/<row>
+bash competition/reproduction/run_gpu.sh /scratch/sepsis-three-seed
 ```
 
-`run` names the scratch root in its first line and writes `result.json` under `<root>/results/<row>`. Run one `run` or `rl` at a time per scratch root, because two that share a root and a base commit race on the export of the base commit's tree. `report` prints the result table, then the `result:` block for the manifest, which exists only for a run of every point of the row that passed every check.
+Retraining replays GRPO from the released SFT adapter and scored groups: `bash competition/sepsis/train_halo_local.sh` on 1× B200 in `halo:blackwell-1.3.0`. The GRPO stage took about 25 minutes.
 
-`run.command` is one `measure` command at one point of your row: `python scripts/benchmarks/reference/compare.py measure <row> --point <seq>x<batch>`, with no `--point` for a data-processing or tokenization row. For a largest-batch point, give the batch that `run` found, which the point's label in the block names. Run the command in a checkout of `base_commit` and in yours, each with its own `--root`: the last line of both starts with `REFERENCE_RESULT` and holds the same `batch_digests_sha256`. An `rl` or `weight-sync` row has no `measure`. `compare.py run <row>` prints the commands that start its rollout server and its launches, `compare.py rl` judges their results, and `run.command` is the trainer's launch line among those commands.
+## Limitations
 
-A row runs its own config on both commits, and `compare.py` takes no override. So a change that needs a new config key shows in no row, because the base refuses the key and an edited row config gives no result block. Make such a change the default, or switch it on with a `HALO_` environment variable read through `halo/env.py`. Set the variable for the whole `run`, for example with `whitehalo shell --env HALO_<NAME>=1 -- <command>`, and put it in front of `run.command`. Both sides inherit it, and the base ignores a variable it does not read.
+- Retrospective evaluation on one public dataset. Hospital B was held out of training but also informed checkpoint selection. No prospective or clinical study.
+- Alerts per shift are estimated from hourly alarms. We did not observe workload.
+- Utility varies a lot between draws. Seed 2 is much lower for every system, so the 3-seed SD is large next to the gain.
+- In a simulated flu-season ward with 10.8% septic patients, utility fell from 0.2932 for the screener alone to 0.2747.
+- General skills on a 200-item check fell from 89.5% to 81.5%, mostly arithmetic.
+- The paired replay and the six ward stress tests resample Hospital B stays. The eICU demo check covered data availability only.
 
-The rest of the manifest comes from the kit's output:
+## Future work
 
-| Field | What goes there |
-|---|---|
-| `result` | The `result:` block that `report` or `rl` prints, unchanged. A point that does not fit on both sides is named in its `conditions` and left out of its `points`. A data-processing or tokenization row's block has no `seed`, so keep the template's `seed: null` |
-| `artifacts` | `result.json`, copied into your checkout and committed |
-| `run.config` | The row's `config`, as `compare.py show <row>` prints it |
-| `run.gpus` | The row's trainer GPUs from `compare.py list`, plus the rollout server's for an `rl` or `weight-sync` row, which the row's notes name; 1 for a data-processing or tokenization row |
-| `run.hardware` | The GPU type that `gpu_name` in `result.json` names; a data-processing or tokenization row records none, so give the machine's |
-| `run.minutes` | How long `run.command` takes from an empty scratch root and HF cache, the model download and the data build included |
-| `optimization.dataset`, `subset` | The row's `dataset` from `compare.py show <row>`: its `id`, and its `config`, or its `split` where `config` is null |
-| `optimization.dataset_reason` | For a training row: it trains on the data of the recipe it derives from, which FineWeb's raw text cannot replace |
-| `extra.model` | The row's `model` ID from `compare.py show <row>` |
-| `extra.reference_row` | The row ID |
+- **Staggered-treatment escalation score.** Replace keep/veto with an escalation level that maps to the steps of care (tests → fluids → antibiotics), so a borderline chart can trigger a lab draw without a full sepsis alert.
+- Evaluate on a second hospital system with verified sepsis-onset labels.
+- Recover the arithmetic regression, and adapt the veto threshold to a ward's sepsis rate.
 
-## How your work is recorded
+## Links
 
-The GitHub App copies every branch you have pushed to your private copy about every 30 minutes, and notes when it first saw each commit. That record shows who had a method first, so push as you go. A commit that sits only on your machine is not recorded.
+- Research: https://lucylu.org/research/
+- Background essay: [Sepsis: The Leading Killer Missing From the Lists](https://lucylu.org/writing/sepsis-the-missing-killer/)
 
-The App sends you nothing: no comment, no status, no receipt. Silence after a push is normal.
-
-Three things keep the record complete:
-
-- Work on `work`, or on any branch that starts from `competition`.
-- Keep the repository small. A file over 10 MB is left out of the copy, and the files you change should stay under 100 MB together. Link checkpoints and datasets; do not commit them.
-- Keep it to 50 branches at most. Past that, only the 50 with the newest commits are copied.
-
-## Submit
-
-Your submission is your final code in your public fork, with two files filled in:
-
-1. `competition/submission.yaml`, the manifest. The comments in the file say what goes in each field. Add no fields of your own: a key the file does not have makes the whole manifest unreadable. In your final commit, set `final_review: true`; section 7 of the file says which version is judged.
-2. `competition/SUBMISSION.md`, one page that says in words what you did, what you measured and how to reproduce it. It also names the branch of your public fork that holds the final code. To enter several tracks, hand in one branch per track, each with its own manifest and `competition/SUBMISSION.md`.
-
-Before the cutoff:
-
-1. Publish your writeup, your public article about the project, on your HuggingFace Space or on Lovable, open without signing in, and put its address in `writeup`. The comment on `writeup` in the manifest lists what it covers.
-2. For a post-training track, make your HuggingFace model and datasets public, with cards that say they are for the White Circle Halo Competition. Post about the project on X with a link to your writeup, and put the post's address in `finetune.post`.
-3. If you skipped the fork at setup, run the setup script again. Then push the branch with your final code and the filled manifest to your public fork (`git push public <branch>`).
-
-Push well before 11:59 PM CET on Dec 10, and push nothing after it, to GitHub or to HuggingFace. The date written in a commit does not count.
-
-Nothing checks the manifest for you while the competition runs. Read it once more before the cutoff: a misspelled track ID or a field of the wrong type is found only when we judge.
-
-## Rules in short
-
-- Keep your private copy private until the results are out, and add only your team as collaborators. A team is one to four accepted participants.
-- No secrets in the repository or its history.
-- Credit other people's published work in `builds_on`. You are scored on what you add.
-- Share code inside your team only. Discussing ideas in public is fine.
-- Found a loophole in a benchmark or a rule? Do not use it. Report it privately to halo@whitecircle.ai.
-- Any attempt to prompt-inject or manipulate the reviewers, human or automated, disqualifies the participant, with no appeal.
-- Public code and a public writeup are conditions for a prize.
-
-## Coding agents
-
-Agents and your own harnesses are welcome. Make your agent read [AGENTS.md](AGENTS.md) first: it checks your setup, asks you to confirm the rules, shows the agent around Halo, keeps the manifest and `competition/SUBMISSION.md` true, and refuses what would disqualify you. [CLAUDE.md](CLAUDE.md) is the rulebook for working in Halo's code.
-
-Some tracks judge how you worked with agents. Keep your session files: they are your trajectories, and the manifest's `trajectories` field says how to attach them with secrets removed.
-
-## Help
-
-A bug in Halo, or a question about how Halo works, goes in an [issue](https://github.com/whitecircle/halo/issues/new/choose) on `whitecircle/halo`: tick the Halo Competition box at the top, and include the Halo commit, the GPU, the exact command, the config and `<output_dir>/log/run.log`. Questions about the rules go to halo@whitecircle.ai.
-
-## Halo
-
-Halo is an open-source framework built by [White Circle](https://whitecircle.com) for training large language and multimodal models: pre-training, SFT, preference optimization and asynchronous multi-turn RL, on one GPU or across nodes. The full README, with the benchmarks and the design, is on [`main`](https://github.com/whitecircle/halo#readme).
-
-- **2026-12-01 — Halo 1.3.0.** The release this branch starts from, on Transformers 5.24.1 ([release notes](https://github.com/whitecircle/halo/releases/tag/v1.3.0)).
-
-Documentation: [human-docs/](human-docs/README.md) is the guide for people, and [agent-docs/](agent-docs/README.md) is the detailed reference. Recipes are under [examples/](examples/).
-
-## License
-
-Changes to Halo are under the [Halo License](LICENSE). Code that is separate from Halo, such as your training scripts, data pipelines and evals, is under Apache-2.0. A trained model follows the license of its base model. The [Competition Terms](https://whitecircle.com/halo/competition/terms.md) have the details.
+This repository is a fork of [whitecircle/halo](https://github.com/whitecircle/halo). The competition's own instructions are in its [`competition` branch README](https://github.com/whitecircle/halo/blob/competition/README.md). Halo itself is documented in [`human-docs/`](human-docs/) and [`agent-docs/`](agent-docs/).

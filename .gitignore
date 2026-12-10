@@ -114,3 +114,8 @@ keys/
 
 # Halo Competition: raw agent sessions stay out of git; the manifest says where the redacted archive goes
 /trajectories/
+
+# Local session notes and eval logs
+/logs/
+/state.md
+/competition/state.md
