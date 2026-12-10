@@ -149,6 +149,34 @@
     These are estimates from retrospective PhysioNet records. This is a research result, not a clinical study or a medical device.
   </div>
 
+  <h3 id="what-hospitals-use">What hospitals use today</h3>
+  <p>
+    Sepsis alerts are already common, but each health system runs its own tool, validated one site at a time, and almost
+    none of them is open.
+  </p>
+  <ul>
+    <li><strong>Epic Sepsis Model</strong>, built into Epic's health record. An external check of version 1 at Michigan
+      Medicine found AUROC 0.63, against 0.76 to 0.83 reported by the developer. It missed 67% of sepsis cases while alerting
+      on 18% of hospitalizations (<a href="https://pubmed.ncbi.nlm.nih.gov/34152373/">Wong et al., JAMA Internal Medicine
+      2021</a>). Epic has since released version 2 and recommends retraining it on each hospital's own data.</li>
+    <li><strong>TREWS</strong>, from Johns Hopkins, sold by Bayesian Health. Across 590,736 monitored patients at five
+      hospitals, septic patients whose alert a clinician confirmed within three hours had 18.7% lower adjusted in-hospital
+      mortality, relative to those whose alert was not confirmed in time (an observational comparison;
+      <a href="https://www.nature.com/articles/s41591-022-01894-0">Adams et al., Nature Medicine 2022</a>). It received FDA
+      510(k) clearance in 2026.</li>
+    <li><strong>COMPOSER</strong>, from UC San Diego. In a before-and-after study of 6,217 septic patients in two emergency
+      departments, deployment was associated with a 1.9-point drop in sepsis mortality, 17% relative
+      (<a href="https://doi.org/10.1038/s41746-023-00986-6">Boussina et al., npj Digital Medicine 2024</a>). Our two-stage
+      design is in its spirit: COMPOSER adds a step that labels unfamiliar inputs "indeterminate" instead of alerting.</li>
+    <li><strong>Sepsis ImmunoScore</strong>, from Prenosis. The first FDA-authorized AI sepsis diagnostic (De Novo, April
+      2024). It is ordered like a lab test, so a clinician has to suspect sepsis first.</li>
+  </ul>
+  <p>
+    Our work is narrower. It targets the false alarms of a screener that is already running, and our evidence is
+    retrospective, while TREWS and COMPOSER were measured in live deployments. What we add is openness: the weights, the
+    training data and an evaluation anyone can rerun are public.
+  </p>
+
   <h2>2. Two traps we checked for first</h2>
   <h3>Shortcuts in the data</h3>
   <p>
