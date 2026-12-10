@@ -25,11 +25,35 @@ Official PhysioNet/CinC 2019 normalized utility from the Challenge's `evaluate_s
 
 Sources: [`competition/results/judge-eval/`](competition/results/judge-eval/) holds one `summary.json` per model and seed. The paired replay, ward stress tests, policy audits and general-skills check are in [`competition/submission.yaml`](competition/submission.yaml) and [`competition/results/SUMMARY.md`](competition/results/SUMMARY.md).
 
+## From XGBoost to the veto
+
+Every row below is scored on one fixed Hospital B sample: all 1,142 septic stays and 2,000 non-septic ones, with utility reweighted to Hospital B's 5.7% sepsis rate. We used this sample to choose each next step, so the three-seed table above is the held-out result.
+
+| Step | System | Utility at B's mix | False alarms per patient-day | Alerted by onset + 3 h |
+|:-:|---|:-:|:-:|:-:|
+| 1 | XGBoost on hourly values, without ICU-stay time | 0.0753 | 2.81 | 66.2% |
+| 2 | gpt-oss-20b alone, untrained | 0.0377 | 4.55 | 76.4% |
+| | gpt-oss-20b alone, after SFT to predict sepsis | −0.0401 | 7.43 | 84.7% |
+| 3 | gpt-oss-20b GRPO veto behind XGBoost | 0.0711 | 2.06 | 62.7% |
+| 4 | Port of the 2019 winner: Morrill et al.'s signature features with LightGBM | 0.1552 | 4.92 | 84.7% |
+| | The same without ICU-stay time | 0.1173 | 4.60 | 85.5% |
+| | Also without measurement counts and missingness: our screener | 0.1053 | 4.84 | 83.8% |
+| 5 | GRPO veto behind our screener, clinical reward only | 0.1275 | 1.92 | 74.9% |
+| 6 | Plus two White Circle policies: `wc-r1` | 0.1348 | 2.27 | 75.6% |
+| 7 | Plus a third policy on shock and organ dysfunction: `grpo-wc3-live-r1`, submitted | 0.1309 | 3.67 | 82.2% |
+
+- **LLM alone:** predicting on its own, gpt-oss lost to XGBoost. Fine-tuning made it alarm more, and utility fell below zero. So we stopped asking the LLM to predict and let it only veto a screener's alarms. Behind XGBoost, the veto came within 0.004 of XGBoost's utility with 27% fewer false alarms.
+- **Screener:** the 2019 winner's design doubled XGBoost's utility, but part of that came from ICU-stay time and from how often values were recorded, which can follow a hospital's routines as much as the patient. We removed those inputs and took the lower score, 0.1053.
+- **Veto training:** the veto beat its screener once training kept gpt-oss's attention sinks live, as Method explains. The clinical reward alone cut false alarms by 60%, but fewer septic patients were alerted by onset + 3 h: 74.9% against 83.8%.
+- **White Circle policies:** two policies in the reward gave the highest utility on this sample, with the same drop in alerted patients. The third policy, against vetoes that ignore shock or severe organ dysfunction, brought alerted patients back to 82.2% with 24% fewer false alarms than the screener. We submitted that model.
+
+Sources under `competition/results/`: [`m-official/m.json`](competition/results/m-official/m.json), [`m-official/m-signature-clean.json`](competition/results/m-official/m-signature-clean.json) and [`port-veto/score-wc3-live.json`](competition/results/port-veto/score-wc3-live.json).
+
 ## Method
 
 - **Base model:** `unsloth/gpt-oss-20b-BF16`, the BF16 release of `openai/gpt-oss-20b`, with LoRA rank 32 on the attention projections.
 - **Data:** the PhysioNet/CinC 2019 Challenge ICU data: 40,336 stays, CC BY 4.0. Training uses Hospital A only. Hospital B is held out for evaluation, and the tests check that no patient crosses over. SFT data: 53,091 hourly alarm rows from 8,469 Hospital A patients.
-- **Design:** two stages. A LightGBM screener built on the 2019 winner's signature features raises hourly alarms. We removed ICU-stay time, measurement counts and missingness splits from it so it can't lean on stay length or on how often values were recorded. The LLM reads the chart at each alarm and returns keep or veto with a one-line reason that cites a chart value. It can remove alarms but never add one.
+- **Design:** two stages, in the spirit of [COMPOSER](https://doi.org/10.1038/s41746-021-00504-6) (Shashikumar et al., 2021), which adds a conformal step that labels unfamiliar inputs "indeterminate" instead of alarming. Our second stage is an LLM. A LightGBM screener built on the 2019 winner's signature features raises hourly alarms. We removed ICU-stay time, measurement counts and missingness splits from it so it can't lean on stay length or on how often values were recorded. The LLM reads the chart at each alarm and returns keep or veto with a one-line reason that cites a chart value. It can remove alarms but never add one.
 - **Training:** Halo 1.3.0 LoRA SFT for 350 steps, then offline DAPO GRPO on 683 scored groups, on 1× B200. We kept gpt-oss's attention sinks live (`reset_sinks: false`, FlashAttention 4): Halo's default reset collapsed the model's general skills in vLLM.
 - **Reward:** a clinical timing reward ([`reward.py`](competition/sepsis/reward.py)) combined with White Circle Policy API scores on three [policies](competition/sepsis/whitecircle_policies.json): the reason cites a real chart value, the reason agrees with the decision, and a veto doesn't ignore shock or severe organ dysfunction.
 - **Halo tracks entered:** post-training `ft-gpt-oss`, plus the best-use tracks for Modal, White Circle, Nebius Token Factory, OpenRouter, Firecrawl and Lovable. What ran where and what it cost is in the writeup's "Platforms used" section.
