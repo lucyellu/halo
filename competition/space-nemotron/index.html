@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nemotron reviews ICU sepsis alarms (Halo ft-nemotron)</title>
+<style>
+  :root { --ink:#1b1f24; --muted:#5b6470; --line:#dde2e8; --bg:#fbfbfa; --accent:#1f5fa8; --good:#1d7a46; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:40px 22px 80px; }
+  h1 { font-size:2rem; line-height:1.2; margin:0 0 8px; }
+  h2 { font-size:1.3rem; margin:44px 0 10px; border-top:1px solid var(--line); padding-top:26px; }
+  .sub { color:var(--muted); margin:0 0 24px; }
+  .links a { margin-right:14px; }
+  a { color:var(--accent); }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin:26px 0; }
+  .kpi { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .kpi b { display:block; font-size:1.55rem; }
+  .kpi span { color:var(--muted); font-size:.9rem; }
+  table { width:100%; border-collapse:collapse; margin:12px 0; background:#fff; font-variant-numeric:tabular-nums; }
+  th, td { border-bottom:1px solid var(--line); padding:8px 10px; text-align:right; }
+  th:first-child, td:first-child { text-align:left; }
+  th { font-size:.85rem; color:var(--muted); font-weight:600; }
+  td.win { color:var(--good); font-weight:700; }
+  tr.mean td { font-weight:700; border-top:2px solid var(--ink); }
+  code, pre { font-family:ui-monospace, Consolas, monospace; font-size:.88rem; }
+  pre { background:#f1f3f5; padding:12px 14px; border-radius:8px; overflow-x:auto; }
+  .note { color:var(--muted); font-size:.92rem; }
+  ol li, ul li { margin:6px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Nemotron 3.5 Lightning reviews ICU sepsis alarms</h1>
+<p class="sub">White Circle Halo Competition · track <code>ft-nemotron</code> · best-use: Modal, White Circle, Nebius Token Factory<br>Team lead: @lucyellu</p>
+<p class="links">
+  <a href="https://huggingface.co/lucy143/nemotron-3.5-lightning-sepsis-veto">Model</a>
+  <a href="https://huggingface.co/datasets/lucy143/halo-nemotron-sepsis-veto-training">Training data</a>
+  <a href="https://github.com/lucyellu/halo/tree/work-nemotron/competition">Code and results</a>
+</p>
+
+<p>An hourly sepsis screener in the ICU raises many alarms that turn out to be false. Each one costs a bedside recheck, and enough of them teach staff to stop trusting the alarm. We post-trained NVIDIA Nemotron 3.5 Lightning with Halo to read the chart behind each alarm and keep it or veto it, with a reason that cites the chart.</p>
+
+<div class="kpis">
+  <div class="kpi"><b>0.099 → 0.133</b><span>mean official PhysioNet 2019 utility, base → trained, 5 held-out draws</span></div>
+  <div class="kpi"><b>5 / 5</b><span>held-out draws where the trained veto beats base</span></div>
+  <div class="kpi"><b>−34%</b><span>false alarms per patient-day, 4.69 → 3.09</span></div>
+  <div class="kpi"><b>80.7% → 76.9%</b><span>septic patients alerted by onset + 3 h</span></div>
+</div>
+
+<h2>How it works</h2>
+<ol>
+  <li><b>Screener.</b> A LightGBM model on signature features of the hourly chart, trained on Hospital A, flags an hour when risk crosses its threshold.</li>
+  <li><b>Veto model.</b> Nemotron reads that patient's chart and answers <code>{"decision": "alarm" | "hold", "reason": ...}</code>. The alarm is dropped when its probability of <code>hold</code> is at least 0.6.</li>
+  <li><b>Halo LoRA SFT</b> on one B200: rank-32 adapters on the attention and Mamba projections of the hybrid model, on balanced Hospital A charts.</li>
+  <li><b>Rollouts and rewards.</b> The SFT model answered 1,600 Hospital A alarms 8 times each. 240 groups were selected. Each answer got a clinical timing reward, and White Circle checked all 1,920 answers against three policies: <i>veto reason cites no chart value</i>, <i>reason contradicts decision</i>, and <i>veto ignores severe organ dysfunction or shock</i>. White Circle flagged 32% of answers, and 43% of vetoes. 216 groups with reward spread went to training.</li>
+  <li><b>Halo offline DAPO GRPO</b> on those groups, merged into the SFT model.</li>
+</ol>
+<p>Hospital B, a separate hospital system of 20,000 patients from the PhysioNet/CinC Challenge 2019, is used only for evaluation.</p>
+
+<h2>Results on held-out Hospital B</h2>
+<p>Official normalized utility, 3,000 patients per draw, the same <code>--tau 0.6</code> for both models.</p>
+<table>
+  <tr><th>Draw</th><th>Screener alone</th><th>+ base Nemotron</th><th>+ trained Nemotron</th></tr>
+  <tr><td>Seed 0</td><td>0.1033</td><td>0.1037</td><td class="win">0.1204</td></tr>
+  <tr><td>Seed 1</td><td>0.1006</td><td>0.1000</td><td class="win">0.1318</td></tr>
+  <tr><td>Seed 2</td><td>0.0561</td><td>0.0566</td><td class="win">0.1087</td></tr>
+  <tr><td>Seed 3 (fresh)</td><td>0.1001</td><td>0.1007</td><td class="win">0.1462</td></tr>
+  <tr><td>Seed 4 (fresh)</td><td>0.1353</td><td>0.1338</td><td class="win">0.1567</td></tr>
+  <tr class="mean"><td>Mean</td><td>0.0991</td><td>0.0990</td><td class="win">0.1328</td></tr>
+</table>
+<table>
+  <tr><th>Five-draw mean</th><th>Screener + base</th><th>Screener + trained</th></tr>
+  <tr><td>False alarms per patient-day</td><td>4.69</td><td>3.09</td></tr>
+  <tr><td>Septic patients alerted by onset + 3 h</td><td>80.7%</td><td>76.9%</td></tr>
+  <tr><td>Valid JSON answers</td><td>26%</td><td>100%</td></tr>
+  <tr><td>General-skills check (200 items)</td><td>94.5%</td><td>94.0%</td></tr>
+</table>
+<p class="note">Base Nemotron produced valid JSON for only about a quarter of alarms. The evaluator keeps an alarm it cannot parse, so the base pipeline behaves like the screener alone.</p>
+
+<h2>How the threshold was chosen</h2>
+<p>The first evaluation used a threshold of 0.5. The trained model's probabilities of <code>hold</code> cluster between 0.5 and 0.68, so at 0.5 it vetoed most alarms. Utility fell to 0.0743 against 0.0857 for base, and only 51.6% of septic patients were alerted by onset + 3 h. Rescoring the saved answers of seeds 0 to 2 at other thresholds showed every value from 0.55 to 0.68 beating base, with 0.6 the best.</p>
+<p>Because 0.6 was picked on seeds 0 to 2, we then ran two fresh draws, seeds 3 and 4, on a Hugging Face Jobs H200. The trained veto won both, by 0.046 and 0.023.</p>
+<table>
+  <tr><th>Threshold (seeds 0–2 mean)</th><th>0.50</th><th>0.55</th><th>0.60</th><th>0.64</th><th>0.66</th><th>0.68</th><th>0.75</th></tr>
+  <tr><td>Trained utility</td><td>0.0743</td><td>0.0976</td><td class="win">0.1203</td><td>0.1143</td><td>0.1038</td><td>0.0960</td><td>0.0883</td></tr>
+  <tr><td>Alerted by onset + 3 h</td><td>51.6%</td><td>62.6%</td><td>77.3%</td><td>79.0%</td><td>80.0%</td><td>80.4%</td><td>80.4%</td></tr>
+</table>
+
+<h2>Limitations</h2>
+<ul>
+  <li>This is a retrospective replay of PhysioNet/CinC 2019 data. It is not a prospective study, and the model is not a medical device.</li>
+  <li>Fewer false alarms come with some missed early alerts. On seed 4, the trained veto alerted 72.6% of septic patients by onset + 3 h, against 80.5% for the screener.</li>
+  <li>One global threshold is used for every patient and unit.</li>
+</ul>
+
+<h2>Reproduce</h2>
+<pre>python3 competition/sepsis/judge_eval.py --model lucy143/nemotron-3.5-lightning-sepsis-veto \
+  --trust-remote-code --mamba-fp32 --chat-template "" --tau 0.6 --seed 3 --out /tmp/nemotron-trained-s3</pre>
+<p>Swap in <code>nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16</code> for the base model. Each draw takes 12 to 17 minutes on one H200. The training dataset holds the SFT adapter and the scored groups for retraining with <code>competition/sepsis/train_nemotron_local.sh</code>.</p>
+
+<h2>Platforms used</h2>
+<table>
+  <tr><th>Platform</th><th>What ran there</th><th>Usage</th></tr>
+  <tr><td>Modal</td><td>Halo SFT and offline GRPO on B200; rollouts and the seed 0–2 evaluations on H200; checkpoint upload</td><td>$16.53 GPU + about $0.05 CPU</td></tr>
+  <tr><td>White Circle</td><td>Three policies scored every rollout answer for the GRPO reward</td><td>1,920 checks, 216 of 240 groups kept</td></tr>
+  <tr><td>Nebius Token Factory</td><td>Served base Nemotron 3.5 Lightning in the zero-shot model screen</td><td>110 calls, $0.026</td></tr>
+  <tr><td>Hugging Face</td><td>Model, data and this writeup; fresh-draw evaluations on Jobs H200</td><td>about $6</td></tr>
+</table>
+
+<h2>Third-party models, data and code</h2>
+<ul>
+  <li><strong>Base model:</strong> <code>nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16</code>, revision <code>a9904d2</code> (OpenMDW 1.1).</li>
+  <li><strong>Clinical data:</strong> PhysioNet/Computing in Cardiology Challenge 2019, v1.0.0 (Reyna et al., 2020; CC BY 4.0). Hospital A for training, Hospital B for evaluation only.</li>
+  <li><strong>Scorer:</strong> the Challenge's <code>evaluate_sepsis_score.py</code>, vendored unchanged.</li>
+  <li><strong>Screener features:</strong> adapted from Morrill et al. (2019), <em>"Can I get your signature?"</em>, with ICU-stay time, measurement counts and missingness removed.</li>
+  <li><strong>General-skills check:</strong> <code>cais/mmlu</code> test split (MIT) plus seeded arithmetic, instruction-following and tool-call items from <code>eval/general_check.py</code>.</li>
+  <li><strong>Framework:</strong> Halo 1.3.0 (<code>whitehalo==1.3.0</code>), image <code>public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0</code> for evaluation.</li>
+</ul>
+<p class="note">Research demo on retrospective data, not a medical device.</p>
+</main>
+</body>
+</html>
