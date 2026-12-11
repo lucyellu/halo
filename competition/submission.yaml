@@ -111,7 +111,7 @@ finetune:
   generated_with: []
   eval_command: 'python3 competition/sepsis/judge_eval.py --model <MODEL_PATH> --trust-remote-code --mamba-fp32 --chat-template "" --tau 0.6 --seed <SEED> --out /tmp/nemotron-eval'
   eval_data: "competition/sepsis/data/ch2019-setB.npz"
-  post: ""              # TODO before final_review: true -> https://x.com/<handle>/status/<id>
+  post: "https://x.com/laissez_fairie/status/2131263271516979377"
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
