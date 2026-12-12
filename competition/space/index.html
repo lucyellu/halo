@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Hours Ahead, Not Years Away — Halo ft-gpt-oss</title>
+  <title>Qualm — Halo ft-gpt-oss</title>
   <style>
     :root {
       --bg: #0d1117;
@@ -85,8 +85,10 @@
 </head>
 <body>
 <main>
-  <h1>Hours Ahead, Not Years Away</h1>
-  <p class="subtitle">Sepsis is linked to about 1 in 5 deaths worldwide, and every hour of delay raises the odds of dying. Most hospitals still screen for it with rules from the early 1990s. I post-trained <code>gpt-oss-20b</code> with Halo as a second reader: at each sepsis flag it reads the chart, keeps or holds the flag, and names the chart value behind its call.</p>
+  <h1>Qualm</h1>
+  <p class="subtitle"><strong>Qualm: a second reader for ICU sepsis alarms, built on gpt-oss-20b with Halo.</strong></p>
+  <p class="subtitle">by Lucy Lu &middot; GitHub <a href="https://github.com/lucyellu">lucyellu</a> &middot; Hugging Face <a href="https://huggingface.co/lucy143">lucy143</a> &middot; X <a href="https://x.com/laissez_fairie">@laissez_fairie</a></p>
+  <p class="subtitle">Sepsis is linked to about 1 in 5 deaths worldwide, and every hour of delay raises the odds of dying. Most hospitals still screen for it with rules from the early 1990s. I post-trained <code>gpt-oss-20b</code> with Halo as a second reader: at each sepsis flag it reads the chart, keeps or holds the flag, and names the chart value behind its call. I call it Qualm.</p>
 
   <div class="meta">
     <span><strong>Team lead:</strong> @lucyellu</span>
@@ -252,6 +254,11 @@
     MAP &lt; 65, SBP &lt; 90, platelets &lt; 100, bilirubin &ge; 2.0, or creatinine &ge; 2.0 with abnormal vitals). On 5,760 checks it
     flagged <strong>738 vetoes despite those signs (14.0% of the 5,284 scored)</strong>, and 83 of 683 training groups differed only on the
     White Circle score.
+  </p>
+  <p>
+    With versus without White Circle in the reward: on the same 200 Hospital B patients (seed 0, 600 checks), White Circle flagged
+    <strong>14.0%</strong> of the two-policy model's responses (28) and <strong>17.0%</strong> of <code>grpo-live-v6-r1b</code>'s,
+    trained on the clinical reward only (34).
   </p>
   <p>
     How it fits together: the clinical reward depends on when the patient became septic, and the policies judge the decision and its
@@ -438,7 +445,8 @@
     <li>About 1 in 100 septic patients loses their alert by three hours after onset, and 3% of vetoes silence a true alarm.</li>
     <li>In a ward with twice the usual sepsis rate, the screener alone scores higher than with my veto.</li>
     <li>The first chat template I published forced an empty reasoning channel, so the model answered multi-step sums without
-      working them out. The base model's template restores reasoning with no retraining; I switched to it on Dec 12.</li>
+      working them out (arithmetic 0.62, general check 0.815). The base model's template restores reasoning with no retraining
+      (arithmetic 1.00, general check 0.930 vs 0.925 for the base model on the same setup); I switched to it on Dec 12.</li>
     <li>The White Circle audit covers 200 patients; policy flags are a model's judgment, not a clinician's.</li>
   </ul>
 

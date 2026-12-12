@@ -13,7 +13,11 @@ datasets:
   - lucy143/halo-sepsis-veto-training
 ---
 
-# gpt-oss-20b Sepsis Alarm Veto (White Circle Halo Competition)
+# Qualm: gpt-oss-20b sepsis alarm veto
+
+Qualm: a second reader for ICU sepsis alarms, built on gpt-oss-20b with Halo.
+
+by Lucy Lu · GitHub [lucyellu](https://github.com/lucyellu) · Hugging Face [lucy143](https://huggingface.co/lucy143) · X [@laissez_fairie](https://x.com/laissez_fairie)
 
 > **Submitted for the White Circle Halo Competition (`ft-gpt-oss` track).**
 > Team lead: `@lucyellu` · Writeup: `https://huggingface.co/spaces/lucy143/halo-sepsis-veto` · Code: `https://github.com/lucyellu/halo/tree/work` · Live Demo: `https://catching-sepsis-sooner.lovable.app`

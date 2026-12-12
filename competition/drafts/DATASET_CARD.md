@@ -1,4 +1,5 @@
 ---
+pretty_name: "Qualm training data (sepsis alarm veto)"
 license: cc-by-4.0
 tags:
   - white-circle-halo-competition
@@ -10,7 +11,11 @@ tags:
   - sft
 ---
 
-# Halo Sepsis Veto Training Dataset (White Circle Halo Competition)
+# Qualm training data
+
+Qualm: a second reader for ICU sepsis alarms, built on gpt-oss-20b with Halo.
+
+by Lucy Lu · GitHub [lucyellu](https://github.com/lucyellu) · Hugging Face [lucy143](https://huggingface.co/lucy143) · X [@laissez_fairie](https://x.com/laissez_fairie)
 
 > **Dataset created for the White Circle Halo Competition (`ft-gpt-oss` track).**
 > Team lead: `@lucyellu` · Code: `https://github.com/lucyellu/halo` · Model: `lucy143/gpt-oss-20b-sepsis-veto`

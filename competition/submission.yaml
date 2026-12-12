@@ -31,10 +31,10 @@ track: "ft-gpt-oss"
 partner_tracks: ["modal", "white-circle", "nebius", "openrouter", "firecrawl", "lovable"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: "Three-policy Halo GRPO reduces ICU sepsis alert burden while improving held-out utility"
+title: "Qualm: Halo GRPO teaches gpt-oss-20b to veto false ICU sepsis alarms, cutting false alarms 23.6% and raising held-out utility 30.3%"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "We used Halo 1.3.0 LoRA SFT and offline DAPO GRPO to train gpt-oss-20b to keep or veto hourly LightGBM sepsis alarms. White Circle scored chart grounding, decision consistency, and vetoes that ignore shock or severe organ dysfunction. On three seeded Hospital B draws, grpo-wc3-live-r1 raised mean PhysioNet utility from 0.0866 to 0.1129 and cut estimated alerts per nurse per shift from 5.29 to 4.12. Compared with the unvetoed screener, first alerts in the target window rose from 31.0% to 31.8%, and any alert by onset plus three hours fell from 80.4% to 79.4%."
+description: "Qualm is gpt-oss-20b post-trained with Halo 1.3.0 (LoRA SFT, then offline DAPO GRPO) to keep or veto hourly LightGBM sepsis alarms. White Circle scored chart grounding, decision consistency, and vetoes that ignore shock or severe organ dysfunction. On three seeded Hospital B draws, grpo-wc3-live-r1 raised mean PhysioNet utility from 0.0866 to 0.1129 and cut estimated alerts per nurse per shift from 5.29 to 4.12. Compared with the unvetoed screener, first alerts in the target window rose from 31.0% to 31.8%, and any alert by onset plus three hours fell from 80.4% to 79.4%."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it

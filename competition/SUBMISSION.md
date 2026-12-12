@@ -1,4 +1,6 @@
-# Submission
+# Submission: Qualm
+
+Qualm: a second reader for ICU sepsis alarms, built on gpt-oss-20b with Halo.
 
 ## Track
 
