@@ -149,6 +149,7 @@ final_review: true
 #      for example trajectories.tar.gz.
 trajectories:
   - "https://huggingface.co/datasets/lucy143/halo-nemotron-sepsis-veto-training/resolve/main/trajectories.tar.gz"
+  - "https://huggingface.co/datasets/lucy143/halo-sepsis-veto-training/resolve/main/trajectories.tar.gz"
 builds_on:
   - "PhysioNet/CinC Challenge 2019 sepsis dataset (Reyna et al., 2020, CC BY 4.0) and vendored official scorer evaluate_sepsis_score.py"
   - "Morrill et al. (2019), 'The Signature-Based Model for Early Detection of Sepsis from Electronic Health Records in the Intensive Care Unit' (feature design adapted for our shortcut-free screener)"
