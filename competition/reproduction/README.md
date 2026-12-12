@@ -83,3 +83,9 @@ The [policy definitions](../sepsis/whitecircle_policies.json) cover a missing ch
 - Raw rollout JSONL has `case_id`, `prompt`, `completions`, `v6_rewards`, `true_alarm` and `mixed_v6`. A prompt or completion is a list of chat messages. The three-policy rollout used seed 202 and eight candidates per prompt.
 - Scorer detail JSONL adds `wc` verdicts and combined `rewards` in completion order. The [recorded example](whitecircle_example.json) uses this format. The round statistics and both held-out policy audits are linked from the results manifest.
 - The pinned public `wc3-scored-groups.jsonl` contains 683 retained Halo training groups, each with `prompt`, `completions` and `rewards`. These groups and the original SFT adapter are sufficient to replay training without the Policy API. On one B200 in the pinned Blackwell image, run `bash competition/sepsis/train_halo_local.sh`. The historical GRPO training stage took about 25 minutes, plus checkpoint merge and download time.
+
+## If something fails
+
+- Serve gpt-oss on Halo's vLLM image with `--reasoning-parser-plugin /opt/gpt_oss_reasoning_parser.py --reasoning-parser openai_gptoss`; without them the reasoning stays in the reply. `judge_eval.py` renders its own prompt and needs neither.
+- Keep `reset_sinks: false` when training gpt-oss. With `true`, Halo overwrites the attention sinks and general skills collapse.
+- Set `HF_TOKEN` if a model or dataset download fails with a rate-limit or access error.
