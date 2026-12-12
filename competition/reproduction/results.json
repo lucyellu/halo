@@ -244,7 +244,7 @@
     "general_skills": {
       "writeup_section": "7. General skills",
       "command": "python3 eval/general_check.py --base-url <LOCAL_VLLM_URL> --model <SERVED_MODEL> --seed 0 --per-category 50 --mmlu <PINNED_MMLU_PARQUET> --out <GENERAL_OUTPUT>",
-      "config": "200 items; historical runs served by competition/modal_port_veto.py::run_general_check",
+      "config": "200 items. The -default-template rows are the reported numbers: served on 1x H100 with each model's default chat template (competition/sepsis/gpt-oss-base-harmony.jinja, the base model's Harmony template), default reasoning effort and the openai_gptoss reasoning parser, via competition/modal_port_veto.py::general_base_template. The other rows are historical, served by competition/modal_port_veto.py::run_general_check with gpt-oss-multiturn.jinja, which forces an empty reasoning channel.",
       "seed": 0,
       "rows": {
         "base": [
@@ -258,6 +258,12 @@
         ],
         "grpo-wc3-live-r1": [
           "competition/results/general/grpo-wc3-live-r1/summary.json"
+        ],
+        "base-default-template": [
+          "competition/results/repair/step0b-base/summary.json"
+        ],
+        "grpo-wc3-live-r1-default-template": [
+          "competition/results/repair/step0b/summary.json"
         ]
       }
     },

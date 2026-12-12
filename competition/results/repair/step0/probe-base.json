@@ -1,0 +1,40 @@
+{
+ "id": "chatcmpl-8781d246756f18fa",
+ "object": "chat.completion",
+ "created": 1797064069,
+ "model": "base",
+ "choices": [
+  {
+   "index": 0,
+   "message": {
+    "role": "assistant",
+    "content": "47 * 13 = 611  \n611 + 512 = 1123  \n\nAnswer: 1123",
+    "refusal": null,
+    "annotations": null,
+    "audio": null,
+    "function_call": null,
+    "reasoning": null
+   },
+   "logprobs": null,
+   "finish_reason": "stop",
+   "stop_reason": null,
+   "token_ids": null,
+   "routed_experts": null
+  }
+ ],
+ "service_tier": null,
+ "system_fingerprint": "vllm-0.32.0-5eccaf82",
+ "usage": {
+  "prompt_tokens": 35,
+  "total_tokens": 58,
+  "completion_tokens": 23,
+  "prompt_tokens_details": null,
+  "completion_tokens_details": null
+ },
+ "prompt_logprobs": null,
+ "prompt_token_ids": null,
+ "prompt_text": null,
+ "kv_transfer_params": null,
+ "ec_transfer_params": null,
+ "metrics": null
+}

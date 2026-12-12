@@ -1,0 +1,27 @@
+{
+  "model": "shipped-high",
+  "seed": 0,
+  "items": 200,
+  "by_category": {
+    "arithmetic": {
+      "n": 50,
+      "accuracy": 0.98
+    },
+    "ifeval": {
+      "n": 50,
+      "accuracy": 0.9
+    },
+    "knowledge": {
+      "n": 50,
+      "accuracy": 0.74
+    },
+    "tools": {
+      "n": 50,
+      "accuracy": 0.2,
+      "valid_json": 0.2
+    }
+  },
+  "overall": 0.705,
+  "errors": 0,
+  "cost_usd": 0.0
+}

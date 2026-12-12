@@ -1,0 +1,16 @@
+{#- gpt-oss-multiturn.jinja plus an optional reasoning segment: an assistant turn with a non-empty `thinking`
+    renders it in the analysis channel; every other turn renders byte-identical to gpt-oss-multiturn.jinja
+    (empty analysis, then the final channel). Used for the arithmetic repair SFT, with
+    assistant_message_template "<|start|>assistant" so the analysis segment trains with the answer. -#}
+{%- for message in messages -%}
+  {%- if message.role == "system" -%}
+<|start|>system<|message|>{{ message.content }}<|end|>
+  {%- elif message.role == "user" -%}
+<|start|>user<|message|>{{ message.content }}<|end|>
+  {%- elif message.role == "assistant" -%}
+<|start|>assistant<|channel|>analysis<|message|>{{ message.thinking if message.thinking else "" }}<|end|><|start|>assistant<|channel|>final<|message|>{{ message.content }}<|return|>
+  {%- endif -%}
+{%- endfor -%}
+{%- if add_generation_prompt -%}
+<|start|>assistant<|channel|>analysis<|message|><|end|><|start|>assistant<|channel|>final<|message|>
+{%- endif -%}

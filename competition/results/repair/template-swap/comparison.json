@@ -1,0 +1,50 @@
+{
+ "note": "judge_eval seed 0, n_patients 3000, 1x H100, halo:vllm-0.32.0-1.3.0. control = shipped weights, current judge_eval.py, published chat_template.jinja (multiturn). swap = same, chat_template.jinja replaced by competition/sepsis/gpt-oss-base-harmony.jinja. dec6 = the saved Dec 6 seed-0 run (older judge_eval.py).",
+ "pairs": {
+  "control_vs_swap": {
+   "cases": 24361,
+   "missing": 0,
+   "replies_byte_identical": false,
+   "reply_text_differs": 588,
+   "alarm_decision_differs": 150,
+   "max_abs_p_veto_diff": 0.0934
+  },
+  "control_vs_dec6": {
+   "cases": 24361,
+   "missing": 0,
+   "replies_byte_identical": false,
+   "reply_text_differs": 810,
+   "alarm_decision_differs": 250,
+   "max_abs_p_veto_diff": 0.0934
+  },
+  "swap_vs_dec6": {
+   "cases": 24361,
+   "missing": 0,
+   "replies_byte_identical": false,
+   "reply_text_differs": 886,
+   "alarm_decision_differs": 288,
+   "max_abs_p_veto_diff": 0.0934
+  }
+ },
+ "control": {
+  "utility": 0.1212,
+  "fa_per_patient_day": 3.648,
+  "parse_rate": 1.0,
+  "alerted_by_onset_plus_3h": 0.7882,
+  "total_seconds": 693.9
+ },
+ "swap": {
+  "utility": 0.1224,
+  "fa_per_patient_day": 3.649,
+  "parse_rate": 1.0,
+  "alerted_by_onset_plus_3h": 0.7882,
+  "total_seconds": 687.0
+ },
+ "dec6": {
+  "utility": 0.1215,
+  "fa_per_patient_day": 3.647,
+  "parse_rate": 1.0,
+  "alerted_by_onset_plus_3h": 0.7882,
+  "total_seconds": 732.9
+ }
+}

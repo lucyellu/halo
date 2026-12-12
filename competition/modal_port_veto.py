@@ -7,12 +7,18 @@ Entrypoints (always launch with `modal run --detach`, `MODAL_IMAGE_BUILDER_VERSI
               -> Halo 1.3.0 offline GRPO on H100 -> CPU merge -> vLLM veto eval on B alarms + A-val).
   ::cal_d     Task 4:  Cheap A-test hourly calibration eval of /d/gpt-oss-20b/merged on /cal-d/data/llm-prompts-A.jsonl.
   ::general   Task 6:  eval/general_check.py against vllm serve for base gpt-oss and trained veto checkpoint.
+  ::general_base_template  eval/general_check.py with the base model's Harmony template (default reasoning, openai_gptoss
+              reasoning parser); the reported general-skills numbers. Pass --model-path unsloth/gpt-oss-20b-BF16 for base.
+  ::template_swap_check    seed-0 judge_eval with only chat_template.jinja swapped vs a same-template control.
+  ::repair    Arithmetic repair stage (LoRA SFT from merged grpo-wc3-live-r1 on sepsis + reasoning math rows). Built but
+              not run: the template change alone restored arithmetic (results/repair).
 """
 
 import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import time
 import urllib.request
@@ -39,6 +45,9 @@ CHAT_TEMPLATE = "jinja-templates/gpt-oss/gpt-oss-multiturn.jinja"
 ASSISTANT_TMPL = "<|start|>assistant<|channel|>final<|message|>"
 HARMONY_TEMPLATE = "jinja-templates/gpt-oss/gpt-oss-harmony.jinja"
 HARMONY_ASSISTANT_TMPL = "<|start|>assistant"
+REPAIR_TEMPLATE = "competition/sepsis/gpt-oss-multiturn-thinking.jinja"
+BASE_HARMONY_TEMPLATE = "competition/sepsis/gpt-oss-base-harmony.jinja"  # unsloth/gpt-oss-20b-BF16 hub file, verbatim
+WC3_MERGED = "/mnt/halo/port-veto/gpt-oss-20b/merged-grpo-wc3-live-r1"
 
 SFT_RECIPE = {
     "conversation_field": "messages",
@@ -118,6 +127,8 @@ train_image = (
     )
     .add_local_file(sepsis / "score_wc_groups.py", "/opt/sepsis/score_wc_groups.py")
     .add_local_file(sepsis / "whitecircle_policies.json", "/opt/sepsis/whitecircle_policies.json")
+    .add_local_file(sepsis / "build_cot_sft.py", "/opt/sepsis/build_cot_sft.py")
+    .add_local_file(sepsis / "build_repair_sft.py", "/opt/sepsis/build_repair_sft.py")
 )
 blackwell_image = (
     modal.Image.from_registry("public.ecr.aws/whitecircle/halo:blackwell-1.3.0")
@@ -133,6 +144,7 @@ blackwell_image = (
     )
     .add_local_file(sepsis / "score_wc_groups.py", "/opt/sepsis/score_wc_groups.py")
     .add_local_file(sepsis / "whitecircle_policies.json", "/opt/sepsis/whitecircle_policies.json")
+    .add_local_file(repo / REPAIR_TEMPLATE, f"/workspace/{REPAIR_TEMPLATE}")
 )
 vllm_image = (
     modal.Image.from_registry("public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0")
@@ -144,6 +156,7 @@ vllm_image = (
     .env({k: v for k, v in HF_ENV.items() if k != "TQDM_DISABLE"} | {"HF_HUB_OFFLINE": "1"})
     .add_local_file(repo / CHAT_TEMPLATE, f"/workspace/{CHAT_TEMPLATE}")
     .add_local_file(repo / HARMONY_TEMPLATE, f"/workspace/{HARMONY_TEMPLATE}")
+    .add_local_file(repo / BASE_HARMONY_TEMPLATE, f"/workspace/{BASE_HARMONY_TEMPLATE}")
     .add_local_file(sepsis / "reward.py", "/opt/sepsis/reward.py")
     .add_local_file(sepsis / "board.py", "/opt/sepsis/board.py")
     .add_local_file(sepsis / "eval_vllm.py", "/opt/sepsis/eval_vllm.py")
@@ -646,8 +659,23 @@ def eval_cal_d() -> dict:
 
 
 @app.function(image=vllm_image, gpu="H100", cpu=4, memory=65536, volumes=VOL, timeout=30 * 60)
-def run_general_check(tag: str, model_path: str, mmlu_path: str = "/mnt/halo/general/mmlu-test.parquet") -> dict:
-    """Task 6: serve model via vLLM OpenAI server on localhost:8000 and run eval/general_check.py unchanged."""
+def run_general_check(
+    tag: str,
+    model_path: str,
+    mmlu_path: str = "/mnt/halo/general/mmlu-test.parquet",
+    chat_template: str = CHAT_TEMPLATE,
+    reasoning_parser: bool = False,
+) -> dict:
+    """Task 6: serve model via vLLM OpenAI server on localhost:8000 and run eval/general_check.py unchanged.
+
+    reasoning_parser adds the toolkit's gpt-oss reasoning parser, which moves the analysis channel out of
+    `content`; needed whenever the template lets the model reason (the Harmony templates).
+    """
+    parser_args = (
+        ["--reasoning-parser-plugin", "/opt/gpt_oss_reasoning_parser.py", "--reasoning-parser", "openai_gptoss"]
+        if reasoning_parser
+        else []
+    )
     out = ROOT / "general" / tag
     out.mkdir(parents=True, exist_ok=True)
     srv_log = out / "vllm-server.log"
@@ -667,7 +695,8 @@ def run_general_check(tag: str, model_path: str, mmlu_path: str = "/mnt/halo/gen
             "--gpu-memory-utilization",
             "0.9",
             "--chat-template",
-            f"/workspace/{CHAT_TEMPLATE}",
+            f"/workspace/{chat_template}",
+            *parser_args,
         ],
         stdout=srv_f,
         stderr=subprocess.STDOUT,
@@ -680,7 +709,14 @@ def run_general_check(tag: str, model_path: str, mmlu_path: str = "/mnt/halo/gen
                 break
         except Exception:  # noqa: BLE001
             time.sleep(5)
-    result = {"tag": tag, "model_path": model_path, "server_up": up, "startup_s": round(time.time() - t0, 1)}
+    result = {
+        "tag": tag,
+        "model_path": model_path,
+        "chat_template": chat_template,
+        "reasoning_parser": reasoning_parser,
+        "server_up": up,
+        "startup_s": round(time.time() - t0, 1),
+    }
     try:
         if up:
             rc, secs = run(
@@ -896,8 +932,13 @@ def sft_train_live(
     val_file: str = "sft-val.jsonl",
     chat_template: str = CHAT_TEMPLATE,
     assistant_tmpl: str = ASSISTANT_TMPL,
+    base_model: str = BASE_MODEL,
+    step_interval: int | None = None,
+    warmup_steps: int | None = None,
 ) -> dict:
-    """LoRA SFT on Blackwell with FA4 and reset_sinks=false so pretrained attention sinks stay live."""
+    """LoRA SFT on Blackwell with FA4 and reset_sinks=false so pretrained attention sinks stay live.
+
+    step_interval overrides the recipe's eval and save interval; warmup_steps overrides its warmup."""
     import yaml  # noqa: PLC0415
     from datasets import DatasetDict, load_dataset  # noqa: PLC0415
 
@@ -915,8 +956,12 @@ def sft_train_live(
         "reset_sinks": False,
         "attn_implementation": "flash_attention_4",
     }
+    if step_interval:
+        recipe |= {"eval_steps": step_interval, "save_steps": step_interval}
+    if warmup_steps is not None:
+        recipe["warmup_steps"] = warmup_steps
     config = {
-        "model_name_or_path": BASE_MODEL,
+        "model_name_or_path": base_model,
         "dataset": [str(dd_dir)],
         **recipe,
         "chat_template": chat_template,
@@ -1194,7 +1239,9 @@ def general(trained_model: str = "/mnt/halo/port-veto/gpt-oss-20b/merged-grpo-wc
 
 
 @app.function(
-    image=train_image.add_local_file(repo / CHAT_TEMPLATE, f"/workspace/{CHAT_TEMPLATE}"),
+    image=train_image.add_local_file(repo / CHAT_TEMPLATE, f"/workspace/{CHAT_TEMPLATE}").add_local_file(
+        repo / BASE_HARMONY_TEMPLATE, f"/workspace/{BASE_HARMONY_TEMPLATE}"
+    ),
     cpu=4,
     memory=16384,
     volumes=VOL,
@@ -1270,8 +1317,15 @@ def stage_hf_model_and_data(
                 path_in_repo="gpt-oss-multiturn.jinja",
                 path_or_fileobj=f"/workspace/{CHAT_TEMPLATE}",
             ),
+            # The default template is the base model's own Harmony template, so a plain serve can reason
+            # (repair step 0b: arithmetic 0.68 -> 1.00). The merged folder carries the multiturn training
+            # template as chat_template.jinja; this replaces it. judge_eval passes the multiturn file itself.
+            CommitOperationAdd(
+                path_in_repo="chat_template.jinja",
+                path_or_fileobj=f"/workspace/{BASE_HARMONY_TEMPLATE}",
+            ),
         ],
-        commit_message="Stage model card and clinical chat template",
+        commit_message="Stage model card, default Harmony chat template and clinical chat template",
     )
     info_m = api.repo_info(repo_id=model_repo, repo_type="model")
     out["model"] = {
@@ -1674,3 +1728,128 @@ def stage_hf_private(
             indent=1,
         )
     )
+
+
+def analysis_text_count(replies_path: Path) -> int:
+    """Replies whose text carries a Harmony analysis segment (the veto must answer in the final channel only)."""
+    if not replies_path.exists():
+        return -1
+    rows = [json.loads(line) for line in replies_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return sum(1 for r in rows if "<|channel|>" in r.get("reply", "") or "analysis" in r.get("reply", "")[:20])
+
+
+@app.function(image=train_image, cpu=1, memory=4096, volumes=VOL, timeout=3 * 60 * 60)
+def repair_pipeline(
+    exp: str = "port-veto",
+    variant: str = "repair-wc3",
+    max_steps: int = 80,
+    lr: float = 1.0e-5,
+    grad_accum: int = 4,
+    step_interval: int = 20,
+) -> dict:
+    """Arithmetic repair: build the mix, LoRA on merged wc3 (live sinks), merge, general_check + seed-0 judge_eval."""
+    data = ROOT / exp / "data"
+    report = {"exp": exp, "variant": variant, "start_model": WC3_MERGED, "stages": {}}
+    rc, secs = run(
+        [
+            "python", "/opt/sepsis/build_repair_sft.py",
+            "--sepsis-train", str(data / "sft-train-replay.jsonl"),
+            "--sepsis-val", str(data / "sft-val.jsonl"),
+            "--train-out", str(data / "sft-train-repair.jsonl"),
+            "--val-out", str(data / "sft-val-repair.jsonl"),
+        ],
+        ROOT / exp / "gpt-oss-20b" / f"{variant}-data.log",
+        10 * 60,
+        cwd="/opt/sepsis",
+    )
+    report["stages"]["data"] = {"rc": rc, "seconds": secs}
+    shutil.rmtree(data / f"{variant}-dd", ignore_errors=True)
+    volume.commit()
+    if rc != 0:
+        return report
+    trained = sft_train_live.remote(
+        exp,
+        max_steps=max_steps,
+        lr=lr,
+        train_file="sft-train-repair.jsonl",
+        val_file="sft-val-repair.jsonl",
+        variant=variant,
+        grad_accum=grad_accum,
+        chat_template=REPAIR_TEMPLATE,
+        assistant_tmpl=HARMONY_ASSISTANT_TMPL,
+        base_model=WC3_MERGED,
+        step_interval=step_interval,
+        warmup_steps=5,
+    )
+    report["stages"]["sft_train"] = trained
+    if trained.get("adapter"):
+        merged = merge.remote(exp, trained["adapter"], f"merged-{variant}")
+        report["stages"]["merge"] = merged
+        if merged.get("merged"):
+            volume.reload()
+            prov = Path(merged["merged"]) / "training_provenance.json"
+            report["stages"]["merge"]["provenance"] = json.loads(prov.read_text()) if prov.exists() else None
+            gen_call = run_general_check.spawn(variant, merged["merged"])
+            judge_call = run_judge_eval.spawn(variant, merged["merged"], 0, 3000, CHAT_TEMPLATE, 96)
+            report["stages"]["general_check"] = gen_call.get()
+            judge = judge_call.get()
+            volume.reload()
+            judge["analysis_text_replies"] = analysis_text_count(ROOT / "judge-test" / f"{variant}-s0" / "replies.jsonl")
+            report["stages"]["judge_eval_s0"] = judge
+            general = (report["stages"]["general_check"].get("summary") or {}).get("overall") or 0.0
+            parse = ((judge.get("summary") or {}).get("veto_pipeline") or {}).get("parse_rate") or 0.0
+            report["gate"] = {"general_overall": general, "parse_rate": parse, "pass": general >= 0.87 and parse >= 0.99}
+    report["finished"] = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
+    out = ROOT / exp / "gpt-oss-20b" / f"{variant}-report.json"
+    out.write_text(json.dumps(report, indent=1) + "\n")
+    volume.commit()
+    return report
+
+
+@app.local_entrypoint()
+def repair(max_steps: int = 80, lr: float = 1.0e-5, variant: str = "repair-wc3") -> None:
+    print(json.dumps(repair_pipeline.remote("port-veto", variant, max_steps, lr), indent=1))
+
+
+@app.local_entrypoint()
+def general_base_template(tag: str = "wc3-base-harmony", model_path: str = WC3_MERGED) -> None:
+    """Repair step 0b: the shipped weights served with the base model's own Harmony template, default
+    reasoning (no reasoning_effort sent), toolkit reasoning parser on. No training."""
+    print(json.dumps(run_general_check.remote(tag, model_path, chat_template=BASE_HARMONY_TEMPLATE, reasoning_parser=True), indent=1))
+
+
+@app.function(image=vllm_image, gpu="H100", cpu=4, memory=65536, volumes=VOL, timeout=60 * 60)
+def judge_eval_template_swap(tag: str, swap: bool, seed: int = 0) -> dict:
+    """Template-only fix check: the shipped weights in a /tmp folder of symlinks, with chat_template.jinja either
+    kept (control) or replaced by the base Harmony template (swap), then the same judge_eval command."""
+    src = Path(WC3_MERGED)
+    dst = Path("/tmp") / tag
+    dst.mkdir(parents=True, exist_ok=True)
+    for f in src.iterdir():
+        if not (swap and f.name == "chat_template.jinja"):
+            (dst / f.name).symlink_to(f)
+    if swap:
+        shutil.copyfile(f"/workspace/{BASE_HARMONY_TEMPLATE}", dst / "chat_template.jinja")
+    return run_judge_eval.local(tag, str(dst), seed)
+
+
+@app.function(image=train_image, cpu=1, memory=2048, volumes=VOL, timeout=10 * 60)
+def compare_judge_outputs(a: str, b: str, ref: str = "grpo-wc3-live-r1-s0") -> dict:
+    volume.reload()
+    base = ROOT / "judge-test"
+    out = {}
+    for name in ("replies.jsonl", "summary.json"):
+        pa, pb, pr = (base / x / name for x in (a, b, ref))
+        out[name] = {
+            f"{a}=={b}": pa.read_bytes() == pb.read_bytes(),
+            f"{a}=={ref}": pa.read_bytes() == pr.read_bytes(),
+        }
+    return out
+
+
+@app.local_entrypoint()
+def template_swap_check(seed: int = 0) -> None:
+    calls = [judge_eval_template_swap.spawn(t, sw, seed) for t, sw in (("wc3-tplctl", False), ("wc3-newtpl", True))]
+    results = [c.get() for c in calls]
+    print(json.dumps(results, indent=1))
+    print(json.dumps(compare_judge_outputs.remote(f"wc3-tplctl-s{seed}", f"wc3-newtpl-s{seed}"), indent=1))
