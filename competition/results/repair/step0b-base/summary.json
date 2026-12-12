@@ -1,0 +1,27 @@
+{
+  "model": "base-base-harmony",
+  "seed": 0,
+  "items": 200,
+  "by_category": {
+    "arithmetic": {
+      "n": 50,
+      "accuracy": 1.0
+    },
+    "ifeval": {
+      "n": 50,
+      "accuracy": 0.96
+    },
+    "knowledge": {
+      "n": 50,
+      "accuracy": 0.74
+    },
+    "tools": {
+      "n": 50,
+      "accuracy": 1.0,
+      "valid_json": 1.0
+    }
+  },
+  "overall": 0.925,
+  "errors": 0,
+  "cost_usd": 0.0
+}
