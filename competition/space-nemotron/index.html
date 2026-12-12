@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nemotron reviews ICU sepsis alarms (Halo ft-nemotron)</title>
+<title>Hours Ahead, Not Years Away (Halo ft-nemotron)</title>
 <style>
   :root { --ink:#1b1f24; --muted:#5b6470; --line:#dde2e8; --bg:#fbfbfa; --accent:#1f5fa8; --good:#1d7a46; }
   * { box-sizing:border-box; }
@@ -32,7 +32,7 @@
 </head>
 <body>
 <main>
-<h1>Nemotron 3.5 Lightning reviews ICU sepsis alarms</h1>
+<h1>Hours Ahead, Not Years Away</h1>
 <p class="sub">White Circle Halo Competition · track <code>ft-nemotron</code> · best-use: Modal, White Circle, Nebius Token Factory<br>Team lead: @lucyellu</p>
 <p class="links">
   <a href="https://huggingface.co/lucy143/nemotron-3.5-lightning-sepsis-veto">Model</a>
@@ -40,7 +40,7 @@
   <a href="https://github.com/lucyellu/halo/tree/work-nemotron/competition">Code and results</a>
 </p>
 
-<p>An hourly sepsis screener in the ICU raises many alarms that turn out to be false. Each one costs a bedside recheck, and enough of them teach staff to stop trusting the alarm. We post-trained NVIDIA Nemotron 3.5 Lightning with Halo to read the chart behind each alarm and keep it or veto it, with a reason that cites the chart.</p>
+<p>Sepsis is linked to about 1 in 5 deaths worldwide, and every hour of delay raises the odds of dying. Most hospitals still screen for it with rules from the early 1990s. I post-trained Nemotron 3.5 Lightning with Halo as a second reader: at each sepsis flag it reads the chart, keeps or holds the flag, and names the chart value behind its call.</p>
 
 <div class="kpis">
   <div class="kpi"><b>0.099 → 0.133</b><span>mean official PhysioNet 2019 utility, base → trained, 5 held-out draws</span></div>
@@ -81,7 +81,7 @@
 
 <h2>How the threshold was chosen</h2>
 <p>The first evaluation used a threshold of 0.5. The trained model's probabilities of <code>hold</code> cluster between 0.5 and 0.68, so at 0.5 it vetoed most alarms. Utility fell to 0.0743 against 0.0857 for base, and only 51.6% of septic patients were alerted by onset + 3 h. Rescoring the saved answers of seeds 0 to 2 at other thresholds showed every value from 0.55 to 0.68 beating base, with 0.6 the best.</p>
-<p>Because 0.6 was picked on seeds 0 to 2, we then ran two fresh draws, seeds 3 and 4, on a Hugging Face Jobs H200. The trained veto won both, by 0.046 and 0.023.</p>
+<p>Because 0.6 was picked on seeds 0 to 2, I then ran two fresh draws, seeds 3 and 4, on a Hugging Face Jobs H200. The trained veto won both, by 0.046 and 0.023.</p>
 <table>
   <tr><th>Threshold (seeds 0–2 mean)</th><th>0.50</th><th>0.55</th><th>0.60</th><th>0.64</th><th>0.66</th><th>0.68</th><th>0.75</th></tr>
   <tr><td>Trained utility</td><td>0.0743</td><td>0.0976</td><td class="win">0.1203</td><td>0.1143</td><td>0.1038</td><td>0.0960</td><td>0.0883</td></tr>
@@ -118,6 +118,7 @@
   <li><strong>General-skills check:</strong> <code>cais/mmlu</code> test split (MIT) plus seeded arithmetic, instruction-following and tool-call items from <code>eval/general_check.py</code>.</li>
   <li><strong>Framework:</strong> Halo 1.3.0 (<code>whitehalo==1.3.0</code>), image <code>public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0</code> for evaluation.</li>
 </ul>
+<p>Built with help from Claude, Gemini and Codex.</p>
 <p class="note">Research demo on retrospective data, not a medical device.</p>
 </main>
 </body>

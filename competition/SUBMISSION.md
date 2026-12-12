@@ -4,7 +4,7 @@ White Circle Halo Competition submission. Track `ft-nemotron`, branch `work-nemo
 
 Writeup: https://huggingface.co/spaces/lucy143/halo-nemotron-sepsis-veto · Model: https://huggingface.co/lucy143/nemotron-3.5-lightning-sepsis-veto · Training data: https://huggingface.co/datasets/lucy143/halo-nemotron-sepsis-veto-training
 
-## What we did
+## What I did
 
 An hourly ICU sepsis screener (LightGBM on signature features, trained on Hospital A) raises an alarm when a patient's risk crosses its threshold. NVIDIA Nemotron 3.5 Lightning 30B A3B reads the chart behind each alarm and answers `{"decision": "alarm" | "hold", "reason": ...}`. The alarm is vetoed when the model's first-token probability of `hold` is at least `--tau`.
 

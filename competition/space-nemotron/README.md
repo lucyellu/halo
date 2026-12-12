@@ -1,5 +1,5 @@
 ---
-title: Nemotron reviews ICU sepsis alarms (Halo ft-nemotron)
+title: Hours Ahead, Not Years Away (Halo ft-nemotron)
 emoji: 🩺
 colorFrom: green
 colorTo: blue
