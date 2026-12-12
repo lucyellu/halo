@@ -138,7 +138,7 @@ finetune:
   generated_with: []
   eval_command: "python3 competition/sepsis/judge_eval.py --model <MODEL_PATH> --seed <SEED> --out /tmp/sepsis-eval"
   eval_data: "competition/sepsis/data/ch2019-setB.npz"
-  post: "https://x.com/laissez_fairie/status/2131219167541965257"
+  post: "https://x.com/laissez_fairie/status/2131737331472449632"
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
