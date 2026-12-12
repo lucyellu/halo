@@ -10,7 +10,7 @@ Every call is logged with its tokens, latency and cost; the run stops when --max
 
 Keys come from OPENROUTER_API_KEY / NEBIUS_API_KEY / BASETEN_API_KEY, or from the files named in PROVIDERS under
 --keys-dir. They are never printed or written. Output: <out>/calls.jsonl (one line per call) and <out>/summary.json.
-Only open data (PhysioNet 2019, CC BY 4.0) goes to the APIs: never point --data at MIMIC-derived charts.
+Only open data (PhysioNet 2019, CC BY 4.0) goes to the APIs.
 """
 
 import argparse

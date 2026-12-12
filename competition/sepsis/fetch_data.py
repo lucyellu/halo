@@ -13,8 +13,6 @@ Sources (licence):
                      raw .psv files (slow) and rebuilds them in data/raw/.
     challenge-2012   PhysioNet 2012 mortality challenge, ODC-By 1.0.
     eicu-demo        eICU-CRD demo 2.0.1, ODbL 1.0.
-    mimic-iv-demo    MIMIC-IV demo 2.2, ODbL 1.0. Local only: never commit anything
-                     made from it and never send it to an API (project rule).
     pmc-patients     PMC-Patients V2 (Hugging Face), CC BY-NC-SA 4.0. Anything made from
                      it inherits NC-SA; keep its outputs in their own labelled folder.
 
@@ -175,9 +173,6 @@ SOURCES = {
         "eicu-demo",
         f"{STATIC}/eicu-crd-demo/eicu-collaborative-research-database-demo-2.0.1.zip",
         "eicu-crd-demo-2.0.1",
-    ),
-    "mimic-iv-demo": zipped_physionet(
-        "mimic-iv-demo", f"{STATIC}/mimic-iv-demo/mimic-iv-clinical-database-demo-2.2.zip", "mimic-iv-demo-2.2"
     ),
     "pmc-patients": pmc_patients,
 }

@@ -42,6 +42,8 @@ python3 competition/sepsis/judge_eval.py --model nvidia/NVIDIA-Nemotron-3.5-Ligh
 
 On one H200 each draw takes 12 to 17 minutes. Retraining: `bash competition/sepsis/train_nemotron_local.sh <SFT_ADAPTER_DIR> <SCORED_GROUPS_JSONL>` with the adapter and scored groups from the training dataset. Per-draw summaries are in [results/nemotron](results/nemotron/).
 
+If something fails: serve Nemotron with vLLM's `--trust-remote-code --mamba-ssm-cache-dtype float32 --reasoning-parser nemotron_v3`, keep `reset_sinks: false` for any gpt-oss run in this repo, and set `HF_TOKEN` if a model or dataset download fails with a rate-limit or access error.
+
 ## Limitations
 
 Retrospective replay of PhysioNet/CinC 2019 ICU data, not a prospective study and not a medical device. On seed 4 the trained veto alerted 72.6% of septic patients by onset plus three hours against 80.5% for the screener; the gain in utility comes with some missed early alerts. The threshold is a single global value.

@@ -73,7 +73,7 @@ Secondary coverage (Luma, AGI Hunt, Kongchang) is outdated — ignore its number
 - Plan: add a `python` reward source (`module:function`) to `halo/rewards/terms.py` in our fork. Port the points and Brier rewards to it. Run on 2×H100 (Modal).
 - Fallback: offline GRPO, which takes precomputed rewards and runs on 1 GPU.
 - Not documented: whether `eval_command` can use vLLM. Assume HF generate, and ask in Discord.
-- Don't publish `hindsight/.env` (it contains an API key); revoke that key. Don't publish any MIMIC data.
+- Never commit `.env` files or API keys. No MIMIC data is used anywhere in this project.
 
 ## Where we are (Dec 5, 15:00 UTC): pick up here
 Main entry is live and beating the clean 2019-winner screener on hospital B with massive nurse alert reductions and preserved general skills. Full tables: [results/SUMMARY.md](results/SUMMARY.md), sections N (shortcut check), O, P, Q, R.
@@ -198,7 +198,7 @@ The repo is `halo-private`, branch `work`, pushed to the private `origin`. The o
     - (source copies of the qualia data, from `ai-research/hindsight/qualia/sepsis-grpo/data`, are in the repo so cloud sessions can rebuild)
 - Data gathered (Dec 3), see the "Data in the repo" section of [WORKFLOW.md](WORKFLOW.md):
   - `competition/sepsis/fetch_data.py` fetches everything into `data/raw/` (git-ignored), with retries for PhysioNet's 502s. It uses certifi because Python's certificate store on the PC is stale.
-  - On the PC now: `data/raw/challenge-2012` (12,000 stays, sets a/b/c with outcomes), `eicu-demo` (31 tables, including `note`, `microLab`, `infusiondrug`), `mimic-iv-demo` (local only), `pmc-patients` (V2 JSON).
+  - On the PC now: `data/raw/challenge-2012` (12,000 stays, sets a/b/c with outcomes), `eicu-demo` (31 tables, including `note`, `microLab`, `infusiondrug`), `pmc-patients` (V2 JSON).
   - Committed: `competition/sepsis/data/ch2019-set{A,B}.parquet`, all 40,336 patients of the 2019 challenge (7 + 6 MB; the earlier 17 MB single file was over the 10 MB limit and was replaced on Dec 4).
   - `data/guidelines/` (Firecrawl, not committed): Surviving Sepsis 2021, Sepsis-3, the 2019 challenge paper.
   - The 2019 organisers' infection window, from their paper: antibiotics first, then cultures within 24 h; cultures first, then antibiotics within 72 h; antibiotics given for at least 72 consecutive hours. Onset is the earlier of suspicion and the SOFA rise (2 or more), provided the SOFA rise falls between 24 h before and 12 h after suspicion. Reuse this for eICU.
