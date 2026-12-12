@@ -37,7 +37,7 @@ The published model is `grpo-wc3-live-r1`. Training used Hospital A. The evaluat
 | Any alert by onset plus three hours vs unvetoed screener | 80.4% | **79.4%** |
 | White Circle flag rate vs two-policy checkpoint, same 200 Hospital B cases | 32% | **22%** |
 
-The trained model scored 0.1215, 0.1311, and 0.0860 across the three seeds. We trained on Blackwell with `reset_sinks: false` and FlashAttention 4. The 200-item general-skills check scored 81.5%, compared with 89.5% for the base model.
+The trained model scored 0.1215, 0.1311, and 0.0860 across the three seeds. I trained on Blackwell with `reset_sinks: false` and FlashAttention 4. The 200-item general-skills check scored 81.5%, compared with 89.5% for the base model.
 
 ## Usage & Reproduction
 

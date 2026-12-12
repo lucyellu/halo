@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Early Sepsis Alerts Without Crying Wolf — Halo ft-gpt-oss</title>
+  <title>Hours Ahead, Not Years Away — Halo ft-gpt-oss</title>
   <style>
     :root {
       --bg: #0d1117;
@@ -85,8 +85,8 @@
 </head>
 <body>
 <main>
-  <h1>Early Sepsis Alerts Without Crying Wolf</h1>
-  <p class="subtitle">We post-trained <code>gpt-oss-20b</code> with Halo to silence the sepsis alarms it can explain away, and to say which chart value it used.</p>
+  <h1>Hours Ahead, Not Years Away</h1>
+  <p class="subtitle">Sepsis is linked to about 1 in 5 deaths worldwide, and every hour of delay raises the odds of dying. Most hospitals still screen for it with rules from the early 1990s. I post-trained <code>gpt-oss-20b</code> with Halo as a second reader: at each sepsis flag it reads the chart, keeps or holds the flag, and names the chart value behind its call.</p>
 
   <div class="meta">
     <span><strong>Team lead:</strong> @lucyellu</span>
@@ -121,7 +121,7 @@
   </div>
 
   <div class="callout">
-    <strong>Evaluation at a glance.</strong> We trained on PhysioNet Hospital A and evaluated on Hospital B. The three
+    <strong>Evaluation at a glance.</strong> I trained on PhysioNet Hospital A and evaluated on Hospital B. The three
     draws cover 7,750 unique Hospital B patients. In a <a href="#paired-hospital-b">paired replay against higher
     screener thresholds</a>, the veto cut false alarms at similar timely-alert rates and preserved more timely alerts
     at similar false-alarm rates. It improved
@@ -131,12 +131,12 @@
 
   <h2>1. Five sepsis alerts a shift, most of them false</h2>
   <p>
-    On our held-out hospital, a good tabular screener raises about <strong>5.3 sepsis alerts per 12-hour shift for every two
+    On the held-out hospital, a good tabular screener raises about <strong>5.3 sepsis alerts per 12-hour shift for every two
     ICU beds</strong>, a typical ICU nursing load. Most are false: patients with a fever, a fast heart rate or fast breathing
     who are not septic. After enough of those, the care team learns to discount them, including the true ones.
   </p>
   <p>
-    Our model sits behind the screener. Each time the screener fires, <code>gpt-oss-20b</code> reads the last 24 hours of the
+    My model sits behind the screener. Each time the screener fires, <code>gpt-oss-20b</code> reads the last 24 hours of the
     chart and either <strong>keeps</strong> the alarm or <strong>holds</strong> it, with a one- or two-sentence reason that cites a
     chart value. It can only remove alarms, never add them. On 3,000 patients per seed from a hospital it never trained on,
     it brings that from 5.29 to <strong>4.12 alerts per two beds per shift</strong> (&minus;22.1%, 1.17 fewer). When it silences an alarm,
@@ -166,29 +166,29 @@
       510(k) clearance in 2026.</li>
     <li><strong>COMPOSER</strong>, from UC San Diego. In a before-and-after study of 6,217 septic patients in two emergency
       departments, deployment was associated with a 1.9-point drop in sepsis mortality, 17% relative
-      (<a href="https://doi.org/10.1038/s41746-023-00986-6">Boussina et al., npj Digital Medicine 2024</a>). Our two-stage
+      (<a href="https://doi.org/10.1038/s41746-023-00986-6">Boussina et al., npj Digital Medicine 2024</a>). My two-stage
       design is in its spirit: COMPOSER adds a step that labels unfamiliar inputs "indeterminate" instead of alerting.</li>
     <li><strong>Sepsis ImmunoScore</strong>, from Prenosis. The first FDA-authorized AI sepsis diagnostic (De Novo, April
       2024). It is ordered like a lab test, so a clinician has to suspect sepsis first.</li>
   </ul>
   <p>
-    Our work is narrower. It targets the false alarms of a screener that is already running, and our evidence is
-    retrospective, while TREWS and COMPOSER were measured in live deployments. What we add is openness: the weights, the
+    My work is narrower. It targets the false alarms of a screener that is already running, and my evidence is
+    retrospective, while TREWS and COMPOSER were measured in live deployments. What I add is openness: the weights, the
     training data and an evaluation anyone can rerun are public.
   </p>
 
-  <h2>2. Two traps we checked for first</h2>
+  <h2>2. Two traps I checked for first</h2>
   <h3>Shortcuts in the data</h3>
   <p>
     The PhysioNet/CinC 2019 data has two hospitals. Within hospital A, a model can score well from how long a patient has been
     in the ICU (<code>ICULOS</code>, <code>HospAdmTime</code>) and from how often things were recorded. An XGBoost model given
     only how many times each vital and lab was recorded, with no values, reaches AUROC 0.77 inside hospital A and 0.64 on
     hospital B. Recording frequency mixes monitoring routines, the tests clinicians chose to order and how worried the team
-    was; we can't tell which of these the model used, only that it didn't carry over to another hospital. We train only on hospital A and
+    was; I can't tell which of these the model used, only that it didn't carry over to another hospital. I train only on hospital A and
     report only on hospital B (5.7% septic, no shared patients).
   </p>
   <p>
-    We rebuilt the 2019 winning pipeline (Morrill et al., 2019: forward-filled vitals and labs, shock index, partial SOFA,
+    I rebuilt the 2019 winning pipeline (Morrill et al., 2019: forward-filled vitals and labs, shock index, partial SOFA,
     rolling moments and depth-3 path log-signatures, LightGBM on the hourly utility gain) and removed the shortcuts one at a time:
   </p>
   <table>
@@ -209,9 +209,9 @@
   </p>
   <h3>Asking the LLM to be the alarm</h3>
   <p>
-    Our first design let the LLM decide alone. Trained on balanced 50/50 data, it alarmed far too often at hospital B's real
+    My first design let the LLM decide alone. Trained on balanced 50/50 data, it alarmed far too often at hospital B's real
     5.7% rate (utility &minus;0.040). A threshold tuned on hospital A-test rescued it (0.1898), but that model had seen
-    <code>ICULOS</code> in its chart header and had been trained with broken attention sinks (section 4), so we did not ship it.
+    <code>ICULOS</code> in its chart header and had been trained with broken attention sinks (section 4), so I did not ship it.
     A veto design keeps the screener's recall and lets the LLM do what it is better at: reading one chart and explaining a decision.
   </p>
 
@@ -219,7 +219,7 @@
   <ol>
     <li><strong>Screener.</strong> <code>signature-clean</code> (LightGBM, 1.46 MB, run in pure NumPy by <code>lgbm_numpy.py</code>) scores every hour and raises an alarm above 0.50.</li>
     <li><strong>Veto.</strong> On each alarm, the model gets the 24-hour chart window plus the screener score and answers
-      <code>{"decision": "alarm" | "hold", "reason": ...}</code>. We keep the alarm unless P(hold) &gt; 0.5.</li>
+      <code>{"decision": "alarm" | "hold", "reason": ...}</code>. I keep the alarm unless P(hold) &gt; 0.5.</li>
     <li><strong>Training data.</strong> Out-of-fold screener alarms on all 16,269 hospital A training patients (167,193 alarm
       hours, 7.29% true). Every third alarm hour per patient, split 90/10 by patient: <strong>53,091 training rows</strong>
       (7.04% true alarms) and 6,036 validation rows (<code>competition/sepsis/veto_port_data.py</code>).</li>
@@ -235,7 +235,7 @@
     Halo 1.3.0 defaults to <code>reset_sinks: true</code> for <code>gpt-oss-20b</code> SFT, which sets the pretrained attention
     sinks in all 24 layers to <code>dtype.min</code>. Served in vLLM, every checkpoint trained that way collapsed: the general
     skills score fell from <strong>0.895 to 0.065&ndash;0.100</strong> (0% arithmetic and tools) and hospital A validation AUROC
-    fell to 0.48&ndash;0.51. We caught it by running <code>eval/general_check.py</code> after the first SFT. Training on the Blackwell
+    fell to 0.48&ndash;0.51. I caught it by running <code>eval/general_check.py</code> after the first SFT. Training on the Blackwell
     image (1&times; B200) with <strong><code>reset_sinks: false</code> and <code>attn_implementation: flash_attention_4</code></strong>
     kept the sinks and brought general skills back to 0.815&ndash;0.840.
   </div>
@@ -248,14 +248,14 @@
     eight samples, so those groups trained on reason quality alone.
   </p>
   <p>
-    For the submitted model we added a third policy, <em>"Veto ignores severe organ dysfunction or shock"</em> (lactate &ge; 2.5,
+    For the submitted model I added a third policy, <em>"Veto ignores severe organ dysfunction or shock"</em> (lactate &ge; 2.5,
     MAP &lt; 65, SBP &lt; 90, platelets &lt; 100, bilirubin &ge; 2.0, or creatinine &ge; 2.0 with abnormal vitals). On 5,760 checks it
     flagged <strong>738 vetoes despite those signs (14.0% of the 5,284 scored)</strong>, and 83 of 683 training groups differed only on the
     White Circle score.
   </p>
   <p>
     How it fits together: the clinical reward depends on when the patient became septic, and the policies judge the decision and its
-    reason. So we sampled the rollout groups, sent every completion to White Circle's <code>POST /api/events</code> with a rate limiter
+    reason. So I sampled the rollout groups, sent every completion to White Circle's <code>POST /api/events</code> with a rate limiter
     (<code>competition/sepsis/score_wc_groups.py</code>), added the penalty to each completion's clinical reward and saved the groups.
     Halo replays those groups in offline DAPO GRPO on one B200. The saved groups are in the
     <a href="https://huggingface.co/datasets/lucy143/halo-sepsis-veto-training">dataset</a> (<code>wc3-scored-groups.jsonl</code>), so
@@ -265,12 +265,12 @@
   <h2>6. Two policies vetoed too many alarms; a third fixed it</h2>
   <p>
     Every false alarm has a cost: someone goes to the bedside to recheck, and after enough of them the alarm stops being
-    trusted. So the reward pays the model for removing false alarms, and the official utility score rewards that too. Our first
+    trusted. So the reward pays the model for removing false alarms, and the official utility score rewards that too. My first
     White Circle run, with two policies (<code>grpo-wc-live-r1</code>), pushed it too far. It removed half the false alarms and
     posted the highest utility, but it also vetoed alarms on patients who were becoming septic: 75.6% were alerted by onset + 3 h,
-    against 83.8% for the screener alone, and the audit flagged it for vetoing patients in shock. That is why we added the shock
+    against 83.8% for the screener alone, and the audit flagged it for vetoing patients in shock. That is why I added the shock
     policy from section 5 and retrained. The three-policy model removes fewer false alarms but
-    alerts 82.2% in time, and on the same 200 hospital B audit cases its White Circle flags fell from 32% to 22%. We shipped it.
+    alerts 82.2% in time, and on the same 200 hospital B audit cases its White Circle flags fell from 32% to 22%. I shipped it.
   </p>
   <table>
     <thead>
@@ -290,7 +290,7 @@
   <div class="callout">
     <strong>One Hospital B replay, at hour 65.</strong> The chart showed heart rate 120 and lactate 3.09 mmol/L.
     The two-policy model held the alert and left lactate out of its explanation. The submitted model kept the alert
-    and cited both values. The lactate meets the threshold in our third reward policy. The two-policy model next
+    and cited both values. The lactate meets the threshold in my third reward policy. The two-policy model next
     alerted at hour 66. This selected replay illustrates the difference at one alert hour. The 200-case audit above
     measures the broader change.
     <a href="https://github.com/lucyellu/halo/blob/work/competition/reproduction/whitecircle-case.md">Saved decisions and chart</a>
@@ -308,7 +308,7 @@
   <p>Each draw contains 3,000 distinct patients. Across draws, 9,000 evaluation slots represent 7,750 unique patients.</p>
   <table>
     <thead>
-      <tr><th>Seed</th><th>Screener alone</th><th>Base veto</th><th>Ours</th><th>Gain vs base</th><th>False alarms</th><th>Alerts / nurse / shift</th><th>Veto precision</th></tr>
+      <tr><th>Seed</th><th>Screener alone</th><th>Base veto</th><th>Trained veto</th><th>Gain vs base</th><th>False alarms</th><th>Alerts / nurse / shift</th><th>Veto precision</th></tr>
     </thead>
     <tbody>
       <tr><td>0 (24,361 alarm hours)</td><td>0.1033</td><td>0.1028</td><td>0.1215</td><td>+0.0187</td><td>&minus;22.0%</td><td>5.22 &rarr; 4.13</td><td>96.8%</td></tr>
@@ -318,7 +318,7 @@
     </tbody>
   </table>
   <p style="font-size:0.85rem;color:var(--muted);">
-    The base model almost never vetoes (116 vetoes over three seeds, 85.5% parseable), so it scores like the screener. Ours
+    The base model almost never vetoes (116 vetoes over three seeds, 85.5% parseable), so it scores like the screener. The trained veto
     vetoed 16,587 alarms with 100% parseable replies, and every reason contains a number. It ran in 12.0 minutes per seed, against
     13.0 for the base. Seed 0 was rerun twice: on the stock Halo image (0.1201) and from the public Hugging Face weights
     downloaded anonymously (0.1185, FA 3.60, precision 96.6%). The base scored 0.1028 both times.
@@ -333,7 +333,7 @@
 
   <h3 id="paired-hospital-b">Paired replay on 3,142 Hospital B stays</h3>
   <p>
-    We rescored the archived decisions on the same 1,142 septic stays and 2,000 sampled non-septic stays. Utility uses
+    I rescored the archived decisions on the same 1,142 septic stays and 2,000 sampled non-septic stays. Utility uses
     the full Hospital B sepsis prevalence of 5.71%. The intervals below come from 10,000 paired bootstrap draws of
     whole stays, stratified by sepsis status.
   </p>
@@ -349,14 +349,14 @@
     </tbody>
   </table>
   <p>
-    We fitted each cutoff on four folds and applied it to the fifth. One cutoff matched the trained veto's timely-alert
+    I fitted each cutoff on four folds and applied it to the fifth. One cutoff matched the trained veto's timely-alert
     count. The other matched its false-alarm budget. On the held-out folds, the first cutoff alerted 82.0% by onset + 3 h
     and the veto alerted 82.2%. At similar false-alarm rates (3.67 per patient-day for both), the threshold alerted 77.2%
     and the veto alerted 82.2%. The intervals hold the fitted thresholds fixed. Hospital B also informed checkpoint selection.
     <a href="https://github.com/lucyellu/halo/blob/work/competition/reproduction/paired-hospital-b.json">Paired results and fold records</a>
   </p>
 
-  <h3>Every model we trained on the fixed Hospital B replay cohort</h3>
+  <h3>Every model I trained on the fixed Hospital B replay cohort</h3>
   <table>
     <thead>
       <tr><th>Veto model (behind <code>signature-clean</code>)</th><th>Utility</th><th>Alerted by onset + 3 h</th><th>FA / pt-day</th><th>Alerts / nurse / shift</th><th>SIRS look-alike FA cut</th><th>General skills</th></tr>
@@ -375,19 +375,19 @@
   </table>
   <p style="font-size:0.85rem;color:var(--muted);">
     SIRS look-alikes are the 1,347 non-septic patients who meet two or more SIRS criteria, the hardest false alarms to explain away
-    (5.82 per patient-day for the screener, 4.57 for ours). Ablations we did not ship: a chain-of-thought scratchpad (45.6% parseable),
+    (5.82 per patient-day for the screener, 4.57 for the trained veto). Ablations I did not ship: a chain-of-thought scratchpad (45.6% parseable),
     arithmetic replay data (general skills 0.785) and WiSE-FT weight averaging at &alpha;=0.80 (seed 0: 0.1216, &minus;16.9% FA).
   </p>
 
   <h3 id="ward-stress-tests">Stress tests across six simulated Hospital B wards</h3>
   <p>
-    We resampled real stays from the fixed Hospital B cohort to change patient mix and sepsis prevalence. We scored
+    I resampled real stays from the fixed Hospital B cohort to change patient mix and sepsis prevalence. I scored
     both systems on the same 200 draws of 500 stays in each scenario. The win rate is the fraction of those paired
     draws where the trained veto had higher utility.
   </p>
   <table>
     <thead>
-      <tr><th>Simulated ward (septic rate)</th><th>Screener alone</th><th>Ours</th><th>Change</th><th>Draws where ours wins</th><th>Alerts / nurse / shift</th></tr>
+      <tr><th>Simulated ward (septic rate)</th><th>Screener alone</th><th>Trained veto</th><th>Change</th><th>Draws where the trained veto wins</th><th>Alerts / nurse / shift</th></tr>
     </thead>
     <tbody>
       <tr><td>Typical hospital B (5.7%)</td><td>0.0900</td><td>0.1195</td><td>+0.0295</td><td>80.5%</td><td>5.43 &rarr; 4.18</td></tr>
@@ -417,13 +417,13 @@
     </tbody>
   </table>
   <p>
-    Arithmetic is the regression: we trained without the reasoning channel, and the model now answers multi-step sums directly.
+    Arithmetic is the regression: I trained without the reasoning channel, and the model now answers multi-step sums directly.
     Instruction following and tool calls held, and MMLU went up.
   </p>
 
   <h2 id="external-validation">8. External validation and limitations</h2>
   <p>
-    Evaluation of the submitted checkpoint covers Hospital B. We downloaded the eICU demo and checked data coverage.
+    Evaluation of the submitted checkpoint covers Hospital B. I downloaded the eICU demo and checked data coverage.
     Of 2,520 ICU stays, 64 have a recorded microbiology row and 29 have a culture site mentioning blood. A model
     evaluation on eICU with verified sepsis-onset labels remains pending. The deck's Hospital C figure comes from the original
     PhysioNet challenge's hidden test cohort.
@@ -433,7 +433,7 @@
   <ul>
     <li>All reported model-performance estimates are retrospective. A prospective bedside evaluation remains open.</li>
     <li>About 1 in 100 septic patients loses their alert by three hours after onset, and 3% of vetoes silence a true alarm.</li>
-    <li>In a ward with twice the usual sepsis rate, the screener alone scores higher than with our veto.</li>
+    <li>In a ward with twice the usual sepsis rate, the screener alone scores higher than with my veto.</li>
     <li>Arithmetic accuracy fell from 1.00 to 0.62 on the general check.</li>
     <li>The White Circle audit covers 200 patients; policy flags are a model's judgment, not a clinician's.</li>
   </ul>
@@ -446,7 +446,7 @@
     (<a href="https://jamanetwork.com/journals/jamanetworkopen/fullarticle/2724768">Rhee et al., JAMA Network Open 2019</a>).
     About 350,000 US adults with sepsis die in hospital or go to hospice each year
     (<a href="https://www.cdc.gov/sepsis/about/index.html">CDC</a>). If the 12% held nationally, that would be roughly
-    40,000 people a year; this is our extrapolation, not a measured figure.
+    40,000 people a year; this is my extrapolation, not a measured figure.
   </p>
   <p>
     Anaphylaxis shows what a manageable emergency looks like. It can kill within minutes, but where it is tracked it causes
@@ -458,15 +458,15 @@
     short-lived treatment came of them (<a href="https://pubmed.ncbi.nlm.nih.gov/24581450/">Marshall, Trends in Molecular
     Medicine 2014</a>); that drug, Xigris, was withdrawn in 2011 when PROWESS-SHOCK found 26.4% 28-day mortality against
     24.2% on placebo (<a href="https://www.ema.europa.eu/en/news/xigris-drotrecogin-alfa-activated-be-withdrawn-due-lack-efficacy">EMA</a>).
-    We read the evidence as pointing to three things a sepsis equivalent would need:
+    I read the evidence as pointing to three things a sepsis equivalent would need:
   </p>
   <ul>
     <li><strong>Recognition within minutes</strong> that clinicians trust. The first FDA-authorized AI sepsis test arrived in
-      2024; alert systems are still validated one health system at a time. This is the part our veto addresses.</li>
+      2024; alert systems are still validated one health system at a time. This is the part my veto addresses.</li>
     <li><strong>Knowing which sepsis.</strong> Records of 20,189 patients split sepsis into four clinical types, and a reanalysis
       of past trials suggested the same protocol helped one type and harmed another
       (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6537818/">Seymour et al., JAMA 2019</a>). A 2026 multicenter study
-      in JAMA Network Open found the types did not hold up in other cohorts, the same transfer problem we met between
+      in JAMA Network Open found the types did not hold up in other cohorts, the same transfer problem I met between
       hospitals A and B.</li>
     <li><strong>Treating the right patient early.</strong> In Ontario, paramedics gave ceftriaxone or placebo to 2,048 patients
       with suspected sepsis, about three hours before hospital antibiotics; hospital mortality was 18.0% against 18.4%
@@ -535,7 +535,7 @@ python3 competition/sepsis/reproduce.py recorded --out /tmp/sepsis-recorded</pre
     <li><strong>Screener features:</strong> adapted from Morrill et al. (2019), <em>"Can I get your signature?"</em>, with the time, count and missingness shortcuts removed.</li>
     <li><strong>General check:</strong> <code>cais/mmlu</code> test split (MIT) plus seeded arithmetic, instruction-following and tool-call items generated by <code>eval/general_check.py</code>.</li>
     <li><strong>Model screen:</strong> zero-shot calls to <code>gpt-oss-20b</code>, <code>nvidia/Nemotron-3_5-Lightning</code>, <code>gemma-4-26b-a4b</code>, <code>ministral-3-8b</code>, <code>qwen3-14b</code> and <code>qwen3.6-35b-a3b</code> (section 11).</li>
-    <li><strong>Framework:</strong> Halo 1.3.0 (<code>whitehalo==1.3.0</code>; images <code>public.ecr.aws/whitecircle/halo:{hopper,blackwell,vllm-0.32.0}-1.3.0</code>). Our branch is based on the 1.3.0 competition commit.</li>
+    <li><strong>Framework:</strong> Halo 1.3.0 (<code>whitehalo==1.3.0</code>; images <code>public.ecr.aws/whitecircle/halo:{hopper,blackwell,vllm-0.32.0}-1.3.0</code>). My branch is based on the 1.3.0 competition commit.</li>
   </ul>
 
   <h2>11. Platforms used</h2>
@@ -563,7 +563,7 @@ python3 competition/sepsis/reproduce.py recorded --out /tmp/sepsis-recorded</pre
       <tr>
         <td><strong>Nebius Token Factory</strong> (<code>nebius</code>)</td>
         <td style="text-align:left">Zero-shot screen of <code>nvidia/Nemotron-3_5-Lightning</code> (thinking off) on the same 100 charts (50% septic) as the
-          other candidates, to pick a base model. It scored 0.09 on the clinical reward (AUROC 0.58), the lowest of the six, which is one reason we
+          other candidates, to pick a base model. It scored 0.09 on the clinical reward (AUROC 0.58), the lowest of the six, which is one reason I
           trained <code>gpt-oss-20b</code>. Code: <code>competition/sepsis/screen.py</code>.</td>
         <td>110 screening calls ($0.026) and 28 blinded judging calls (about $0.0032)</td>
       </tr>
@@ -584,7 +584,7 @@ python3 competition/sepsis/reproduce.py recorded --out /tmp/sepsis-recorded</pre
       <tr>
         <td><strong>Lovable</strong> (<code>lovable</code>)</td>
         <td style="text-align:left">The interactive demo, <a href="https://catching-sepsis-sooner.lovable.app">catching-sepsis-sooner.lovable.app</a>, built in
-          Lovable from prompts on Dec 9: patient replays comparing the screener, the base model and ours at every alarm (with a false alarm
+          Lovable from prompts on Dec 9: patient replays comparing the screener, the base model and the trained veto at every alarm (with a false alarm
           correctly held and a true alarm wrongly held as featured cases), the results, every Hospital B patient, and the data and training.
           A Lovable Cloud server route relays the "Ask the live model" button to the Modal endpoint, so the key stays server-side.
           All numbers are read from the same saved evaluation files as this writeup.</td>
@@ -616,6 +616,8 @@ python3 competition/sepsis/reproduce.py recorded --out /tmp/sepsis-recorded</pre
     replies, respectively. The disagreement limits the evidence these judges provide about explanation quality.
     <a href="https://github.com/lucyellu/halo/blob/work/competition/reproduction/partner-audit.md">Audit method, control sources, and results</a>
   </p>
+
+  <p>Built with help from Claude, Gemini and Codex.</p>
 
   <footer>
     Team lead: @lucyellu · White Circle Halo Competition, <code>ft-gpt-oss</code> · Code: <a href="https://github.com/lucyellu/halo/tree/work"><code>lucyellu/halo</code></a> · Research demo, not a medical device.

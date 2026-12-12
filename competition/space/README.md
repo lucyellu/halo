@@ -1,5 +1,5 @@
 ---
-title: Early Sepsis Alerts Without Crying Wolf (Halo ft-gpt-oss)
+title: Hours Ahead, Not Years Away (Halo ft-gpt-oss)
 emoji: 🩺
 colorFrom: blue
 colorTo: indigo

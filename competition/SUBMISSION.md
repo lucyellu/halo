@@ -10,7 +10,7 @@
 
 ## What changed and why
 
-We post-trained `unsloth/gpt-oss-20b-BF16` with Halo 1.3.0 LoRA SFT and offline DAPO GRPO to keep or veto hourly alarms from a LightGBM sepsis screener. The screener excludes ICU stay time, measurement counts, and missingness splits. White Circle scored whether each response cites a real chart value, agrees with its decision, and avoids vetoes that ignore severe organ dysfunction or shock. Training used Hospital A with live attention sinks on Blackwell. We evaluated the merged `grpo-wc3-live-r1` checkpoint on held-out Hospital B.
+I post-trained `unsloth/gpt-oss-20b-BF16` with Halo 1.3.0 LoRA SFT and offline DAPO GRPO to keep or veto hourly alarms from a LightGBM sepsis screener. The screener excludes ICU stay time, measurement counts, and missingness splits. White Circle scored whether each response cites a real chart value, agrees with its decision, and avoids vetoes that ignore severe organ dysfunction or shock. Training used Hospital A with live attention sinks on Blackwell. I evaluated the merged `grpo-wc3-live-r1` checkpoint on held-out Hospital B.
 
 ## Results
 
