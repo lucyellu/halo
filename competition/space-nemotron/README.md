@@ -1,5 +1,6 @@
 ---
-title: Hours Ahead, Not Years Away (Halo ft-nemotron)
+title: "Qualm (Halo ft-nemotron)"
+short_description: "A second reader for ICU sepsis alarms"
 emoji: 🩺
 colorFrom: green
 colorTo: blue
