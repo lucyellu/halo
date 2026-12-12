@@ -107,7 +107,7 @@ result:
     - {label: "Flu season (10.8% septic) ward utility vs screener alone", baseline: 0.2932, value: 0.2747}
     - {label: "Held-out Hospital B three-policy flag rate vs two-policy GRPO on the same 200 cases (lower better)", baseline: 0.320, value: 0.220}
     - {label: "Held-out Hospital B shock-policy flag rate vs two-policy GRPO", baseline: 0.180, value: 0.110}
-    - {label: "General-skills check overall (eval/general_check.py, 200 items)", baseline: 0.895, value: 0.815}
+    - {label: "General-skills check overall (eval/general_check.py, 200 items, default chat template, 1x H100)", baseline: 0.925, value: 0.930}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -210,12 +210,14 @@ artifacts:
   - "competition/results/general/base/summary.json"
   - "competition/results/general/grpo-wc-live-r1/summary.json"
   - "competition/results/general/grpo-wc3-live-r1/summary.json"
+  - "competition/results/repair/step0b/summary.json"
+  - "competition/results/repair/step0b-base/summary.json"
 agents:
   - {name: "Claude Code", model: "claude-opus-5-5"}
   - {name: "Antigravity", model: "Gemini"}
   - {name: "Codex", model: "GPT-6"}
 notes: "Primary checkpoint: grpo-wc3-live-r1. The stock-image seed-0 pair took 22.6 minutes with cached weights on one H100. The trained model scored 0.1201 in the stock image and 0.1215 in the earlier seed-0 run. An anonymous seed-0 rerun from the public Hugging Face weights in the stock image scored 0.1185 (screener alone 0.1033). An independent Hugging Face Jobs evaluation on one H200 matched the screener across all three seeds, scored 0.0865 to 0.1142 (base to trained) and reduced false alarms 23.7% in 65.6 evaluation minutes."
-limitations: "Retrospective model evaluation covers Hospital B, which also informed checkpoint selection. The paired replay and six simulated ward mixes reuse B stays. eICU demo work covers data availability only. In the simulated 10.8% sepsis ward, utility was 0.2747 versus 0.2932 for the unvetoed screener. The 200-item general-skills score fell from 89.5% to 81.5%, with a regression on arithmetic. The policy audit used 200 cases sampled by the three-policy model decision and is not a prevalence estimate."
+limitations: "Retrospective model evaluation covers Hospital B, which also informed checkpoint selection. The paired replay and six simulated ward mixes reuse B stays. eICU demo work covers data availability only. In the simulated 10.8% sepsis ward, utility was 0.2747 versus 0.2932 for the unvetoed screener. The first published chat template forced an empty reasoning channel and held general-skills arithmetic down; the base model's template, published Dec 12 with no retraining, restores it (93.0% vs 92.5% for the base model). The policy audit used 200 cases sampled by the three-policy model decision and is not a prevalence estimate."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

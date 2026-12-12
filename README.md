@@ -95,7 +95,7 @@ Retraining replays GRPO from the released SFT adapter and scored groups: `bash c
 - Alerts per shift are estimated from hourly alarms. We did not observe workload.
 - Utility varies a lot between draws. Seed 2 is much lower for every system, so the 3-seed SD is large next to the gain.
 - In a simulated flu-season ward with 10.8% septic patients, utility fell from 0.2932 for the screener alone to 0.2747.
-- General skills on a 200-item check fell from 89.5% to 81.5%, mostly arithmetic.
+- General skills on a 200-item check: 93.0% for the trained model and 92.5% for the base model, each with its default chat template. The first template I published forced an empty reasoning channel and held arithmetic down; the base model's template restores it with no retraining.
 - The paired replay and the six ward stress tests resample Hospital B stays. The eICU demo check covered data availability only.
 
 ## Future work

@@ -237,7 +237,7 @@
     skills score fell from <strong>0.895 to 0.065&ndash;0.100</strong> (0% arithmetic and tools) and hospital A validation AUROC
     fell to 0.48&ndash;0.51. I caught it by running <code>eval/general_check.py</code> after the first SFT. Training on the Blackwell
     image (1&times; B200) with <strong><code>reset_sinks: false</code> and <code>attn_implementation: flash_attention_4</code></strong>
-    kept the sinks and brought general skills back to 0.815&ndash;0.840.
+    kept the sinks and brought general skills back to 0.815&ndash;0.840, measured with a template that blocked reasoning (section 7).
   </div>
 
   <h2>5. White Circle inside the reward</h2>
@@ -363,20 +363,22 @@
     </thead>
     <tbody>
       <tr><td>Screener alone</td><td>0.1053</td><td>83.8%</td><td>4.84</td><td>5.43</td><td>&ndash;</td><td>&ndash;</td></tr>
-      <tr><td>Base <code>gpt-oss-20b</code> (49 vetoes)</td><td>0.1052</td><td>83.7%</td><td>4.83</td><td>5.42</td><td>&minus;0.1%</td><td>0.895</td></tr>
+      <tr><td>Base <code>gpt-oss-20b</code> (49 vetoes)</td><td>0.1052</td><td>83.7%</td><td>4.83</td><td>5.42</td><td>&minus;0.1%</td><td>0.925</td></tr>
       <tr><td>Hopper SFT, sinks reset</td><td>0.0000</td><td>0.0%</td><td>0.00</td><td>0.00</td><td>vetoes everything</td><td>0.065</td></tr>
       <tr><td><code>sft-live</code> (sinks kept)</td><td>0.1158</td><td>71.0%</td><td>1.40</td><td>1.68</td><td>&minus;68.7%</td><td>0.840</td></tr>
       <tr><td><code>grpo-live-v6-r1</code> (60/40 groups)</td><td>0.1163</td><td>83.8%</td><td>4.54</td><td>5.11</td><td>&minus;5.1%</td><td>0.815</td></tr>
       <tr><td><code>grpo-live-v6-r1b</code> (clinical reward only)</td><td>0.1275</td><td>74.9%</td><td>1.92</td><td>2.27</td><td>&minus;57.5%</td><td>0.830</td></tr>
       <tr><td><code>grpo-wc-live-r1</code> (2 policies)</td><td><strong>0.1348</strong></td><td>75.6%</td><td>2.27</td><td>2.67</td><td>&minus;50.3%</td><td>0.825</td></tr>
       <tr><td><code>grpo-wc-live-r2</code> (2 policies, round 2)</td><td>0.1338</td><td>78.0%</td><td>2.79</td><td>3.23</td><td>&minus;39.4%</td><td>0.800</td></tr>
-      <tr class="hl"><td><strong><code>grpo-wc3-live-r1</code> (3 policies, submitted)</strong></td><td>0.1309</td><td><strong>82.2%</strong></td><td>3.67</td><td>4.20</td><td>&minus;21.6%</td><td>0.815</td></tr>
+      <tr class="hl"><td><strong><code>grpo-wc3-live-r1</code> (3 policies, submitted)</strong></td><td>0.1309</td><td><strong>82.2%</strong></td><td>3.67</td><td>4.20</td><td>&minus;21.6%</td><td>0.930</td></tr>
     </tbody>
   </table>
   <p style="font-size:0.85rem;color:var(--muted);">
     SIRS look-alikes are the 1,347 non-septic patients who meet two or more SIRS criteria, the hardest false alarms to explain away
     (5.82 per patient-day for the screener, 4.57 for the trained veto). Ablations I did not ship: a chain-of-thought scratchpad (45.6% parseable),
     arithmetic replay data (general skills 0.785) and WiSE-FT weight averaging at &alpha;=0.80 (seed 0: 0.1216, &minus;16.9% FA).
+    General skills for the base and submitted models use each model's default chat template on 1&times; H100. The other rows
+    were measured with a template that forces an empty reasoning channel, which holds arithmetic down.
   </p>
 
   <h3 id="ward-stress-tests">Stress tests across six simulated Hospital B wards</h3>
@@ -410,15 +412,16 @@
       <tr><th>Model</th><th>Arithmetic</th><th>Instruction following</th><th>MMLU</th><th>Tool calls (valid JSON)</th><th>Overall</th></tr>
     </thead>
     <tbody>
-      <tr><td>Base <code>gpt-oss-20b</code></td><td>1.00</td><td>0.96</td><td>0.62</td><td>1.00</td><td><strong>0.895</strong></td></tr>
+      <tr><td>Base <code>gpt-oss-20b</code></td><td>1.00</td><td>0.96</td><td>0.74</td><td>1.00</td><td><strong>0.925</strong></td></tr>
+      <tr class="hl"><td><strong><code>grpo-wc3-live-r1</code> (submitted)</strong></td><td>1.00</td><td>0.98</td><td>0.74</td><td>1.00</td><td><strong>0.930</strong></td></tr>
       <tr><td>Hopper GRPO, sinks reset</td><td>0.00</td><td>0.24</td><td>0.10</td><td>0.00</td><td>0.085</td></tr>
-      <tr><td><code>grpo-wc-live-r1</code> (2 policies)</td><td>0.68</td><td>0.94</td><td>0.68</td><td>1.00</td><td>0.825</td></tr>
-      <tr class="hl"><td><strong><code>grpo-wc3-live-r1</code> (submitted)</strong></td><td>0.62</td><td>0.96</td><td>0.68</td><td>1.00</td><td>0.815</td></tr>
     </tbody>
   </table>
   <p>
-    Arithmetic is the regression: I trained without the reasoning channel, and the model now answers multi-step sums directly.
-    Instruction following and tool calls held, and MMLU went up.
+    Both models ran with their default chat template, the base model's Harmony template, on the same 1&times; H100 vLLM setup with
+    default reasoning effort. The submitted model matches the base model in every category. The sinks-reset row used the
+    no-reasoning template. On Halo's vLLM image, serve with <code>--reasoning-parser-plugin /opt/gpt_oss_reasoning_parser.py --reasoning-parser openai_gptoss</code>
+    so the reasoning stays out of the reply. The clinical veto doesn't use this template: <code>judge_eval.py</code> renders its own prompt.
   </p>
 
   <h2 id="external-validation">8. External validation and limitations</h2>
@@ -434,7 +437,8 @@
     <li>All reported model-performance estimates are retrospective. A prospective bedside evaluation remains open.</li>
     <li>About 1 in 100 septic patients loses their alert by three hours after onset, and 3% of vetoes silence a true alarm.</li>
     <li>In a ward with twice the usual sepsis rate, the screener alone scores higher than with my veto.</li>
-    <li>Arithmetic accuracy fell from 1.00 to 0.62 on the general check.</li>
+    <li>The first chat template I published forced an empty reasoning channel, so the model answered multi-step sums without
+      working them out. The base model's template restores reasoning with no retraining; I switched to it on Dec 12.</li>
     <li>The White Circle audit covers 200 patients; policy flags are a model's judgment, not a clinician's.</li>
   </ul>
 

@@ -33,7 +33,7 @@ PhysioNet/CinC Challenge 2019 and its official scorer, Morrill et al.'s sepsis f
 
 ## Limits
 
-Retrospective evaluation and estimated alert burden. The six stress tests resample Hospital B stays. Utility fell from **0.2932** to **0.2747** in the simulated 10.8% sepsis surge. The eICU demo check measured data coverage only. General skills fell from **89.5% to 81.5%**, driven by arithmetic. The policy audit balanced cases by the three-policy model's decision.
+Retrospective evaluation and estimated alert burden. The six stress tests resample Hospital B stays. Utility fell from **0.2932** to **0.2747** in the simulated 10.8% sepsis surge. The eICU demo check measured data coverage only. The first chat template I published forced an empty reasoning channel and held arithmetic down. The base model's template restores it with no retraining: general skills score **93.0%**, against **92.5%** for the base model. The policy audit balanced cases by the three-policy model's decision.
 
 ## Acknowledgment
 

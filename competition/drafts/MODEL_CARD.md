@@ -37,7 +37,7 @@ The published model is `grpo-wc3-live-r1`. Training used Hospital A. The evaluat
 | Any alert by onset plus three hours vs unvetoed screener | 80.4% | **79.4%** |
 | White Circle flag rate vs two-policy checkpoint, same 200 Hospital B cases | 32% | **22%** |
 
-The trained model scored 0.1215, 0.1311, and 0.0860 across the three seeds. I trained on Blackwell with `reset_sinks: false` and FlashAttention 4. The 200-item general-skills check scored 81.5%, compared with 89.5% for the base model.
+The trained model scored 0.1215, 0.1311, and 0.0860 across the three seeds. I trained on Blackwell with `reset_sinks: false` and FlashAttention 4. With its default chat template, the 200-item general-skills check scored 93.0%, compared with 92.5% for the base model on the same 1× H100 setup.
 
 ## Usage & Reproduction
 
@@ -48,7 +48,19 @@ python3 competition/sepsis/judge_eval.py \
   --out /tmp/sepsis-eval
 ```
 
-The evaluator renders the clinical prompt with `gpt-oss-multiturn.jinja` and starts the JSON decision before generation. The model repo includes that template as a separate file for clinical serving. The model's standard chat template supports the general-skills check, including tool calls.
+The evaluator renders the clinical prompt with `gpt-oss-multiturn.jinja` and starts the JSON decision before generation. The model repo includes that template as a separate file for clinical serving.
+
+## Serving
+
+The default `chat_template.jinja` is the base model's Harmony template, so the model can reason before it answers (default effort: medium). Halo's vLLM image (`halo:vllm-0.32.0-1.3.0`) turns off vLLM's built-in gpt-oss handling, so add the reasoning parser there, or the reasoning text stays in the reply:
+
+```bash
+vllm serve lucy143/gpt-oss-20b-sepsis-veto \
+  --reasoning-parser-plugin /opt/gpt_oss_reasoning_parser.py \
+  --reasoning-parser openai_gptoss
+```
+
+The first template I published forced an empty reasoning channel, which held arithmetic down; this template restores reasoning with no retraining.
 
 ## Intended use & limitations
 
