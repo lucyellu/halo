@@ -57,4 +57,4 @@ Retrospective replay of PhysioNet/CinC 2019 ICU data, not a prospective study an
 
 ## Acknowledgment
 
-- Rules read and accepted by @lucyellu on 2026-12-02.
+- Rules read and accepted by: @lucyellu, 2026-12-02
